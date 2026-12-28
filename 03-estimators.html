@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3 · Estimators · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 3 of Model School: TensorFlow estimators, from a linear model to a deep neural network, and the Fashion-MNIST use case.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+.es-ln{stroke:#17131f;stroke-width:2.5}@media (prefers-color-scheme: dark){.es-ln{stroke:#fff}}
+.es-hd{cursor:grab;touch-action:none;outline:none}.es-hd:focus-visible circle:last-child{stroke:var(--brand);stroke-width:4}.lock .es-hd{opacity:.35;cursor:default}
+.legend2 svg{vertical-align:-3px}
+.es-fl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.es-fl button{border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--card);color:var(--ink);padding:8px 4px;text-align:center}
+.es-fl svg{display:block;margin:0 auto;max-width:100%}.es-fl .on{border-color:var(--ok);background:var(--ok-soft)}.es-sp{display:block;font-size:.88rem}
+.es-rec{list-style:none;margin:10px 0;padding:0;counter-reset:r}.es-rec li{counter-increment:r;border:2px dashed var(--line);border-radius:12px;padding:8px 12px;margin:6px 0;color:var(--muted)}
+.es-rec li>b::before{content:counter(r) " · "}.es-rec .now{border-color:var(--gold);background:var(--gold-soft);color:var(--ink)}.es-rec .ok{border:2px solid var(--ok);color:var(--ink)}.es-rec p{margin:4px 0 0}
+.es-code{font:13px/1.5 Consolas,Menlo,monospace;background:var(--bg);border-radius:8px;padding:8px 10px;margin:6px 0 0;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.es-bank{display:flex;flex-direction:column;gap:8px}.es-pc{font:13px/1.45 Consolas,Menlo,monospace;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--card);color:var(--ink);padding:9px 12px}.es-pc.bad{border-color:var(--bad);background:var(--bad-soft)}
+.es-free{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.es-free div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.es-free b,.es-free span{display:block}.es-free span{font-size:.92rem}
+.today.es-ex{background:var(--brand-soft);color:var(--brand)}
+.es-net{width:100%;height:auto;display:block}.es-net line{stroke:var(--muted);stroke-width:.8;opacity:.45}.es-net circle{fill:#9fc3f5;stroke:#2f5fb5;stroke-width:1.5}.es-net .in{fill:#e9b44c;stroke:#7a5510}.es-net .out{fill:#b23a62;stroke:#7c2242}.es-net .dk{fill:#2a2a35;stroke:#2a2a35;opacity:.55}.es-net .ax{font-size:13px;fill:var(--muted)}
+.es-net .es-bl{fill:#e9b44c;stroke:#7a5510;animation:appear .4s ease both}
+.es-nb{position:relative;max-width:460px;margin:6px auto}.es-up,.es-dn{position:relative;height:40px}.es-dn{height:62px}
+.es-nb button{position:absolute;top:0;transform:translateX(-50%);width:38px;height:38px;border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--card);color:var(--ink);font-weight:700;font-size:1.1rem;line-height:1;padding:0}.es-nb button:disabled{opacity:.35}
+.es-nb small{position:absolute;top:41px;transform:translateX(-50%);white-space:nowrap;color:var(--muted)}
+.es-rd,.es-tf{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}.es-rd p,.es-tf>p{margin:0 0 8px}
+.es-vs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.es-vs button,.es-ch button,.es-lb button{border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--card);color:var(--ink);padding:9px 10px;min-height:44px}
+.es-ch{display:grid;gap:8px;margin-bottom:10px}.es-ch button{text-align:left}
+.es-vs .win,.es-ch .win{border-color:var(--ok);background:var(--ok-soft)}.es-vs .lose{opacity:.55}.es-vs .mine,.es-ch .mine{border-color:var(--bad);background:var(--bad-soft);opacity:1}
+.es-sw{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.es-sw button{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);padding:7px 14px 7px 8px}
+.es-sw i{width:38px;height:22px;border-radius:99px;background:var(--line);position:relative;transition:background .2s}.es-sw i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}.es-sw [aria-checked=true] i{background:var(--ok)}.es-sw [aria-checked=true] i::after{left:19px}
+.es-args + .aft{margin-top:14px}.es-view{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:8px 0}.es-pic{max-width:420px;margin:0 auto}.es-tx{margin:6px 0 0;min-height:3.2em}
+.es-boot{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:center;margin:10px 0}.es-px{width:100%;border-radius:10px;background:#000}
+.es-strip{width:100%;height:30px;display:block;margin:10px 0 4px;border-radius:6px;image-rendering:pixelated}
+.es-cz{display:grid;grid-template-columns:150px 1fr;gap:16px;margin:10px 0}.es-big svg{width:100%;background:#111;border-radius:12px;display:block}.es-lb{display:flex;flex-wrap:wrap;gap:7px}
+.es-set{display:grid;gap:8px;margin:10px 0}.es-set>div{display:flex;align-items:center;gap:12px}.es-set .cd{width:7.4em}
+.es-strm{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0}.es-strm div{text-align:center;font-size:.78rem;border:2px solid var(--ok);border-radius:10px;padding:5px 2px}.es-strm .x{border-color:var(--bad);background:var(--bad-soft)}.es-strm svg{width:100%;max-width:64px;background:#111;border-radius:6px;display:block;margin:0 auto 3px}.es-strm .more{grid-column:1/-1;border:2px dashed var(--bad)}
+@media (max-width:560px){.es-boot,.es-cz{grid-template-columns:1fr}.es-px,.es-big{max-width:170px;margin:0 auto}.es-row{grid-template-columns:repeat(3,minmax(0,1fr))}.es-strm{font-size:.7rem}.es-strm div{font-size:.68rem}}
+@media (prefers-reduced-motion: reduce){.es-net .es-bl{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 1 · First steps · Lesson 3 · about 27 minutes</div>
+    <h1>Estimators: a model is a function with weights</h1>
+    <p class="sub">From a straight line to a deep network, in one line of code.</p>
+  </div>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts checked 18 December 2026; lesson reworked 24 December 2026. Grachtenbank's payments and the clothing pictures are made up; the networks really train in your browser."});
+
+/* ================= A small neural network, trained in the page ================= */
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* made-up payments: x = amount (small → large), y = hour (night → day → night); fraud sits in a ring around normal payments */
+function payments(){
+  const r = rng(12), out = [];
+  for(let i=0;i<200;i++){
+    const f = i < 56, a = r()*Math.PI*2, d = f ? .62 + .33*r() : .45*Math.sqrt(r());
+    out.push({x:.5 + .5*d*Math.cos(a), y:.5 + .5*d*Math.sin(a), f});
+  }
+  return out;
+}
+const PAY = payments();
+function net(sizes, seed){
+  const r = rng(seed), L = []; let n = 2;
+  sizes.concat([1]).forEach(h => {
+    const W = [], b = [];
+    for(let j=0;j<h;j++){ W.push([...Array(n)].map(() => (r()*2-1)*Math.sqrt(3/n)*1.2)); b.push(0); }
+    L.push({W, b, mW:W.map(w => w.map(() => 0)), mb:b.map(() => 0)}); n = h;
+  });
+  return L;
+}
+function fwd(L, x){
+  const acts = [x]; let a = x;
+  L.forEach((l,k) => {
+    const z = l.W.map((w,j) => w.reduce((s,wi,i) => s + wi*a[i], l.b[j]));
+    a = k < L.length-1 ? z.map(Math.tanh) : z.map(v => 1/(1+Math.exp(-v)));
+    acts.push(a);
+  });
+  return acts;
+}
+const inp = p => [p.x*2-1, p.y*2-1];
+function epoch(L, data, lr){
+  const gs = L.map(l => ({W:l.W.map(w => w.map(() => 0)), b:l.b.map(() => 0)}));
+  data.forEach(p => {
+    const acts = fwd(L, inp(p)), o = acts[acts.length-1][0];
+    let d = [o - (p.f ? 1 : 0)];
+    for(let k=L.length-1;k>=0;k--){
+      const a = acts[k], l = L[k], nd = a.map(() => 0);
+      d.forEach((dj,j) => { gs[k].b[j] += dj; l.W[j].forEach((w,i) => { gs[k].W[j][i] += dj*a[i]; nd[i] += dj*w; }); });
+      if(k > 0) d = nd.map((v,i) => v*(1 - a[i]*a[i]));
+    }
+  });
+  const n = data.length;
+  L.forEach((l,k) => {
+    l.W.forEach((w,j) => w.forEach((_,i) => { l.mW[j][i] = .9*l.mW[j][i] + gs[k].W[j][i]/n; w[i] -= lr*l.mW[j][i]; }));
+    l.b.forEach((_,j) => { l.mb[j] = .9*l.mb[j] + gs[k].b[j]/n; l.b[j] -= lr*l.mb[j]; });
+  });
+}
+const prob = (L,p) => fwd(L, inp(p)).pop()[0];
+const acc = L => Math.round(PAY.filter(p => (prob(L,p) > .5) === p.f).length / PAY.length * 100);
+const EPOCHS = 600;
+/* trains in chunks so the page stays responsive; onFrame(L, epochsDone) */
+function trainAnimated(L, onFrame, onEnd){
+  let e = 0;
+  (function step(){
+    for(let i=0;i<15 && e<EPOCHS;i++,e++) epoch(L, PAY, .5);
+    onFrame(L, e);
+    if(e < EPOCHS) requestAnimationFrame(step); else onEnd && onEnd(L);
+  })();
+}
+/* ---------- The payments chart: little faces for customers, masks for fraudsters. Only the shaded layer is redrawn while training ---------- */
+const W = 300, H = 250, X0 = 34, X1 = 292, Y0 = 214, Y1 = 8;
+const sx = x => X0 + x*(X1-X0), sy = y => Y0 - y*(Y0-Y1);
+const FACE = p => p.f ?
+  '<g class="es-f" transform="translate('+sx(p.x).toFixed(1)+' '+sy(p.y).toFixed(1)+')"><circle r="4.6" fill="#b23a62"/><path d="M-4.6-1.900h9.200v2.300q-2.300 1.500-3.800 0L0-.300-.800.400q-1.500 1.500-3.800 0z" fill="#17131f"/><circle cx="-2" cy="-.8" r=".8" fill="#fff"/><circle cx="2" cy="-.8" r=".8" fill="#fff"/></g>' :
+  '<g class="es-h" transform="translate('+sx(p.x).toFixed(1)+' '+sy(p.y).toFixed(1)+')"><circle r="3.9" fill="#9fc3f5" stroke="#2f5fb5" stroke-width=".8"/><circle cx="-1.300" cy="-.800" r=".600" fill="#17315f"/><circle cx="1.300" cy="-.800" r=".600" fill="#17315f"/><path d="M-1.700 1q1.700 1.700 3.400 0" fill="none" stroke="#17315f" stroke-width=".7" stroke-linecap="round"/></g>';
+const PEOPLE = PAY.filter(p => !p.f).concat(PAY.filter(p => p.f)).map(FACE).join("").replace(/L0-\.300-\.800\.400/g, "L0-.3-.8 .4");
+function chart(host, extra){
+  host.innerHTML = '<svg viewBox="0 0 '+W+' '+H+'" role="'+(extra ? "group" : "img")+'" aria-label="Payments chart: amount across, hour of day up. Honest customers in the middle, fraudsters in a ring around them.">'+
+    '<rect x="'+X0+'" y="'+Y1+'" width="'+(X1-X0)+'" height="'+(Y0-Y1)+'" fill="var(--card)" stroke="var(--line)"/><g class="es-reg"></g><g>'+PEOPLE+'</g>'+(extra || "")+
+    '<text class="ax" x="'+((X0+X1)/2)+'" y="'+(H-20)+'" text-anchor="middle">Amount: small → large</text>'+
+    '<text class="ax" transform="translate(12 '+((Y0+Y1)/2)+') rotate(-90)" text-anchor="middle">Hour: night → day → night</text></svg>';
+}
+/* shade what the model wants checked */
+function shade(host, L){
+  const G = 26, cw = (X1-X0)/G, chh = (Y0-Y1)/G; let s = "";
+  for(let i=0;i<G;i++) for(let j=0;j<G;j++) if(prob(L, {x:(i+.5)/G, y:(j+.5)/G}) > .5)
+    s += '<rect class="reg-fr" x="'+(X0+i*cw).toFixed(1)+'" y="'+(Y0-(j+1)*chh).toFixed(1)+'" width="'+(cw+.3).toFixed(1)+'" height="'+(chh+.3).toFixed(1)+'"/>';
+  host.querySelector(".es-reg").innerHTML = s;
+}
+const NF = PAY.filter(p => p.f).length, NH = PAY.length - NF;
+const tally = flag => { let c = 0, s = 0; PAY.forEach(p => { if(flag(p)){ if(p.f) c++; else s++; } }); return {c, s, r:Math.round((c + NH - s)/PAY.length*100)}; };
+const LEGEND = '<div class="legend2"><span><svg width="16" height="16" viewBox="-6 -6 12 12" aria-hidden="true">'+FACE({x:0,y:0}).replace(/translate\([^)]*\)/,"translate(0 0)")+'</svg> Honest customer</span><span><svg width="16" height="16" viewBox="-6 -6 12 12" aria-hidden="true">'+FACE({x:0,y:0,f:true}).replace(/translate\([^)]*\)/,"translate(0 0)").replace("L0-.300-.800.400","L0-.3-.8 .4")+'</svg> Fraudster</span><span><i style="background:var(--adv);opacity:.3;border-radius:2px"></i>Flagged: check it</span></div>';
+const still = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ================= Units ================= */
+const PIC = {
+  est:'<rect x="5" y="14" width="38" height="24" rx="6" fill="#6f7ee6"/><circle cx="16" cy="26" r="5" fill="#fff"/><path d="M28 21h9M28 26h9M28 31h6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  rec:'<rect x="9" y="5" width="30" height="38" rx="4" fill="#fff" stroke="#1f7a6f" stroke-width="3"/><path d="M15 14h4M15 22h4M15 30h4" stroke="#e9b44c" stroke-width="4" stroke-linecap="round"/><path d="M23 14h10M23 22h10M23 30h7" stroke="#1f7a6f" stroke-width="3" stroke-linecap="round"/>',
+  line:'<circle cx="24" cy="24" r="17" fill="none" stroke="#b23a62" stroke-width="5" stroke-dasharray="5 5"/><circle cx="24" cy="24" r="6" fill="#4f8ee0"/><path d="M34 4v40" stroke="#17131f" stroke-width="3"/>',
+  one:'<path d="M6 13h36M6 35h36" stroke="#cfd3ea" stroke-width="5" stroke-linecap="round"/><path d="M6 24h36" stroke="#d9772b" stroke-width="6" stroke-linecap="round"/>',
+  cloth:'<path d="M17 6 6 12l4 10 5-2v22h18V20l5 2 4-10-11-6q-2 5-7 5t-7-5z" fill="#8a5cc2"/>'
+};
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "The line that stopped learning",
+    '<div class="casefile">'+MS.char("gevel","Our fraud model draws one straight line: payments on one side are fine, payments on the other side get checked. It worked for a year. Now it's stuck at about 75% right, however long we train it. The fraudsters have learned to stay just on the safe side of the line. <b>Can a model bend?</b>")+'</div>'+
+    '<div class="bp"></div>'+
+    sayBox("Keep that question in mind. First you'll meet the tool the exam uses to build such models: the estimator."));
+  MS.bigPicture(el.querySelector(".bp"), {stations:[
+    {svg:PIC.est, col:"#6f7ee6", t:"The estimator", p:"Part 2", c:"A name you'll see all over the exam. What does it do for you?"},
+    {svg:PIC.rec, col:"#1f7a6f", t:"The recipe", p:"Parts 3–4", c:"First the result, then the five pieces it took."},
+    {svg:PIC.line, col:"#b23a62", t:"Line or layers", p:"Parts 5–7", c:"You draw a line against the fraudsters. Then two models try."},
+    {svg:PIC.one, col:"#d9772b", t:"One-line change", p:"Part 8", c:"From one kind of model to the other, in almost no code."},
+    {svg:PIC.cloth, col:"#8a5cc2", t:"Clothes", p:"Parts 9–10", c:"The exam's example: pictures of shoes, bags and shirts."}
+  ], grad:"linear-gradient(90deg,#6f7ee6,#1f7a6f,#b23a62,#d9772b,#8a5cc2)", end:"Then two exam traps, a sort and ten exam questions."});
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "What does an estimator do?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"In TensorFlow, an <i>estimator</i> is…",
+    options:[
+      {t:"A ready-made wrapper that trains, evaluates and predicts for you", ok:true, e:"You describe the data and choose a model. The estimator runs the training loop and the evaluation, and makes the predictions."},
+      {t:"A person who guesses the accuracy before training", ok:false, e:"It's code, not a person."},
+      {t:"A special chip that makes training faster", ok:false, e:"That's a GPU or a TPU (Lesson 13). An estimator is software."}
+    ],
+    after:"Estimators let you skip the plumbing and spend your time on the data."
+  }, done);
+}
+
+/* ---------- Part 3: the result first, then the recipe ---------- */
+/* Three flowers and their species, from the public iris data set. Measurements in cm: sepal length, sepal width, petal length, petal width */
+const FLOWERS = [{m:[5.1,3.3,1.7,0.5], k:0, n:"Setosa"},{m:[5.9,3.0,4.2,1.5], k:1, n:"Versicolor"},{m:[6.9,3.1,5.4,2.1], k:2, n:"Virginica"}];
+function iris(m, sz){
+  const pl = 9 + m[2]*4.4, pw = 3 + m[3]*3.2, sl = 14 + m[0]*3, sw = 2 + m[1]*2.300; let s = '<svg viewBox="-46 -46 92 100" width="'+sz+'" aria-hidden="true"><path d="M0 0q4 28 0 54" stroke="#4a7d2c" stroke-width="3" fill="none"/>';
+  [60,180,300].forEach(a => { s += '<ellipse transform="rotate('+a+')" cx="0" cy="'+(-sl/2).toFixed(1)+'" rx="'+sw.toFixed(1)+'" ry="'+(sl/2).toFixed(1)+'" fill="#b9a5e6" stroke="#7d62c4"/>'; });
+  [0,120,240].forEach(a => { s += '<ellipse transform="rotate('+a+')" cx="0" cy="'+(-pl/2).toFixed(1)+'" rx="'+pw.toFixed(1)+'" ry="'+(pl/2).toFixed(1)+'" fill="#6a3fb8" stroke="#472589"/>'; });
+  return s + '<circle r="4" fill="#e9b44c"/></svg>';
+}
+const REC = [
+  {ask:"Load the raw data", c:'train = load_csv_with_header("iris.csv")', e:"A CSV file with a header. The measurements are decimal numbers; the species is a whole number (0, 1 or 2)."},
+  {ask:"Describe the features", c:'columns = [numeric_column("measurements", shape=[4])]', e:"A "+gl("feature column")+" tells the model what comes in: here, one column holding four numbers."},
+  {ask:"Choose the model", c:'classifier = LinearClassifier(columns, n_classes=3, model_dir=folder)', e:"It gets the feature columns, the number of classes (3) and a folder where it saves its progress."},
+  {ask:"Connect the data", c:'def train_input():\n    return {"measurements": x}, y', e:"An "+gl("input function")+" feeds the data to the model. It uses the same feature name as the feature column: <span class=\"cd\">measurements</span>."},
+  {ask:"Train, then evaluate", c:'classifier.train(train_input, steps=1000)\nclassifier.evaluate(test_input)', e:"<span class=\"cd\">train</span> runs the training loop. <span class=\"cd\">evaluate</span>, on the test data, gives the metrics."}
+];
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function u3(el, done){
+  el.innerHTML = MS.card("Build", "The estimator recipe",
+    '<p><b>First, the finished result.</b> This is the material\'s example: three species of iris, told apart by four measurements. Tap a flower to hand it to the trained model.</p>'+
+    '<div class="es-fl">'+FLOWERS.map((f,i) => '<button type="button" data-i="'+i+'">'+iris(f.m, 84)+'<span class="small">'+f.m.map(v => v.toFixed(1)).join(" · ")+' cm</span><b class="es-sp" aria-live="polite">?</b></button>').join("")+'</div>'+
+    '<div class="es-r1" aria-live="polite"></div><div class="es-r2" hidden><h3>What did it take?</h3><p>Five pieces of code. For each job, tap the piece that does it.</p><ol class="es-rec">'+REC.map((r,i) => '<li data-i="'+i+'"><b>'+r.ask+'</b><div class="es-slot"></div></li>').join("")+'</ol><div class="es-bank"></div><p class="small es-fb" aria-live="polite"></p><div class="es-end"></div></div>');
+  const $ = q => el.querySelector(q), seen = new Set(); let at = 0;
+  el.querySelectorAll(".es-fl button").forEach(b => b.onclick = () => { const f = FLOWERS[+b.dataset.i]; b.classList.add("on"); b.querySelector(".es-sp").textContent = "Species "+f.k+": "+f.n; seen.add(f.k); MS.mood("happy");
+    if(seen.size === 3 && $(".es-r2").hidden){ $(".es-r1").innerHTML = '<p>Four numbers in, one species out. On flowers it had never seen, the material\'s model gets <b>96.6%</b> right.</p>'; $(".es-r2").hidden = false; } });
+  const bank = $(".es-bank");
+  bank.innerHTML = MS.shuffle(REC.map((r,i) => i)).map(i => '<button type="button" class="es-pc" data-i="'+i+'">'+esc(REC[i].c)+'</button>').join("");
+  const mark = () => el.querySelectorAll(".es-rec li").forEach((li,i) => li.classList.toggle("now", i === at));
+  bank.querySelectorAll("button").forEach(b => b.onclick = () => {
+    if(+b.dataset.i !== at){ b.classList.add("bad"); setTimeout(() => b.classList.remove("bad"), 700); $(".es-fb").textContent = "That piece does another job. You need the one for: "+REC[at].ask.toLowerCase()+"."; MS.react(false, "Look for a word that fits the job.", -.02); return; }
+    const li = el.querySelector('.es-rec li[data-i="'+at+'"]'); li.classList.add("ok"); li.querySelector(".es-slot").innerHTML = '<pre class="es-code">'+esc(REC[at].c)+'</pre><p class="small">'+REC[at].e+'</p>';
+    b.remove(); at++; mark(); $(".es-fb").textContent = at < 5 ? at+" of 5 in place." : ""; MS.mood("happy");
+    if(at === 5){ MS.react(true, "The recipe is complete!");
+      $(".es-end").innerHTML = '<div class="es-free"><div><b>✍️ You write</b><span>Where the data is</span><span>What the features are</span><span>Which model</span></div><div><b>🎁 You get for free</b><span>The training loop</span><span>The evaluation</span><span>Saved progress</span></div></div>'+
+        sayBox("That's why they're called "+gl("canned estimator","canned")+" estimators: ready-made, like soup in a tin.")+
+        '<p><span class="today es-ex">In the exam</span> The estimator way, as you just built it. The code here is shortened, and nothing on this page runs TensorFlow.</p><p><span class="today">Today</span> Estimators are gone from TensorFlow since version 2.16. Keras does this job now (Lesson 8b), and the idea of the recipe is the same.</p>'; done(); }
+  });
+  mark();
+}
+function u4(el, done){
+  el.innerHTML = MS.card("Order", "The steps in order", '<p>Put the steps in the order the material\'s code follows.</p><div class="o"></div><div class="aft"></div>');
+  MS.order(el.querySelector(".o"), {items:[
+    ["Load the raw data",""],["Define the feature columns",""],["Create the estimator (the model)",""],["Write the input function",""],["Train",""],["Evaluate",""]
+  ]}, () => { el.querySelector(".aft").innerHTML = '<p class="small">The material\'s own summary lists the input function before the feature columns. Both work, as long as the names match. In the exam, remember the parts rather than one fixed order.</p>'; done(); });
+}
+
+/* ---------- Part 5: your line, the model's line, then layers ---------- */
+function u5(el, done){
+  el.innerHTML = MS.card("Play", "Line vs layers",
+    '<p>200 made-up Grachtenbank payments: '+NH+' honest customers and '+NF+' fraudsters, who pick very large or very small amounts, at odd hours.</p>'+
+    '<p><b>Your turn first.</b> Drag the two gold handles. Catch as many fraudsters as you can <b>without stopping an honest customer</b>.</p>'+
+    '<div class="wb ch5"></div>'+LEGEND+'<div class="stat s5" aria-live="polite"></div>'+
+    '<div class="btnrow b-you"><button class="btn small ghost b-flip">Flag the other side</button><button class="btn small b-lock">This is my best line</button></div>'+
+    '<div class="es-q5" hidden></div><div class="btnrow b-mod" hidden><button class="btn small b-lin">Train a straight-line model</button><button class="btn small b-deep">Train a model with layers</button></div>'+
+    '<table class="runs t5" hidden><thead><tr><th>Who drew it</th><th>Fraudsters caught</th><th>Honest stopped</th><th>Right</th></tr></thead><tbody></tbody></table><div class="aft"></div>');
+  const $ = q => el.querySelector(q), ch = $(".ch5"), st = $(".s5"), tb = $(".t5 tbody");
+  const P = [{x:.93,y:.96},{x:.93,y:.04}]; let side = 1, mine = true, busy = false, you = null; const seen = new Set();
+  const above = p => side*((P[1].x-P[0].x)*(p.y-P[0].y) - (P[1].y-P[0].y)*(p.x-P[0].x)) > 0;
+  chart(ch, '<defs><clipPath id="es-cl"><rect x="'+X0+'" y="'+Y1+'" width="'+(X1-X0)+'" height="'+(Y0-Y1)+'"/></clipPath></defs><g clip-path="url(#es-cl)"><line class="es-ln"/></g>'+[0,1].map(i => '<g class="es-hd" data-i="'+i+'" tabindex="0" role="button" aria-label="Handle '+(i+1)+' of the line. Move it with the arrow keys."><circle r="16" fill="transparent"/><circle r="8" fill="#e9b44c" stroke="#7a5510" stroke-width="2"/></g>').join(""));
+  const svg = ch.querySelector("svg"), ln = ch.querySelector(".es-ln"), hs = [...ch.querySelectorAll(".es-hd")];
+  function half(){ /* the flagged side of the line, cut to the chart */
+    const box = [{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}], v = p => side*((P[1].x-P[0].x)*(p.y-P[0].y) - (P[1].y-P[0].y)*(p.x-P[0].x)), out = [];
+    box.forEach((a,i) => { const b = box[(i+1)%4], va = v(a), vb = v(b); if(va > 0) out.push(a); if((va > 0) !== (vb > 0)){ const t = va/(va-vb); out.push({x:a.x+t*(b.x-a.x), y:a.y+t*(b.y-a.y)}); } });
+    return out;
+  }
+  function drawLine(){
+    const dx = P[1].x-P[0].x, dy = P[1].y-P[0].y;
+    ln.setAttribute("x1", sx(P[0].x-9*dx)); ln.setAttribute("y1", sy(P[0].y-9*dy)); ln.setAttribute("x2", sx(P[1].x+9*dx)); ln.setAttribute("y2", sy(P[1].y+9*dy));
+    hs.forEach((h,i) => h.setAttribute("transform", "translate("+sx(P[i].x).toFixed(1)+" "+sy(P[i].y).toFixed(1)+")"));
+    ch.querySelector(".es-reg").innerHTML = '<polygon class="reg-fr" points="'+half().map(p => sx(p.x).toFixed(1)+","+sy(p.y).toFixed(1)).join(" ")+'"/>';
+    you = tally(above); st.innerHTML = '<span>Fraudsters caught: <b>'+you.c+' of '+NF+'</b></span><span>Honest customers stopped: <b>'+you.s+'</b></span>';
+  }
+  const put = (i, x, y) => { const q = {x:Math.min(.98, Math.max(.02, x)), y:Math.min(.98, Math.max(.02, y))}, o = P[1-i]; if(Math.hypot(q.x-o.x, q.y-o.y) < .15) return; P[i] = q; drawLine(); };
+  hs.forEach((h,i) => {
+    h.addEventListener("pointerdown", e => { if(!mine) return; e.preventDefault(); h.classList.add("on");
+      const mv = ev => { const r = svg.getBoundingClientRect(), k = W/r.width; put(i, ((ev.clientX-r.left)*k - X0)/(X1-X0), (Y0 - (ev.clientY-r.top)*k)/(Y0-Y1)); };
+      const up = () => { h.classList.remove("on"); document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up); };
+      document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up); });
+    h.addEventListener("keydown", e => { const d = {ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,.02],ArrowDown:[0,-.02]}[e.key]; if(!d || !mine) return; e.preventDefault(); put(i, P[i].x+d[0], P[i].y+d[1]); });
+  });
+  /* the page's hook for tests: set the line directly */
+  el.setLine = (a, b) => { P[0] = a; P[1] = b; drawLine(); };
+  $(".b-flip").onclick = () => { side = -side; drawLine(); };
+  const row = (n, t) => { $(".t5").hidden = false; tb.insertAdjacentHTML("beforeend", '<tr><td>'+n+'</td><td>'+t.c+' of '+NF+'</td><td>'+t.s+'</td><td>'+t.r+'%</td></tr>'); };
+  $(".b-lock").onclick = () => {
+    if(you.c === 0){ MS.say("Your line doesn't catch anyone yet. Move it a little."); return; }
+    mine = false; ch.classList.add("lock"); $(".b-you").hidden = true; row("Your line", you);
+    $(".es-q5").hidden = false;
+    $(".es-q5").innerHTML = '<p><b>Your line:</b> '+(you.s ? 'you caught '+you.c+' fraudsters, but stopped '+you.s+' honest customer'+(you.s === 1 ? '' : 's')+'. ' : 'you caught '+you.c+' fraudsters and stopped no honest customers. ')+'The very best line catches <b>26 of the '+NF+'</b> without stopping an honest customer. <b>More than half the fraudsters still get through.</b> Now let the models try.</p>';
+    MS.react(true, "Nice line. Now the models."); $(".b-mod").hidden = false;
+  };
+  function go(kind){
+    if(busy || seen.has(kind)) return; busy = true;
+    ln.style.display = "none"; hs.forEach(h => h.style.display = "none");
+    const L = net(kind === "lin" ? [] : [8,8], 5);
+    trainAnimated(L, (m,e) => { shade(ch, m); const t = tally(p => prob(m,p) > .5); st.innerHTML = '<span><b>'+(kind === "lin" ? "Straight-line model" : "Model with layers [8, 8]")+'</b></span><span>Training step '+e+'</span><span>Caught: <b>'+t.c+'</b></span><span>Honest stopped: <b>'+t.s+'</b></span>'; }, m => {
+      const t = tally(p => prob(m,p) > .5); busy = false; seen.add(kind); $(kind === "lin" ? ".b-lin" : ".b-deep").disabled = true; row(kind === "lin" ? "Straight-line model" : "Model with layers [8, 8]", t);
+      $(".aft").insertAdjacentHTML("beforeend", kind === "lin" ?
+        MS.char("gevel","That's my model. A straight line can't cut out the middle, so it gives up and calls almost everything fine: only "+t.c+" caught. Stuck at "+t.r+"%."+(you.r > t.r ? " <b>Your line did better!</b>" : "")) :
+        sayBox("A straight line can only split the page in two. Layers can draw curves, rings, even islands. "+t.r+"% right."));
+      if(seen.size === 2) done();
+    });
+  }
+  $(".b-lin").onclick = () => go("lin"); $(".b-deep").onclick = () => go("deep");
+  drawLine();
+}
+
+/* ---------- Part 6: build the network on the drawing ---------- */
+const NX = (i, n) => 30 + i*300/(n-1);
+function netSvg(sizes, off){
+  const layers = [2].concat(sizes, [1]), Wd = 360, Hd = 170, n = layers.length;
+  const pos = layers.map((c,i) => [...Array(c)].map((_,j) => [NX(i,n), Hd/2 + (j - (c-1)/2)*Math.min(18, (Hd-16)/Math.max(c,1))]));
+  const dark = (i,j) => off && off.has(i+"-"+j);
+  let s = '<svg class="es-net" viewBox="0 0 '+Wd+' '+Hd+'" role="img" aria-label="Network shape: '+layers.join(", ")+' nodes per layer">';
+  for(let i=0;i<n-1;i++) pos[i].forEach((a,j) => pos[i+1].forEach((b,k) => { if(!dark(i,j) && !dark(i+1,k)) s += '<line x1="'+a[0]+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0]+'" y2="'+b[1].toFixed(1)+'"/>'; }));
+  pos.forEach((col,i) => { const r = Math.min(6.5, Math.min(18, (Hd-16)/Math.max(col.length,1))/2 - .6); col.forEach((p,j) => { s += '<circle r="'+r.toFixed(1)+'" cx="'+p[0]+'" cy="'+p[1].toFixed(1)+'" class="'+(dark(i,j) ? "dk" : i === 0 ? "in" : i === n-1 ? "out" : "")+'"/>'; }); });
+  return s + '</svg>';
+}
+const SZ = [1,2,3,4,6,8,10,12,16], SHAPES = ["2","8,8","16,16,16"], nice = k => "["+k.split(",").join(", ")+"]";
+function u6(el, done){
+  el.innerHTML = MS.card("Play", "Hidden units builder",
+    '<p>'+gl("hidden units","<span class=\"cd\">hidden_units</span>")+' is a list: one number per layer, saying how many nodes that layer has.</p>'+
+    '<p><b>Guess first:</b> which is the <b>smallest</b> of these three that gets all 200 payments right?</p><div class="btnrow g6">'+SHAPES.map(k => '<button class="btn small ghost" data-k="'+k+'"><span class="cd">'+nice(k)+'</span></button>').join("")+'</div>'+
+    '<div class="w6" hidden><p class="gsay"></p><div class="hb-ctrl"><span class="seg" role="group" aria-label="Three shapes to train">'+SHAPES.map(k => '<button type="button" data-p="'+k+'">'+nice(k)+'</button>').join("")+'</span></div>'+
+    '<p class="small">Or change it yourself: + and − add and remove nodes.</p>'+
+    '<div class="es-nb"><div class="es-up"></div><div class="shape"></div><div class="es-dn"></div></div>'+
+    '<div class="btnrow"><button class="btn small ghost l-add">+ Add a layer</button><button class="btn small ghost l-del">− Remove a layer</button><span class="cd hu"></span></div>'+
+    '<div class="wb ch6"></div>'+LEGEND+'<div class="btnrow"><button class="btn small b-tr">Train it</button></div>'+
+    '<table class="runs" hidden><thead><tr><th>hidden_units</th><th>Right</th><th>Training time</th></tr></thead><tbody></tbody></table><div class="aft"></div></div>');
+  const $ = q => el.querySelector(q), ch = $(".ch6"), tb = $("tbody"); let sizes = [2], busy = false, guess = null; const got = new Set();
+  const step = (i, d) => { const k = SZ.indexOf(sizes[i]) + d; if(k >= 0 && k < SZ.length){ sizes[i] = SZ[k]; draw(); } };
+  function draw(){
+    const n = sizes.length + 2; $(".shape").innerHTML = netSvg(sizes);
+    const at = i => 'style="left:'+(NX(i+1,n)/360*100).toFixed(2)+'%"';
+    $(".es-up").innerHTML = sizes.map((v,i) => '<button type="button" data-i="'+i+'" '+at(i)+' aria-label="More nodes in layer '+(i+1)+'"'+(v === 16 ? ' disabled' : '')+'>+</button>').join("");
+    $(".es-dn").innerHTML = sizes.map((v,i) => '<button type="button" data-i="'+i+'" '+at(i)+' aria-label="Fewer nodes in layer '+(i+1)+'"'+(v === 1 ? ' disabled' : '')+'>−</button><small '+at(i)+'>'+v+' node'+(v === 1 ? '' : 's')+'</small>').join("");
+    $(".es-up").querySelectorAll("button").forEach(b => b.onclick = () => step(+b.dataset.i, 1)); $(".es-dn").querySelectorAll("button").forEach(b => b.onclick = () => step(+b.dataset.i, -1));
+    $(".hu").textContent = "hidden_units=["+sizes.join(", ")+"]"; $(".l-add").disabled = sizes.length === 3; $(".l-del").disabled = sizes.length === 1;
+    el.querySelectorAll(".seg button").forEach(b => { b.setAttribute("aria-pressed", b.dataset.p === sizes.join(",")); b.textContent = (got.has(b.dataset.p) ? "✓ " : "")+nice(b.dataset.p); });
+  }
+  $(".l-add").onclick = () => { sizes.push(sizes[sizes.length-1]); draw(); }; $(".l-del").onclick = () => { sizes.pop(); draw(); };
+  el.querySelectorAll(".seg button").forEach(b => b.onclick = () => { sizes = b.dataset.p.split(",").map(Number); draw(); });
+  el.querySelectorAll(".g6 button").forEach(b => b.onclick = () => { guess = b.dataset.k; el.querySelectorAll(".g6 button").forEach(x => x.disabled = true); b.classList.add("rw-sel"); $(".gsay").innerHTML = "Your guess: <span class=\"cd\">"+nice(guess)+"</span>. Train all three to find out."; $(".w6").hidden = false; });
+  draw(); chart(ch);
+  $(".b-tr").onclick = () => {
+    if(busy) return; busy = true; $(".b-tr").disabled = true; const cur = sizes.slice(), key = cur.join(","), L = net(cur.slice(), 5);
+    trainAnimated(L, m => shade(ch, m), m => {
+      /* time the pure training once more, without drawing, so the times compare fairly */
+      const L2 = net(cur.slice(), 5), t1 = performance.now(); for(let i=0;i<EPOCHS;i++) epoch(L2, PAY, .5); const pure = performance.now() - t1;
+      busy = false; $(".b-tr").disabled = false; el.querySelector(".runs").hidden = false;
+      tb.insertAdjacentHTML("beforeend", '<tr><td class="cd">'+nice(key)+'</td><td>'+acc(m)+'%</td><td>'+(pure/1000).toFixed(2)+' s</td></tr>');
+      if(SHAPES.includes(key)) got.add(key); draw();
+      if(got.size === 3 && !el.dataset.d){ el.dataset.d = 1; const ok = guess === "8,8";
+        $(".aft").innerHTML = '<div class="verdict '+(ok ? "ok" : "no")+'">'+(ok ? "Your guess was right: " : "It's ")+'[8, 8].<span>[2] is too small and [16, 16, 16] is bigger than you need.</span></div>'+
+          sayBox("Bigger isn't automatically better. A tiny network like [2] can't close the ring: it cuts a band and misses the payments at the ends. A huge one gets no more right, and it's slower.")+'<p class="small">Try shapes of your own if you like.</p>';
+        MS.react(ok, ok ? "Good guess!" : "Now you know."); done();
+      } else if(!el.dataset.d) MS.say(3 - got.size+" of the three still to train.", "", 2500);
+    });
+  };
+}
+
+/* ---------- Part 7: pick the winner ---------- */
+const DUEL = [
+  ["⏱️","Which trains faster?","l","Linear is quick. Deep takes longer."],
+  ["📦","Which is smaller?","l","Linear is small. Deep is bigger."],
+  ["🔍","Which is easier to explain?","l","You can read a linear model's weights, as in Lesson 1's \"Be the model\". A deep network is much harder to explain."],
+  ["🧩","Which can be more accurate on complex data?","d","Linear hits a ceiling, as you just saw. Deep can go higher."]
+];
+function u7(el, done){
+  el.innerHTML = MS.card("Duel", "Linear or deep?", '<p>Four rounds. Pick the winner of each.</p><div class="es-du">'+DUEL.map((d,i) => '<div class="es-rd" data-i="'+i+'"><p><span aria-hidden="true">'+d[0]+'</span> <b>'+d[1]+'</b></p><div class="es-vs"><button type="button" data-k="l">📏 Linear</button><button type="button" data-k="d">🕸️ Deep</button></div><p class="small es-why" aria-live="polite"></p></div>').join("")+'</div><p class="es-sc" aria-live="polite"></p><div class="aft"></div>');
+  let n = 0, right = 0;
+  el.querySelectorAll(".es-rd").forEach((r,i) => r.querySelectorAll("button").forEach(b => b.onclick = () => {
+    const d = DUEL[i], ok = b.dataset.k === d[2]; n++; if(ok) right++;
+    r.querySelectorAll("button").forEach(x => { x.disabled = true; x.classList.add(x.dataset.k === d[2] ? "win" : "lose"); }); if(!ok) b.classList.add("mine");
+    r.querySelector(".es-why").innerHTML = (ok ? "<b>✓ Right.</b> " : "<b>✗ Not this one.</b> ")+d[3]; MS.react(ok);
+    if(n === 4){ el.querySelector(".es-sc").innerHTML = "<b>Linear 3, deep 1.</b> You picked "+right+" of 4 winners."; el.querySelector(".aft").innerHTML = sayBox("Deep networks give up the first three to win the fourth. On simple data, linear may be all you need."); done(); }
+  }));
+}
+
+/* ---------- Part 8: one line, then three switches ---------- */
+const LIN = ['classifier = tf.estimator.LinearClassifier(','    feature_columns=feature_columns,','    n_classes=3,','    model_dir=folder)','classifier.train(input_fn=train_input, steps=1000)','classifier.evaluate(input_fn=test_input)'];
+const DNN = ['classifier = tf.estimator.DNNClassifier(','    feature_columns=feature_columns,','    n_classes=3,','    model_dir=folder,','    hidden_units=[10, 10])','classifier.train(input_fn=train_input, steps=1000)','classifier.evaluate(input_fn=test_input)'];
+const SW = [
+  {k:"optimizer", p:"optimizer='Adam'", t:"How the weights are updated: the size and direction of each step downhill."},
+  {k:"activation function", p:"activation_fn=tf.nn.relu", t:"How each node bends its output. Without a bend, layers would add up to one straight line again."},
+  {k:"dropout", p:"dropout=0.2", t:"Switches off random nodes while training, here about 1 in 5, so the network doesn't lean on a few."}
+];
+function u8(el, done){
+  el.innerHTML = MS.card("Play", "One-line change",
+    '<p>The iris model as a linear classifier and as a deep one. Tap a line that\'s different in the deep version.</p>'+
+    '<div class="codepair"><div class="lst"><h4>Linear</h4>'+LIN.map(l => '<button class="cl" data-s="1">'+l+'</button>').join("")+'</div>'+
+    '<div class="lst"><h4>Deep</h4>'+DNN.map((l,i) => '<button class="cl" data-d="'+(i === 0 || i === 4 ? 1 : 0)+'">'+l+'</button>').join("")+'</div></div><div class="res"></div>');
+  const res = el.querySelector(".res"); let found = false, timer = null;
+  el.querySelectorAll(".cl").forEach(b => b.onclick = () => {
+    if(found) return;
+    if(b.dataset.d === "1"){
+      found = true; el.querySelectorAll('.cl[data-d="1"]').forEach(x => x.classList.add("hit")); el.querySelectorAll(".lst")[0].querySelector(".cl").classList.add("hit");
+      MS.react(true, "Found it!");
+      res.innerHTML = '<div class="verdict ok">Swap the class, add hidden_units.<span>The data, the input function, training and evaluation stay exactly the same.</span></div><p>So '+gl("LinearClassifier","<span class=\"cd\">LinearClassifier</span>")+' becomes '+gl("DNNClassifier","<span class=\"cd\">DNNClassifier</span>")+'. DNN stands for deep neural network. Both are '+gl("canned estimator","canned estimators")+': ready-made, so you only choose one.</p>'+
+        '<h3>Three settings you can add</h3><p>They\'re optional. Switch each one on and watch the picture.</p><div class="es-sw">'+SW.map((s,i) => '<button type="button" role="switch" aria-checked="false" data-i="'+i+'"><i aria-hidden="true"></i><span>'+s.k+'</span></button>').join("")+'</div>'+
+        '<div class="es-view"><div class="es-pic"></div><p class="es-tx" aria-live="polite">A small deep network, with TensorFlow\'s own defaults.</p></div><pre class="es-code es-args"></pre><div class="aft"></div>';
+      switches();
+    } else {
+      b.classList.add("miss"); setTimeout(() => b.classList.remove("miss"), 900);
+      MS.say(b.dataset.s ? "Tap the deep version's lines: which one isn't in the linear one?" : "That line is the same in both.", "", 2500);
+    }
+  });
+  const valley = () => { const q = x => 24 + 110*(1-Math.pow((x-180)/150,2)); let s = '<svg class="es-net" viewBox="0 0 360 170" role="img" aria-label="A valley: a ball steps down to the lowest point, the smallest loss"><path d="M30 24'; for(let x=30;x<=330;x+=6) s += 'L'+x+' '+q(x).toFixed(1); s += '" fill="none" stroke="var(--core)" stroke-width="3"/>';
+    [40,92,126,148,163,173,179].forEach((x,i,a) => { if(i) s += '<path d="M'+a[i-1]+' '+(q(a[i-1])-9).toFixed(1)+'L'+x+' '+(q(x)-9).toFixed(1)+'" stroke="#d9772b" stroke-width="1.5" stroke-dasharray="3 3"/>'; s += '<circle class="es-bl" style="animation-delay:'+(i*.22)+'s" cx="'+x+'" cy="'+(q(x)-9).toFixed(1)+'" r="7" fill="#e9b44c" stroke="#7a5510"/>'; }); return s+'<text x="180" y="160" text-anchor="middle" class="ax">lowest loss</text></svg>'; };
+  const bend = () => '<svg class="es-net" viewBox="0 0 360 170" role="img" aria-label="Left: a straight line. Right: ReLU, flat at zero and then rising"><path d="M20 140h140M200 140h140" stroke="var(--line)" stroke-width="2"/><path d="M30 140 150 30" stroke="var(--muted)" stroke-width="3" stroke-dasharray="6 5"/><path d="M210 140h60l60-110" fill="none" stroke="#b23a62" stroke-width="4"/><text x="90" y="160" text-anchor="middle" class="ax">no bend</text><text x="270" y="160" text-anchor="middle" class="ax">ReLU: 0, then up</text></svg>';
+  function switches(){
+    const pic = res.querySelector(".es-pic"), tx = res.querySelector(".es-tx"), args = res.querySelector(".es-args"), on = new Set(), seen = new Set(), S = [5,5];
+    const drop = () => { const off = new Set(); while(off.size < 2) off.add(Math.ceil(Math.random()*2)+"-"+Math.floor(Math.random()*5)); pic.innerHTML = netSvg(S, off); };
+    const code = () => { args.textContent = "DNNClassifier(\n    …,\n    hidden_units=[5, 5]"+[...on].sort().map(i => ",\n    "+SW[i].p).join("")+")"; };
+    pic.innerHTML = netSvg(S); code();
+    res.querySelectorAll(".es-sw button").forEach(b => b.onclick = () => {
+      const i = +b.dataset.i; clearInterval(timer);
+      if(on.has(i)){ on.delete(i); pic.innerHTML = netSvg(S); tx.textContent = "Off again: TensorFlow uses its default."; }
+      else { on.add(i); seen.add(i); tx.innerHTML = "<b>"+gl(SW[i].k)+":</b> "+SW[i].t; if(i === 0) pic.innerHTML = valley(); else if(i === 1) pic.innerHTML = bend(); else { drop(); if(!still()) timer = setInterval(() => { if(!pic.isConnected) clearInterval(timer); else drop(); }, 1100); } }
+      b.setAttribute("aria-checked", on.has(i)); code(); MS.mood("happy");
+      if(seen.size === 3 && !el.dataset.d){ el.dataset.d = 1; res.querySelector(".aft").innerHTML = '<p>There\'s also <span class="cd">DNNRegressor</span>, for predicting a number instead of a class.</p>'+sayBox("TensorFlow gives sensible defaults, so you can start without knowing what all the settings mean."); done(); }
+    });
+  }
+}
+
+/* ===== clothing pictures (drawn, grainy like Fashion-MNIST) ===== */
+const ICON = {
+  boot:'M9 3h7v13l6 3c2 1 3 2 3 4v2H6v-4l2-2z',
+  trousers:'M8 3h12l1 22h-5l-2-14-2 14H7z',
+  shirt:'M10 3 4 6l2 6 3-1v14h10V11l3 1 2-6-6-3c-1 2-2 3-4 3s-3-1-4-3z',
+  sneaker:'M3 18l3-6 5 1 4 3 7 2c2 .5 3 2 3 3v2H3z',
+  pullover:'M9 3 3 6 2 23h4l1-11h1v13h12V12h1l1 11h4L25 6l-6-3c-1 2-3 3-5 3s-4-1-5-3z'
+};
+const pic = k => '<svg viewBox="0 0 28 28" aria-hidden="true"><defs><filter id="gr'+k+'"><feGaussianBlur stdDeviation=".55"/></filter></defs><path d="'+ICON[k]+'" fill="#d9d9d9" filter="url(#gr'+k+')"/>'+(k === "shirt" ? '<path d="M14 7v17" stroke="#888" stroke-width=".8" filter="url(#gr'+k+')"/>' : '')+'</svg>';
+
+/* ---------- Part 9: unroll the boot ---------- */
+function bootPixels(){
+  const c = document.createElement("canvas"); c.width = c.height = 28; const x = c.getContext("2d"); x.fillStyle = "#111"; x.fillRect(0,0,28,28); x.fillStyle = "#d9d9d9"; x.fill(new Path2D(ICON.boot));
+  const d = x.getImageData(0,0,28,28).data, r = rng(4), out = []; for(let i=0;i<784;i++) out.push(Math.max(0, Math.min(255, Math.round(d[i*4]*(d[i*4] > 40 ? .72 + .3*r() : 1))))); return out;
+}
+const ACCQ = [["About 99%, like handwritten digits","Clothes are harder than digits."],["In the low 80s, or lower",""],["About 10%, no better than guessing","With 10 kinds of clothes, pure guessing gives about 10%. The model does learn much more than that."]];
+function u9(el, done){
+  el.innerHTML = MS.card("Play", "The fashion use case",
+    '<p>'+gl("Fashion-MNIST")+' looks like the famous MNIST set of handwritten digits, but the pictures are clothes: shoes, bags, shirts, coats and more. Same size (28 × 28 pixels, greyscale), same number of categories: <b>10</b>.</p>'+
+    '<div class="es-boot"><canvas class="es-px" width="280" height="280" role="img" aria-label="A boot, 28 by 28 grey pixels"></canvas><div class="g9"></div></div>'+
+    '<div class="un9" hidden><button class="btn small b-un">Unroll the boot</button><canvas class="es-strip" width="784" height="26" role="img" aria-label="The rows of the picture, one after the other"></canvas><p class="small es-cnt" aria-live="polite">The rows will go behind one another, in one long row.</p></div>'+
+    '<div class="ac9" hidden></div><div class="or9" hidden></div>');
+  const $ = q => el.querySelector(q), px = bootPixels(), cv = $(".es-px"), x = cv.getContext("2d"), sp = $(".es-strip").getContext("2d");
+  const g = v => "rgb("+v+","+v+","+v+")";
+  function paint(row){ x.fillStyle = "#000"; x.fillRect(0,0,280,280); for(let i=0;i<784;i++){ const r = Math.floor(i/28); x.fillStyle = r < row ? "#23232e" : g(px[i]); x.fillRect((i%28)*10, r*10, 9.4, 9.4); } if(row < 28 && row >= 0){ x.strokeStyle = "#e9b44c"; x.lineWidth = 3; x.strokeRect(1.5, row*10-1, 277, 12); } }
+  x.fillStyle = "#000"; x.fillRect(0,0,280,280); paint(-1); sp.fillStyle = "#23232e"; sp.fillRect(0,0,784,26);
+  MS.guess($(".g9"), {q:"The model wants one long row. How many numbers is that?", min:28, max:1500, step:1, start:400, answer:784, tol:60, reveal:() => '<p>28 rows × 28 columns = <b>784</b>. You did this by hand in P4b, with the trousers.</p>'}, () => { $(".un9").hidden = false; });
+  $(".b-un").onclick = () => {
+    $(".b-un").disabled = true; let r = 0;
+    const one = () => { for(let c=0;c<28;c++){ sp.fillStyle = g(px[r*28+c]); sp.fillRect(r*28+c, 0, 1, 26); } r++; };
+    const fin = () => { paint(-1); $(".es-cnt").innerHTML = '28 rows, one after the other: <b>784 numbers</b>, in one feature column called <span class="cd">pixels</span>.'; acc9(); };
+    if(still()){ while(r < 28) one(); fin(); return; }
+    const t = setInterval(() => { one(); if(r >= 28){ clearInterval(t); fin(); return; } paint(r); $(".es-cnt").textContent = "Row "+r+" of 28: "+r*28+" numbers so far."; }, 110);
+  };
+  function acc9(){
+    const a = $(".ac9"); a.hidden = false;
+    a.innerHTML = '<h3>How well does a linear model do?</h3><p>The material trains a <span class="cd">LinearClassifier</span> with 10 classes on these rows. What accuracy do you expect?</p><div class="es-ch">'+ACCQ.map((q,i) => '<button type="button" data-i="'+i+'">'+q[0]+'</button>').join("")+'</div><p class="es-af" aria-live="polite"></p>';
+    a.querySelectorAll("button").forEach(b => b.onclick = () => { const ok = b.dataset.i === "1"; a.querySelectorAll("button").forEach(z => { z.disabled = true; if(z.dataset.i === "1") z.classList.add("win"); }); if(!ok) b.classList.add("mine");
+      a.querySelector(".es-af").innerHTML = (ok ? "<b>✓ Right.</b> " : "<b>✗ Not this one.</b> "+ACCQ[+b.dataset.i][1]+" ")+"The material's linear model lands <b>in the low 80s, or lower</b>. "+(ok ? "Clothes are harder than digits." : ""); MS.react(ok); steps9(); });
+  }
+  function steps9(){
+    const o = $(".or9"); o.hidden = false; o.innerHTML = '<h3>From picture to API</h3><p>Put the material\'s six steps in order.</p>';
+    MS.order(o, {items:[
+      ["Flatten the pictures","28 × 28 becomes one row of 784, in the column pixels"],
+      ["Create a LinearClassifier","10 classes, fed by a ready-made TensorFlow input function for NumPy arrays"],
+      ["Train and evaluate it","this gives you a score to beat"],
+      ["Switch to a DNNClassifier","a one-line change; compare both runs in TensorBoard"],
+      ["Tune the deep model","model size and learning rate, if it isn't better yet"],
+      ["Export it","and serve it as an API"]
+    ], allRight:"That's the whole project.", after:'<p>Expect the deep model to train more slowly. You\'ll meet '+gl("TensorBoard")+' in Lesson 4 and serving in Lesson 5b.</p>'}, () => done());
+  }
+}
+
+/* ---------- Part 10: be the classifier, then the three settings ---------- */
+const CATS = ["T-shirt/top","Trousers","Pullover","Dress","Coat","Sandal","Shirt","Sneaker","Bag","Ankle boot"];
+const ITEMS = [["boot","Ankle boot","Ankle boot"],["trousers","Trousers","Trousers"],["shirt","Shirt","Bag"],["sneaker","Sneaker","Sneaker"],["pullover","Pullover","Coat"]];
+function u10(el, done){
+  el.innerHTML = MS.card("Play", "Be the classifier",
+    '<p>Five clothing pictures, like the five the material tests. For each, tap what you think the <b>model</b> said. Careful: the model doesn\'t always get it right.</p>'+
+    '<div class="es-cz"><div class="es-big"></div><div><p class="es-no"></p><div class="es-lb">'+CATS.map(c => '<button type="button">'+c+'</button>').join("")+'</div></div></div>'+
+    '<div class="clothes es-row"></div><div class="res"></div>');
+  const $ = q => el.querySelector(q), mine = []; let at = 0;
+  const cards = ans => ITEMS.map((it,i) => '<div class="cloth" data-i="'+i+'"><b>'+(i+1)+'</b>'+pic(it[0])+'<div class="ans">'+(ans ? ans(it,i) : mine[i] ? "You: "+mine[i] : "…")+'</div></div>').join("");
+  function show(){ $(".es-big").innerHTML = pic(ITEMS[at][0]); $(".es-no").innerHTML = "<b>Picture "+(at+1)+" of 5.</b> The model said…"; $(".es-row").innerHTML = cards(); }
+  el.querySelectorAll(".es-lb button").forEach(b => b.onclick = () => { if(at > 4) return; mine[at++] = b.textContent; MS.mood("think", 900); if(at < 5) show(); else reveal(); });
+  show();
+  function reveal(){
+    const match = ITEMS.filter((it,i) => mine[i] === it[2]).length; $(".es-cz").hidden = true;
+    $(".es-row").innerHTML = cards((it,i) => 'You: '+mine[i]+'<br>Model: <b>'+it[2]+'</b><br>Really: '+it[1]+(it[1] === it[2] ? ' ✓' : ' ✗'));
+    ITEMS.forEach((it,i) => $('.cloth[data-i="'+i+'"]').classList.add(it[1] === it[2] ? "right" : "wrong"));
+    MS.react(match >= 3, "You matched the model "+match+" times out of 5.");
+    $(".res").innerHTML = '<div class="verdict '+(match >= 3 ? "ok" : "no")+'">You matched the model on '+match+' of 5.<span>The model got three right and two wrong: number 3 as a bag, number 5 as a coat. At 28 × 28 pixels, clothes are grainy, and a pullover and a coat look a lot alike.</span></div>'+
+      '<h3>Which answer belongs to which picture?</h3><p>To get these five answers, the material sends the pictures in <b>one at a time, once, in order</b>. Set the three settings, then press Predict.</p>'+
+      '<div class="es-set">'+[["batch_size",["128","1"]],["num_epochs",["None","1"]],["shuffle",["True","False"]]].map(s => '<div><span class="cd">'+s[0]+'</span><span class="seg" role="group" aria-label="'+s[0]+'">'+s[1].map((v,i) => '<button type="button" data-s="'+s[0]+'" data-v="'+v+'" aria-pressed="'+(i === 0)+'">'+v+'</button>').join("")+'</span></div>').join("")+'</div>'+
+      '<div class="btnrow"><button class="btn small b-pr">Predict</button></div><div class="es-pout" aria-live="polite"></div>';
+    const S = {batch_size:"128", num_epochs:"None", shuffle:"True"}, out = $(".es-pout");
+    el.querySelectorAll(".es-set button").forEach(b => b.onclick = () => { S[b.dataset.s] = b.dataset.v; b.parentElement.querySelectorAll("button").forEach(z => z.setAttribute("aria-pressed", z === b)); out.innerHTML = ""; });
+    $(".b-pr").onclick = () => {
+      const mix = S.shuffle === "True" ? [3,0,4,1,2] : [0,1,2,3,4], bad = [];
+      if(S.shuffle === "True") bad.push("<b>shuffle=True</b> mixes up the pictures, so answer 1 no longer belongs to picture 1.");
+      if(S.num_epochs === "None") bad.push("<b>num_epochs=None</b> has no limit: the same five go round again and again.");
+      if(S.batch_size === "128") bad.push("<b>batch_size=128</b> sends all five in together, not one at a time.");
+      out.innerHTML = '<div class="es-strm">'+ITEMS.map((it,i) => '<div class="'+(mix[i] === i ? "" : "x")+'">'+pic(it[0])+'<span>'+ITEMS[mix[i]][2]+'</span></div>').join("")+(S.num_epochs === "None" ? '<div class="more">and again, and again…</div>' : '')+'</div>'+
+        (bad.length ? '<ul>'+bad.map(b => '<li>'+b+'</li>').join("")+'</ul>' : '<div class="verdict ok">Batch size 1, 1 epoch, shuffle off.<span>Every answer sits under its own picture.</span></div>');
+      MS.react(!bad.length, bad.length ? "Not in order yet." : "Tidy!", bad.length ? 0 : undefined); if(!bad.length) done();
+    };
+  }
+}
+
+/* ---------- Part 11: true or false, then the trap card ---------- */
+const TF = [
+  {q:"\"A canned estimator can spread its training over several machines without extra code from you.\"", a:true, trap:{title:"Does an estimator spread training over machines for you?",
+      says:"In one place, that training is spread over many machines \"automatically\". In another, that canned estimators have built-in support for distributed training, so you don't write that code yourself.",
+      right:"The second. The estimator handles the distributed logic, but you still choose the machines (Lesson 5a).",
+      exam:"\"Canned estimators support distributed training without extra code\" is true."}},
+  {q:"\"A deep network always outperforms a linear model.\"", a:false, trap:{title:"Is deep always better?",
+      says:"Deep networks reach higher accuracy on complicated data.",
+      right:"On complicated data, they <i>can</i>. They take longer, are bigger and are harder to explain. If a DNN doesn't beat the linear model, tune it.",
+      exam:"Watch for \"always\". \"A DNN always outperforms a linear model\" is false."}}
+];
+function u11(el, done){
+  el.innerHTML = MS.card("Exam traps", "Two things to watch for", '<p>True or false? Decide first. Then the trap card opens.</p>'+TF.map((t,i) => '<div class="es-tf" data-i="'+i+'"><p><b>'+t.q+'</b></p><div class="es-vs"><button type="button" data-k="1">True</button><button type="button" data-k="0">False</button></div><div class="o"></div></div>').join(""));
+  let n = 0;
+  el.querySelectorAll(".es-tf").forEach((h,i) => h.querySelectorAll("button").forEach(b => b.onclick = () => { const t = TF[i], ok = (b.dataset.k === "1") === t.a;
+    h.querySelectorAll("button").forEach(z => { z.disabled = true; z.classList.add((z.dataset.k === "1") === t.a ? "win" : "lose"); }); if(!ok) b.classList.add("mine");
+    h.querySelector(".o").innerHTML = '<p>'+(ok ? "<b>✓ Right.</b>" : "<b>✗ It's "+(t.a ? "true" : "false")+".</b>")+'</p>'+MS.trap(t.trap); MS.react(ok); if(++n === 2) done(); }));
+}
+function u12(el, done){
+  el.innerHTML = MS.card("Sort", "Linear, deep or both?", '<div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"l", name:"Linear model", c:"var(--found)"},{id:"d", name:"Deep network", c:"var(--core)"},{id:"b", name:"Both", c:"var(--deep)"}],
+    items:[
+      {t:"Needs hidden_units", col:"d"},{t:"Usually faster to train", col:"l"},{t:"Can fit a ring-shaped pattern", col:"d"},{t:"Easiest to explain", col:"l"},
+      {t:"Uses feature columns", col:"b"},{t:"Trained with classifier.train", col:"b"},{t:"Can use dropout", col:"d"},{t:"Fashion-MNIST accuracy in the low 80s", col:"l"}
+    ],
+    allRight:"All eight in the right place."
+  }, done);
+}
+const PRACTICE = MS_BANK["l3-estimators"]; /* the questions live in assets/bank.js */
+function u13(el, done){
+  el.innerHTML = MS.card("Exam practice", "Ten exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 6 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"l3-estimators", questions:PRACTICE, passAt:6,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+function u14(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got", '<p>Say each answer first, then turn the card over.</p><div class="f"></div>');
+  MS.flipcards(el.querySelector(".f"), {cards:[
+    {q:"What does an estimator wrap?", a:"<b>Training, evaluation and prediction.</b> A <b>canned</b> one comes ready-made."},
+    {q:"The recipe, in order?", a:"Data → <b>feature columns</b> → estimator → <b>input function</b> → <b>train</b> → <b>evaluate</b>."},
+    {q:"From LinearClassifier to a deep network?", a:"Swap in <b>DNNClassifier</b> and add <b>hidden_units</b>: one number per layer."},
+    {q:"What does deep cost, and what can it win?", a:"<b>Slower, bigger, harder to explain.</b> But it can fit complex data."},
+    {q:"Fashion-MNIST in numbers?", a:"<b>10</b> categories, 28 × 28 → <b>784</b>. Linear: in the <b>low 80s</b>, or lower."},
+    {q:"And after the linear model?", a:"Try a <b>DNN</b>, compare in <b>TensorBoard</b>, <b>tune</b>, <b>export</b>."}
+  ], after:'<p><span class="today">Today</span> Estimators were removed from TensorFlow in version 2.16 (2.15 was the last with them). Keras does the same job now (Lesson 8b). The ideas are the same: feature columns became Keras preprocessing layers.</p>'+
+    '<div class="casefile">'+MS.char("gevel","My model can bend now. The fraudsters' safe side has shrunk to almost nothing. <b>Case closed.</b>")+MS.char("wiek","Lucky you. My model trained all night and I've no idea if it learned anything. Next lesson?")+'</div>'}, done);
+}
+MS.lesson({
+  id:"l3-estimators", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12,u13,u14],
+  tips:["You'll answer Gevelje in the recap.","Think \"wrapper\", not \"person\" or \"chip\".","Look for a word in the code that fits the job.","Data first, evaluation last.","The fraudsters are all around. Which side has the most?","Which one has enough nodes to close a ring?","What does deep give up, and what does it win?","Look for the class name.","28 × 28 = 784.","Think like the model: blurry pictures. And answers should stay in order.","Watch for \"always\" and \"automatically\".","Does only one kind of model need it?","Each option on its own.","Review the new words in the Glossary."],
+  finishTitle:"Lesson 3 complete", finishText:'Next: <a href="04-watching.html">Lesson 4, Watching a model learn</a>.',
+  finishSay:"Lesson 3 done. Your models can bend now!", welcome:"Welcome! Today a straight line learns to bend.",
+  prev:{href:"02-seven-steps.html", label:"Lesson 2: The seven steps"}, next:{href:"04-watching.html", label:"Lesson 4: Watching a model learn"}
+});
+})();
+</script>
+</body>
+</html>

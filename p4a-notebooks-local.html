@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P4a · Notebooks on your computer · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Python refresher P4a: Jupyter notebooks and Python package managers (pip, virtualenv, Anaconda, pyenv), for the EITC/AI/GCML exam.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 0 · Start here · Python refresher P4a · about 20 minutes · 2 exam topics</div>
+    <h1>Notebooks on your computer</h1>
+    <p class="sub">Jupyter, and the tools that install Python packages.</p>
+  </div>
+</main>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/python.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts checked 18 December 2026. The notebook on this page runs real Python in your browser (Pyodide); shell commands in it are simulated."});
+const code = s => '<pre class="code">'+s.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</pre>';
+
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Show your working",
+    '<div class="casefile">'+MS.char("gevel","Our analyst found a fraud pattern. But she only sent me the final number. I want to see how she got there: the code, the charts and her notes, all in one place. <b>Is there such a thing?</b>")+'</div>'+
+    sayBox("A "+gl("notebook")+". Code, results and notes in one document. Today you'll learn to drive one."));
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Read", "What a notebook is",
+    '<p>A notebook is a document made of '+gl("cell","cells")+'.</p>'+
+    '<ul><li>A <b>code cell</b> holds Python. Run it, and its <b>output</b> appears right underneath.</li>'+
+    '<li>A <b>'+gl("Markdown")+' cell</b> holds text: headings, lists, links. That\'s where the notes go.</li></ul>'+
+    '<p>The best-known notebook is '+gl("Jupyter")+'. It\'s built on the '+gl("IPython")+' project, and runs more than Python: shell commands, special '+gl("magic","magics")+' and plugins too. Colab, Kaggle and Datalab (P4b) are all Jupyter underneath.</p>'+
+    sayBox("A notebook is a lab book that can run its own experiments."));
+  MS.onVisible(el, done);
+}
+const CELLS = [
+  "demand = [300, 285, 278, 275, 280, 300, 350, 410, 430, 415, 400, 390,\n          385, 380, 385, 400, 440, 500, 520, 505, 470, 420, 370, 330]\npeak = max(demand)\npeak",
+  "# slow: this cell takes a moment\nimport time\ntime.sleep(1)\nsum(demand)",
+  "%%time\ntotal = 0\nfor mwh in demand:\n    total = total + mwh\ntotal",
+  "!ls"
+];
+const CHECKS = [["ctrl","Ctrl-Enter: run a cell and stay on it"],["shift","Shift-Enter: run and move to the next cell (on the last cell, it makes a new one)"],["alt","Alt-Enter: run and insert a new cell below"],["star","See [*] while a cell runs (try the slow cell 2), then a number"],["doc","Shift-Tab: put the cursor just after max( and press Shift-Tab to see its docstring"],["time","%%time (cell 3) or ! (cell 4): time a cell, or run a shell command"]];
+function u3(el, done){
+  el.innerHTML = MS.card("Play · Live notebook", "A notebook to play with",
+    '<p>This is a small notebook running real Python. Click into a cell and try each shortcut. Tick them all off to carry on.</p>'+
+    '<ul class="checks">'+CHECKS.map(c => '<li data-k="'+c[0]+'">'+c[1]+'</li>').join("")+'</ul>'+
+    '<div class="nbh"></div>'+
+    '<p class="small">Also try: click the area of an output to make it scroll; double-click it to collapse it. The first run loads Python (about 10 MB). On a phone without a keyboard, use the buttons below a selected cell instead.</p>'+
+    '<div class="btnrow nbkeys"><button class="btn small ghost" data-key="ctrl">Ctrl-Enter</button><button class="btn small ghost" data-key="shift">Shift-Enter</button><button class="btn small ghost" data-key="alt">Alt-Enter</button><button class="btn small ghost" data-key="tab">Shift-Tab</button></div><div class="aft"></div>');
+  const seen = new Set();
+  const ev = k => {
+    if(k === "bang") k = "time";
+    if(!seen.has(k) && CHECKS.some(c => c[0] === k)){ seen.add(k); const li = el.querySelector('.checks li[data-k="'+k+'"]'); li && li.classList.add("done"); MS.react(true, MS.pick(["Got it!","That's the one.","Nicely pressed."]), .02); }
+    if(seen.size === CHECKS.length && !el.dataset.done){ el.dataset.done = "1"; el.querySelector(".aft").innerHTML = sayBox("The last line of a cell is shown as output, unless you store it in a variable. That's why <span class=\"cd\">peak</span> on its own line shows 520, and <span class=\"cd\">peak = max(demand)</span> shows nothing."); done(); }
+  };
+  MS.notebook(el.querySelector(".nbh"), CELLS, ev);
+  el.querySelectorAll(".nbkeys button").forEach(b => b.onclick = () => {
+    const sel = el.querySelector(".nbcell.sel textarea") || el.querySelector(".nbcell textarea");
+    const k = b.dataset.key;
+    sel.focus();
+    if(k === "tab"){ const i = sel.value.indexOf("max("); if(i >= 0) sel.setSelectionRange(i+4, i+4); }
+    sel.dispatchEvent(new KeyboardEvent("keydown", {key: k === "tab" ? "Tab" : "Enter", ctrlKey: k === "ctrl", shiftKey: k === "shift" || k === "tab", altKey: k === "alt", bubbles:true}));
+  });
+}
+function u4(el, done){
+  el.innerHTML = MS.card("Order", "Start Jupyter on your computer", '<p>Put the steps in order.</p><div class="o"></div>');
+  MS.order(el.querySelector(".o"), {
+    items:[
+      ["Install it: <span class=\"cd\">pip install jupyter</span>","Skip this if you use Anaconda: it's already there."],
+      ["Go to your working folder in a terminal",""],
+      ["Run <span class=\"cd\">jupyter notebook</span>",""],
+      ["The notebook opens in your browser, usually at <b>localhost:8888</b>","If it doesn't, go there yourself."],
+      ["Click <b>New</b> and choose Python","Now you have an empty notebook."]
+    ],
+    allRight:"Ready to go.",
+    feedback:"Port 8888 is the number to remember. On Windows, in PowerShell, it's the same two commands. If <span class=\"cd\">pip</span> isn't found, try <span class=\"cd\">py -m pip install jupyter</span>."
+  }, done);
+}
+function u5(el, done){
+  el.innerHTML = MS.card("Explore", "Four ways to manage Python packages",
+    '<p>A <b>package</b> is a library you install, such as pandas or TensorFlow. Open all four.</p><div class="t"></div><div class="aft"></div>');
+  MS.tiles(el.querySelector(".t"), {tiles:[
+    {title:"pip", code:"Built in", c:"var(--found)", body:"<p>Python's own package manager. <span class=\"cd\">pip install pandas</span> installs a package and the packages it needs.</p><p><span class=\"cd\">pip install -r requirements.txt</span> installs everything a project lists in that file.</p>"},
+    {title:"virtualenv", code:"Isolate", c:"var(--core)", body:"<p>Makes separate, named <b>environments</b>, each with its own packages and versions. Great for detailed control: one environment for web work, another for data science, so they never clash.</p>"},
+    {title:"Anaconda", code:"Bundle", c:"var(--deep)", body:"<p>A Python <b>distribution</b> made by Continuum Analytics. One install brings many data-science libraries. It has its own package manager, <b>conda</b>, and its own environments, and pip still works for anything conda doesn't have.</p><p><span class=\"today\">Today</span>The company renamed itself Anaconda in 2017 (now Anaconda, Inc.).</p>"},
+    {title:"pyenv", code:"Switch", c:"var(--adv)", body:"<p>Sits <b>on top of</b> virtualenv and Anaconda. It switches which environment is active, chooses Python 2 or Python 3, and can set a default environment for a folder, switching automatically when you go into it.</p>"}
+  ]}, () => { el.querySelector(".aft").innerHTML = sayBox("No single right answer: Anaconda for a simple all-in-one start; virtualenv or pyenv if you like to fine-tune."); done(); });
+}
+function u6(el, done){
+  el.innerHTML = MS.card("Sort", "Which tool does this?", '<div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"pip", name:"pip", c:"var(--found)"},{id:"ve", name:"virtualenv", c:"var(--core)"},{id:"an", name:"Anaconda / conda", c:"var(--deep)"},{id:"py", name:"pyenv", c:"var(--adv)"}],
+    items:[
+      {t:"Installs everything listed in requirements.txt", col:"pip"},{t:"Built into Python", col:"pip"},
+      {t:"Separate environments for web work and for data science", col:"ve"},{t:"Detailed control over each environment's packages", col:"ve"},
+      {t:"Many data-science libraries in one install", col:"an"},{t:"Has its own package manager, conda", col:"an"},
+      {t:"Switches between Python 2 and Python 3", col:"py"},{t:"Sets a default environment for a folder", col:"py"}
+    ],
+    allRight:"All eight in the right place.",
+    notes:["<b>pyenv</b> doesn't install packages itself: it chooses which environment and Python version are in use."]
+  }, done);
+}
+function u7(el, done){
+  el.innerHTML = MS.card("Read", "Magics, and a trap",
+    '<ul><li><span class="cd">%%time</span> at the top of a cell shows how long the cell took.</li>'+
+    '<li><span class="cd">!command</span> runs one shell command, such as <span class="cd">!pip install xgboost</span>.</li>'+
+    '<li><span class="cd">%%bash</span> at the top of a cell turns the whole cell into a bash script.</li></ul>'+
+    MS.trap({title:"TensorBoard in a notebook",
+      says:"You can start TensorBoard in a <span class=\"cd\">%%bash</span> cell instead of a separate terminal.",
+      right:"Yes, but while it runs it <b>occupies the notebook</b>: nothing else will run. To get control back, use <b>Interrupt Kernel</b>.",
+      exam:"\"TensorBoard started with %%bash blocks the notebook until you interrupt the "+gl("kernel")+"\" is true. \"It runs in the background while you keep working\" is false."}));
+  MS.onVisible(el, done);
+}
+const PRACTICE = MS_BANK["p4a-local"]; /* the questions live in assets/bank.js */
+function u8(el, done){
+  el.innerHTML = MS.card("Exam practice", "Nine exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 6 or more.</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"p4a-local", questions:PRACTICE, passAt:6,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+function u9(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got",
+    '<ul class="recap"><li>A <b>notebook</b> mixes code cells, output and Markdown notes. Jupyter is built on IPython.</li>'+
+    '<li><span class="cd">pip install jupyter</span>, then <span class="cd">jupyter notebook</span> → <b>localhost:8888</b>.</li>'+
+    '<li><b>Ctrl-Enter</b> run · <b>Shift-Enter</b> run and move on · <b>Alt-Enter</b> run and insert · <b>Shift-Tab</b> docstring · <b>[*]</b> running · <span class="cd">%%time</span>, <span class="cd">!</span>, <span class="cd">%%bash</span>.</li>'+
+    '<li><b>pip</b> installs; <b>virtualenv</b> isolates; <b>Anaconda</b> bundles (with conda); <b>pyenv</b> switches between them.</li></ul>'+
+    '<div class="casefile">'+MS.char("gevel","Code, charts and notes in one notebook: now I can follow every step. <b>Case closed.</b>")+'</div>'+
+    MS.char("wiek","Next, P4b. My laptop is far too slow for three years of data. Can a notebook live in the cloud?"));
+  MS.onVisible(el, done);
+}
+MS.lesson({
+  id:"p4a-local", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9],
+  tips:["Answer Gevelje in the recap.","Every cloud notebook is Jupyter underneath.","Try all three Enters on the last cell. Cell 2 is the slow one.","Port 8888.","pip installs; the other three organise.","pyenv sits above the others.","What happens to the notebook while TensorBoard runs?","Each option on its own.","Try Jupyter on your own computer."],
+  finishTitle:"P4a complete", finishText:'Next: <a href="p4b-notebooks-cloud.html">P4b, Notebooks in the cloud</a>.',
+  finishSay:"P4a done. Two exam topics covered!", welcome:"Welcome to notebooks! This one counts for the exam.",
+  prev:{href:"p3-pandas.html", label:"P3: pandas basics"}, next:{href:"p4b-notebooks-cloud.html", label:"P4b: Notebooks in the cloud"}
+});
+})();
+</script>
+</body>
+</html>

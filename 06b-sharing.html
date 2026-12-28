@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 6b · Datasets to share · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 6b of Model School: the Quick, Draw! doodle dataset and its formats, and sharing a data project on Kaggle.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 2 · Working with data · Lesson 6b · about 20 minutes</div>
+    <h1>Datasets to share</h1>
+    <p class="sub">A game that became a giant open dataset, and a place to share data and code.</p>
+  </div>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts checked 19 December 2026. Molenwatt's dataset and the Kaggle steps for it are made up; the Quick, Draw! and Kaggle facts come from the course material."});
+
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Make it useful to others",
+    '<div class="casefile">'+MS.char("wiek","Our cleaned demand data could help students and researchers. Management says yes, as long as it\'s shared properly. <b>How do you share a dataset so people can actually use it?</b>")+'</div>'+
+    sayBox("Let's look at two famous examples: a game that became a giant open dataset, and Kaggle, where data scientists share data and code."));
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "From game to dataset", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"How did Google build the world's largest dataset of doodles?",
+    options:[
+      {t:"By hiring artists to draw millions of pictures", ok:false, e:"Far too slow and costly."},
+      {t:"By turning a drawing game into an experiment: millions of players drew, and a model guessed what they drew", ok:true, e:"That's Quick, Draw!. Every game added drawings to the dataset."},
+      {t:"By scanning children's drawings from schools", ok:false, e:"Not this one."}
+    ]
+  }, done);
+}
+function u3(el, done){
+  el.innerHTML = MS.card("Read", "Quick, Draw!",
+    '<ul><li><b>The game:</b> like Pictionary. One player draws, the other guesses. '+gl("Quick, Draw!")+' was first shown at <b>Google I/O in 2016</b>.</li>'+
+    '<li><b>2017:</b> a model from Google Research\'s '+gl("Magenta")+' team, called '+gl("Sketch-RNN")+' in the material, guessed the drawing in real time, so no second player was needed.</li>'+
+    '<li><b>Online:</b> the game has collected millions of drawings from players all over the world. You can browse them, and if a drawing looks wrong, fix it on the page. That makes the data better for everyone.</li>'+
+    '<li><b>Open source:</b> the team released the whole dataset.</li></ul>'+
+    '<p><span class="today">Today</span>The dataset holds <b>50 million drawings in 345 categories</b>, licensed CC BY 4.0.</p>');
+  MS.onVisible(el, done);
+}
+
+/* ===== Draw a doodle ===== */
+function rdp(pts, eps){
+  if(pts.length < 3) return pts.slice();
+  const [a, b] = [pts[0], pts[pts.length-1]];
+  let dmax = 0, idx = 0;
+  const dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx, dy) || 1;
+  const same = dx === 0 && dy === 0;   /* a closed stroke: measure from the start point instead */
+  for(let i=1; i<pts.length-1; i++){ const d = same ? Math.hypot(pts[i][0]-a[0], pts[i][1]-a[1]) : Math.abs(dy*pts[i][0] - dx*pts[i][1] + b[0]*a[1] - b[1]*a[0])/len; if(d > dmax){ dmax = d; idx = i; } }
+  if(dmax <= eps) return [a, b];
+  return rdp(pts.slice(0, idx+1), eps).slice(0, -1).concat(rdp(pts.slice(idx), eps));
+}
+const cut = (arr, n) => "["+arr.slice(0, n).join(",")+(arr.length > n ? ",…" : "")+"]";
+function u4(el, done){
+  el.innerHTML = MS.card("Play · Live drawing", "Draw a doodle",
+    '<p>Draw anything: a house, a cat, a windmill. Then press <b>Next</b> three times to follow your drawing into the dataset.</p>'+
+    '<div class="doodle"><div class="dpad"><canvas class="dcan" width="300" height="300" aria-label="Drawing area"></canvas><p class="hint dcnt">Draw with your mouse or finger.</p></div>'+
+    '<div class="dshow"><p class="dcap"><b>Your drawing</b> appears in the dataset\'s formats here.</p><div class="dview"></div></div></div>'+
+    '<div class="btnrow"><button class="btn small ghost dclr">Clear</button><button class="btn small dnext" disabled>Next →</button></div><div class="aft"></div>'+
+    '<p class="actlink"><b>Try the real one:</b> <a href="https://quickdraw.withgoogle.com/" target="_blank" rel="noopener noreferrer">Play Quick, Draw! <span aria-hidden="true">↗</span></a> <span class="small">(Google\'s own game: you draw, it guesses. Opens in a new tab. Google may add your drawings to its public dataset.)</span></p>'+
+    '<p class="actlink"><a href="https://quickdraw.withgoogle.com/data" target="_blank" rel="noopener noreferrer">Browse other people\'s drawings <span aria-hidden="true">↗</span></a> <span class="small">(the dataset itself, in a new tab)</span></p>');
+  const can = el.querySelector(".dcan"), ctx = can.getContext("2d"), view = el.querySelector(".dview"), cap = el.querySelector(".dcap"), nx = el.querySelector(".dnext"), cnt = el.querySelector(".dcnt");
+  const dpr = window.devicePixelRatio || 1; can.width = 300*dpr; can.height = 300*dpr; ctx.scale(dpr, dpr);
+  let strokes = [], cur = null, t0 = 0, stage = 0, simple = null;
+  const pos = e => { const b = can.getBoundingClientRect(); return [Math.round((e.clientX-b.left)/b.width*300), Math.round((e.clientY-b.top)/b.height*300)]; };
+  function redraw(){
+    ctx.clearRect(0, 0, 300, 300); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = getComputedStyle(can).color;
+    strokes.forEach(s => { ctx.beginPath(); s[0].forEach((x,i) => i ? ctx.lineTo(x, s[1][i]) : ctx.moveTo(x, s[1][i])); ctx.stroke(); });
+  }
+  function count(){ const n = strokes.reduce((a,s) => a + s[0].length, 0); cnt.textContent = strokes.length ? strokes.length+" stroke"+(strokes.length === 1 ? "" : "s")+", "+n+" points" : "Draw with your mouse or finger."; nx.disabled = stage >= 3 || !strokes.some(s => s[0].length > 2); }
+  can.addEventListener("pointerdown", e => { if(stage) return; e.preventDefault(); can.setPointerCapture(e.pointerId); if(!strokes.length) t0 = performance.now(); const [x,y] = pos(e); cur = [[x],[y],[Math.round(performance.now()-t0)]]; strokes.push(cur); });
+  can.addEventListener("pointermove", e => { if(!cur) return; const [x,y] = pos(e); const L = cur[0].length-1; if(x === cur[0][L] && y === cur[1][L]) return; cur[0].push(x); cur[1].push(y); cur[2].push(Math.round(performance.now()-t0)); redraw(); count(); });
+  const end = () => { cur = null; count(); };
+  can.addEventListener("pointerup", end); can.addEventListener("pointercancel", end);
+  el.querySelector(".dclr").onclick = () => { if(stage >= 3) return; strokes = []; stage = 0; view.innerHTML = ""; cap.innerHTML = '<b>Your drawing</b> appears in the dataset\'s formats here.'; can.classList.remove("frozen"); redraw(); count(); nx.textContent = "Next →"; };
+  nx.onclick = () => {
+    stage++; can.classList.add("frozen");
+    if(stage === 1){
+      const n = strokes.reduce((a,s) => a + s[0].length, 0);
+      cap.innerHTML = '<b>1. Raw '+gl("ndjson","<span class=\"cd\">.ndjson</span>")+'.</b> Every stroke as lists of x, y and <b>time</b> (milliseconds since the first touch), for all '+n+' points.';
+      view.innerHTML = '<pre class="term dj">{"word": "?", "drawing": [\n'+strokes.map(s => '  ['+cut(s[0],5)+",\n   "+cut(s[1],5)+",\n   "+cut(s[2],5)+']').join(",\n")+'\n]}</pre>';
+    }
+    if(stage === 2){
+      const all = strokes.flatMap(s => s[0].map((x,i) => [x, s[1][i]]));
+      const mx = Math.min(...all.map(p => p[0])), my = Math.min(...all.map(p => p[1]));
+      const sc = 255/Math.max(1, Math.max(...all.map(p => p[0]-mx)), Math.max(...all.map(p => p[1]-my)));
+      simple = strokes.map(s => rdp(s[0].map((x,i) => [Math.round((x-mx)*sc), Math.round((s[1][i]-my)*sc)]), 2)).filter(s => s.length > 1);
+      const before = all.length, after = simple.reduce((a,s) => a + s.length, 0);
+      cap.innerHTML = '<b>2. Simplified.</b> Moved to the top-left corner, scaled to fit a 255 × 255 square, and simplified: <b>'+before+' points became '+after+'</b>. No timing. This normalises drawings from different screens.';
+      view.innerHTML = '<svg class="dsimp" viewBox="-6 -6 268 268" role="img" aria-label="Your simplified drawing"><rect x="0" y="0" width="255" height="255" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>'+simple.map(s => '<polyline points="'+s.map(p => p.join(",")).join(" ")+'" fill="none" stroke="var(--core)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'+s.map(p => '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="var(--adv)"/>').join("")).join("")+'</svg>'+
+        '<pre class="term dj">"drawing": [\n'+simple.map(s => '  ['+cut(s.map(p => p[0]),6)+",\n   "+cut(s.map(p => p[1]),6)+']').join(",\n")+'\n]</pre>';
+    }
+    if(stage === 3){
+      const off = document.createElement("canvas"); off.width = 28; off.height = 28; const o = off.getContext("2d");
+      o.fillStyle = "#000"; o.fillRect(0, 0, 28, 28); o.strokeStyle = "#fff"; o.lineWidth = 1.7; o.lineCap = "round"; o.lineJoin = "round";
+      const f = 24/255;
+      simple.forEach(s => { o.beginPath(); s.forEach((p,i) => { const x = 2 + p[0]*f, y = 2 + p[1]*f; i ? o.lineTo(x, y) : o.moveTo(x, y); }); o.stroke(); });
+      const px = o.getImageData(0, 0, 28, 28).data;
+      let r = "";
+      for(let y=0; y<28; y++) for(let x=0; x<28; x++){ const v = px[(y*28+x)*4]; if(v > 8) r += '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="rgb('+(255-v)+','+(255-v)+','+(255-v)+')"/>'; }
+      cap.innerHTML = '<b>3. '+gl("bitmap","Bitmap")+'.</b> Your drawing as a <b>28 × 28 greyscale</b> image: the format of the <span class="cd">.npy</span> files. The same size as MNIST digits, and Fashion-MNIST from Lesson 3.';
+      view.innerHTML = '<svg class="dbit" viewBox="0 0 28 28" role="img" aria-label="Your drawing as a 28 by 28 bitmap" shape-rendering="crispEdges"><rect width="28" height="28" fill="#fff"/>'+r+'<path d="'+Array.from({length:27}, (_,i) => 'M'+(i+1)+' 0V28M0 '+(i+1)+'H28').join("")+'" stroke="rgba(120,120,140,.18)" stroke-width=".05"/></svg>';
+      nx.disabled = true; nx.textContent = "Done";
+      el.querySelector(".aft").innerHTML = sayBox("From your finger, to numbers, to a picture a model can read: 784 numbers again.");
+      MS.react(true, "Doodle saved!"); done();
+    }
+  };
+  redraw();
+}
+function u5(el, done){
+  el.innerHTML = MS.card("Explore", "The four formats, and what to do with them", '<p>Open all six.</p><div class="t"></div>');
+  MS.tiles(el.querySelector(".t"), {tiles:[
+    {title:"Raw .ndjson", c:"var(--found)", body:"Every stroke of every drawing, with timing information."},
+    {title:"Simplified .ndjson", c:"var(--found)", body:"Pre-processed to normalise the drawings: aligned, scaled and simplified."},
+    {title:"Simplified binary", c:"var(--found)", body:"The same simplified data in a binary format: smaller to store and faster to send."},
+    {title:"28 × 28 bitmaps (.npy)", c:"var(--found)", body:"NumPy format, compatible with code written for MNIST."},
+    {title:"Explore in Facets", c:"var(--adv)", body:"The Facets team hosts the data with ready-made views: how players drew an object, and which drawings were recognised."},
+    {title:"Make it yours", c:"var(--core)", body:"Train your own "+gl("recurrent neural network")+" on it, or add a custom class, such as your company's logo or school emblem."}
+  ]}, done);
+}
+function u6(el, done){
+  el.innerHTML = MS.card("Exam trap", "Sketch-RNN",
+    MS.trap({title:"Sketch-RNN",
+      says:"In 2017 the game used the Sketch-RNN model from the Magenta team to predict what the player was drawing.",
+      right:"Sketch-RNN is best known as a model that <i>draws</i> sketches itself, so other sources may describe the guessing differently. The material's version is the one examined.",
+      exam:"\"Quick, Draw! used Sketch-RNN from Magenta to guess drawings in real time\" matches the material: true. \"Quick, Draw! needed two human players in 2017\" is false."}));
+  MS.onVisible(el, done);
+}
+function u7(el, done){
+  el.innerHTML = MS.card("Read", "Kaggle for a data project",
+    '<p>In the material\'s example, two Google team members build a public project on '+gl("Kaggle")+'.</p><ul>'+
+    '<li><b>Kaggle</b> aims to be the best place to find, share and analyse data. Its community had <b>over 1.7 million</b> data scientists at the time.</li>'+
+    '<li><b>New then:</b> private datasets and private kernels, so you can work quietly before sharing.</li>'+
+    '<li><b>Kernels</b> were "laptops in the cloud": <b>16 GB of RAM, 4 CPUs and 6 hours</b> of compute, with data-science packages preinstalled. You can install more packages or add a GPU.</li>'+
+    '<li><b>Collaboration:</b> work together on datasets and kernels.</li>'+
+    '<li><b>The example data:</b> environmental health-code violations at restaurants and markets in <b>Los Angeles</b>, uploaded from a laptop. Joined together, almost <b>900,000 violations over two years</b>; some months had over 30,000. The analysis (written in R) counted violations by month and listed the top 10.</li></ul>'+
+    '<p><span class="today">Today</span>Kernels are called Kaggle Notebooks. Sessions run up to 12 hours, with a weekly GPU allowance.</p>');
+  MS.onVisible(el, done);
+}
+const KSTEPS = [
+  {name:"Start", q:"Wiekje has the cleaned files on her laptop. Where does she start?", opts:[
+    ["New Dataset, then drag and drop the files", true, "Uploaded."],
+    ["New Competition", false, "A competition is for challenges with prizes, not for sharing a dataset."]]},
+  {name:"Visibility", q:"Private or public, for now?", opts:[
+    ["Private", true, "Document and explore it first, then share."],
+    ["Public straight away", false, "Better to check and document it first."]]},
+  {name:"Quality checklist", multi:true, q:"Kaggle's checklist helps people find and understand the dataset. Pick everything that belongs (four things).", opts:[
+    ["A description of the context and contents", true, "Description added."],
+    ["Tags, such as Energy", true, "Tags make it easier to find."],
+    ["A subtitle", true, "Subtitle added."],
+    ["A banner image", true, "Banner added."],
+    ["Your home address", false, "Never. Nobody needs it to use the data."]]},
+  {name:"Collaborator", q:"Gevelje wants to help. What do you give her?", opts:[
+    ["Edit access, as a collaborator", true, "She can now view and change the dataset."],
+    ["Your password", false, "Never share passwords. Add her as a collaborator instead."],
+    ["Nothing: make it public so she can see it", false, "Not yet. Add her as a collaborator instead."]]},
+  {name:"New Kernel", q:"New Kernel: script or notebook?", opts:[
+    ["Notebook", true, "It mixes Markdown text and code. Then choose the language: Python or R."],
+    ["Script", false, "A script is code only. A notebook lets you explain the data as you go."]]},
+  {name:"Save", q:"The notebook reads the data and draws a chart. How do you save it?", opts:[
+    ["Commit and Run", true, "It saves the code and runs it from top to bottom."],
+    ["Just close the tab", false, "Your work is kept, but only as a draft."]]},
+  {name:"Share", q:"How do you share the result with Molenwatt's managers?", opts:[
+    ["View Snapshot, then send the link to the notebook viewer", true, "They see the notebook with all its results."],
+    ["Email them the notebook file", false, "Possible, but the viewer link shows the finished, run version to anyone."]]},
+  {name:"Fork", q:"Gevelje wants to try changes without touching Wiekje's version. What does she do?", opts:[
+    ["Fork the notebook", true, "A fork copies the code, the data and the environment, like forking a GitHub repository."],
+    ["Edit Wiekje's notebook directly", false, "That changes Wiekje's version."]]},
+  {name:"Go public", q:"Everything is documented and works. How do you make the dataset public?", opts:[
+    ["Make Public, in the dataset's settings", true, "Public. The kernel is made public separately."],
+    ["Nothing: Commit and Run already made it public", false, "Committing saves and runs; it doesn't change who can see it."]]}
+];
+function u8(el, done){
+  el.innerHTML = MS.card("Play", "Publish on Kaggle",
+    '<p>Wiekje\'s cleaned demand data goes from her laptop to public. Nine choices; a wrong choice gets a reason.</p>'+
+    '<div class="wiz kwiz"><ol class="wsteps">'+KSTEPS.map(k => '<li>'+k.name+'</li>').join("")+'</ol><div class="wq"></div><div class="ch"></div><div class="wmsg note"></div></div><div class="aft"></div>');
+  const q = el.querySelector(".wq"), ch = el.querySelector(".ch"), msg = el.querySelector(".wmsg"), lis = el.querySelectorAll(".wsteps li");
+  let step = 0;
+  function render(){
+    lis.forEach((l,i) => { l.className = i < step ? "done" : i === step ? "now" : ""; });
+    if(step === KSTEPS.length){
+      q.innerHTML = ""; ch.innerHTML = "";
+      el.querySelector(".aft").innerHTML = '<div class="casefile">'+MS.char("wiek","Documented, reproducible and public. Anyone can fork it.")+'</div>';
+      MS.react(true, "Published!"); done(); return;
+    }
+    const k = KSTEPS[step], picked = new Set();
+    q.innerHTML = '<p><b>'+(step+1)+'. '+k.q+'</b></p>';
+    ch.innerHTML = k.opts.map((o,i) => '<button class="btn small ghost" data-i="'+i+'">'+o[0]+'</button>').join("");
+    ch.querySelectorAll("button").forEach(b => b.onclick = () => {
+      const o = k.opts[+b.dataset.i];
+      if(!o[1]){ msg.innerHTML = '<span style="color:var(--bad)">✗ '+o[2]+'</span>'; MS.mood("worry", 1500); return; }
+      msg.innerHTML = '<span style="color:var(--ok)">✓ '+o[2]+'</span>';
+      if(k.multi){
+        picked.add(+b.dataset.i); b.disabled = true; b.classList.add("picked");
+        if(picked.size < k.opts.filter(x => x[1]).length) return;
+      }
+      step++; setTimeout(render, k.multi ? 500 : 0);
+    });
+  }
+  render();
+}
+function u9(el, done){
+  el.innerHTML = MS.card("Order", "Commit and Run", '<p>Put in order what happens when you click "Commit and Run".</p><div class="o"></div><div class="aft"></div>');
+  MS.order(el.querySelector(".o"), {items:[
+    ["Your code is saved",""],
+    ["The notebook runs from top to bottom",""],
+    ["A snapshot is created that you can open with \"View Snapshot\"",""],
+    ["You share the notebook viewer link",""]
+  ]}, () => {
+    el.querySelector(".aft").innerHTML = sayBox("Closing the tab before Commit and Run keeps your work as a draft. Committing runs everything again from the top, so the shared version really works.");
+    done();
+  });
+}
+function u10(el, done){
+  el.innerHTML = MS.card("Sort", "Quick, Draw! or Kaggle?", '<div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"q", name:"Quick, Draw!", c:"var(--found)"},{id:"k", name:"Kaggle", c:"var(--core)"}],
+    items:[
+      {t:".ndjson with timing for every stroke", col:"q"},{t:"Fork a notebook", col:"k"},{t:"28 × 28 bitmaps in .npy", col:"q"},{t:"Make Public in the dataset settings", col:"k"},
+      {t:"Sketch-RNN from Magenta", col:"q"},{t:"Quality checklist: description, tags, subtitle, banner", col:"k"},{t:"Fix a wrong drawing on the page", col:"q"},{t:"Commit and Run", col:"k"}
+    ],
+    allRight:"All eight in the right place."
+  }, done);
+}
+const PRACTICE = MS_BANK["l6b-sharing"]; /* the questions live in assets/bank.js */
+function u11(el, done){
+  el.innerHTML = MS.card("Exam practice", "Eight exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 5 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"l6b-sharing", questions:PRACTICE, passAt:5,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+function u12(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got",
+    '<ul class="recap"><li><b>Quick, Draw!:</b> a drawing game (Google I/O 2016); from 2017 a model (Sketch-RNN, Magenta, in the material) guessed in real time. Open data: raw <span class="cd">.ndjson</span> with timings, simplified <span class="cd">.ndjson</span>, binary, and 28 × 28 <span class="cd">.npy</span> bitmaps. Explore in Facets; train your own RNN; add your own class.</li>'+
+    '<li><b>Kaggle:</b> private datasets and kernels; kernels with 16 GB RAM, 4 CPUs, 6 hours (then). Document with a description, tags, subtitle and banner; add '+gl("collaborator","collaborators")+'; '+gl("Commit and Run")+'; share the viewer link; '+gl("fork")+'; Make Public (dataset and kernel separately). Example: Los Angeles health-code violations, almost 900,000 in two years.</li></ul>'+
+    '<div class="casefile">'+MS.char("wiek","Molenwatt\'s demand data is on Kaggle: documented, with a notebook that shows how to read it. Two forks already. <b>Case closed.</b>")+'</div>'+
+    '<div class="casefile">'+MS.char("gevel","My analysts don\'t do notebooks. They do SQL. Can they do machine learning without leaving the database? That\'s Lesson 7a.")+'</div>');
+  MS.onVisible(el, done);
+}
+MS.lesson({
+  id:"l6b-sharing", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12],
+  tips:["Answer Wiekje in the recap.","Who did the drawing?","2016 on stage, 2017 with a model guessing.","Draw first, then press Next three times.","Which format keeps the timing?","Answer the way the material says.","Notice the numbers: 1.7 million, 16 GB, 4 CPUs, 6 hours.","Private first, document, then share.","Save, run, snapshot, share.","A game, or a data platform?","Each option on its own.","Review the new words in the Glossary."],
+  finishTitle:"Lesson 6b complete", finishText:'Next: <a href="07a-bigquery.html">Lesson 7a, BigQuery and BigQuery ML</a>. Or back to the <a href="index.html">course home</a>.',
+  finishSay:"Shared and documented!", welcome:"Welcome! Today we share data so others can use it.",
+  prev:{href:"06a-cleaning.html", label:"Lesson 6a: Cleaning and seeing data"}, next:{href:"07a-bigquery.html", label:"Lesson 7a: BigQuery and BigQuery ML"}
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · Model School</title>
+<meta name="description" content="From Data to Deep Learning. About Model School, a study aid for the EITCA/AI Academy, and its author Elizabeth Cecilia.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="about-head">
+    <div class="eyebrow">About</div>
+    <h1>Model School</h1>
+    <p class="sub">From Data to Deep Learning</p>
+    <p style="margin-top:8px"><b>Author:</b> Elizabeth Cecilia</p>
+  </div>
+
+  <section class="card about-sec">
+    <h2>About the course</h2>
+    <p><b>Model School</b> is an interactive study aid for the twelve exams of the EITCA/AI Artificial Intelligence Academy. It starts with the first certificate, EITC/AI/GCML Google Cloud Machine Learning, and will grow to cover all twelve.</p>
+    <p>Every lesson is one scrolling page. You predict first, then see the answer. Every practice question works like the real exam: tick all that apply, scored all or nothing, with an explanation for every option.</p>
+  </section>
+
+  <section class="card about-sec">
+    <h2>About the author</h2>
+    <p>Elizabeth Cecilia is a senior business analyst with more than 20 years in banking and regulatory reporting, and a natural-born teacher from a long line of teachers. She built Model School while studying for the EITCA/AI Academy herself. You can find her on <a href="https://www.linkedin.com/in/liz-barnes-7365b85" target="_blank" rel="noopener">LinkedIn</a>.</p>
+  </section>
+
+  <section class="card about-sec">
+    <h2>How it was checked</h2>
+    <div class="checkbox"><ul>
+      <li>Exam rules and product names were checked on 16 December 2026. Exam rules come from EITCA. Always check <a href="https://eitca.org/how-it-works/" target="_blank" rel="noopener">eitca.org</a> for the current rules.</li>
+      <li>Lessons follow the EITC/AI/GCML curriculum and point out the places where the official study material contradicts itself. The wording and the practice questions are Model School's own: nothing is copied from EITCI material.</li>
+      <li>Google has renamed its tools several times. Lessons use the names in the exam first, with a "today it's called…" note.</li>
+      <li>The examples are fictional and Dutch throughout: Molenwatt, an energy supplier, and Grachtenbank, a bank.</li>
+      <li>Built with Claude and reviewed by Elizabeth Cecilia.</li>
+      <li>This is an independent study aid. It is not affiliated with or endorsed by the European IT Certification Institute (EITCI).</li>
+      <li>Your progress stays in this browser on this device. Use Reset in the top bar to start again.</li>
+    </ul></div>
+    <p class="version" id="version"></p>
+  </section>
+
+  <section class="card about-sec" id="made">
+    <h2>How this was made</h2>
+    <p>Elizabeth Cecilia came up with the course, chose the content and the examples, directed the design and decided what was built. Claude wrote most of the code and text with her.</p>
+    <p style="margin:0">The pages were tested in a real browser, at computer and phone width. Some tools are small stand-ins made for teaching, and the page always says so.</p>
+  </section>
+
+  <section class="card about-sec" id="safe">
+    <h2>Is it safe to use?</h2>
+    <p>In the Live parts, real code runs on this page. Here's what we do to keep that safe.</p>
+    <div class="checkbox"><ul>
+      <li><b>Your code stays with you.</b> What you type in a Live box runs only in your own browser. It isn't sent to us, saved or shared.</li>
+      <li><b>No account, no password, no cookies.</b> Your progress is kept on your own device.</li>
+      <li><b>Our own copies.</b> Python and TensorFlow.js come from this site, not from somebody else's.</li>
+      <li><b>A list of allowed places.</b> Every page tells your browser where it may load code from. Your browser refuses code from anywhere else.</li>
+      <li><b>Your part.</b> Only run code that you understand. Never type passwords or customer data into a practice box, here or anywhere else.</li>
+      <li><b>Who can see your visit?</b> The site is hosted by GitHub. Like any web host, it can see that you visit, and it <a href="https://docs.github.com/en/articles/about-github-pages" target="_blank" rel="noopener">keeps visitors' internet (IP) addresses</a> for security.</li>
+    </ul></div>
+    <p style="margin:0">Seen something odd? Please tell Elizabeth Cecilia on <a href="https://www.linkedin.com/in/liz-barnes-7365b85" target="_blank" rel="noopener">LinkedIn</a>.</p>
+  </section>
+
+  <section class="card about-sec">
+    <h2>Meet Gewichtje</h2>
+    <div class="meet">
+      <div class="stage" style="width:120px;height:120px"><span class="herogw" data-size="90"></span></div>
+      <div class="txt"><p>Dutch for "little weight" (say ghuh-VICHT-yuh). Every model is full of weights. Learning means nudging them until the guesses get better.</p><p style="margin:0">So Gewichtje grows when something matters more to a model, and shrinks when it matters less.</p></div>
+    </div>
+  </section>
+
+  <section class="card about-sec">
+    <h2>Using this course</h2>
+    <p>Model School is licensed under <a rel="license noopener" href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank">CC BY-NC 4.0</a>. In plain English: you may use, share and adapt it for free, as long as you credit Elizabeth Cecilia and don't use it to make money.</p>
+    <p style="margin:0">For commercial use, such as in-house company training, please get in touch on <a href="https://www.linkedin.com/in/liz-barnes-7365b85" target="_blank" rel="noopener">LinkedIn</a>.</p>
+  </section>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/engine.js"></script>
+<script>
+MS.shell({tip:"I'm Gewichtje. Tap me in any lesson for a tip on the part you're reading.", });
+document.getElementById("version").innerHTML = "<b>Version "+MS_COURSE.version+"</b>, updated "+MS_COURSE.updated;
+document.querySelectorAll(".herogw").forEach(s => { s.outerHTML = MS.gw(+s.dataset.size, "gw float unit-gw", "Gewichtje, a little golden weight with a smiling face"); });
+</script>
+</body>
+</html>

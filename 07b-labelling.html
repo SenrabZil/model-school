@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 7b · Labelling data · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 7b of Model School: getting labels for your own data with human labellers, good instructions and majority votes.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 2 · Working with data · Lesson 7b · about 16 minutes</div>
+    <h1>Labelling data</h1>
+    <p class="sub">50,000 photos and not a single label. Who labels the pictures?</p>
+  </div>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts checked 19 December 2026. Grachtenbank's receipts and the labellers' answers are made up."});
+
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Who labels the pictures?",
+    '<div class="casefile">'+MS.char("gevel","Customers photograph their receipts for expense claims. I want a model that sorts them: receipt, invoice, or not a document at all. I have 50,000 photos and <b>not a single label</b>. Nobody in the bank has time to look at them all. <b>Who labels the pictures?</b>")+'</div>'+
+    sayBox("Human labellers, organised by Google Cloud's Data Labeling Service. You give them the data, the labels and good instructions."));
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "Why more than one labeller?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"Why would you ask several people to label the same picture?",
+    options:[
+      {t:"To get better labels: when they disagree, a majority decides", ok:true, e:"One person makes mistakes; three rarely make the same one."},
+      {t:"To finish faster", ok:false, e:"It takes more work, not less."},
+      {t:"Because each labeller only sees part of the picture", ok:false, e:"Each labeller sees the whole item."}
+    ]
+  }, done);
+}
+function u3(el, done){
+  el.innerHTML = MS.card("Read", "The Data Labeling Service",
+    '<p><b>What it\'s for:</b> good machine learning needs good labelled data, and public datasets don\'t fit every custom use. The '+gl("Data Labeling Service")+' lets you work with <b>human labellers</b> to label your own data. It helps most when labels weren\'t known when the data was collected: crowdsourced data, images, video or text.</p>'+
+    '<p><b>Three resources:</b></p><ol>'+
+    '<li><b>Dataset:</b> a <b>CSV file in Cloud Storage</b>, one row per item (an image or a text file). Give it a name and choose the data type: <b>images, video or text</b>.</li>'+
+    '<li><b>'+gl("label set","Label set")+':</b> the labels the labellers may use, <b>up to 100</b> per set. Mix and match label sets and datasets for different models.</li>'+
+    '<li><b>Instructions:</b> what the labellers read before they start.</li></ol>'+
+    '<div class="casefile">'+MS.char("gevel","So: a CSV of my 50,000 photo paths, a label set of three, and instructions.")+'</div>');
+  MS.onVisible(el, done);
+}
+function u4(el, done){
+  el.innerHTML = MS.card("Order", "Set up a labelling job", '<p>Put the steps in order.</p><div class="o"></div><div class="aft"></div>');
+  MS.order(el.querySelector(".o"), {items:[
+    ["Upload the photos to Cloud Storage and list them in a CSV, one row each",""],
+    ["Create the <b>dataset</b>: name it, choose the data type (images)",""],
+    ["Create the <b>label set</b>: Receipt, Invoice, Not a document",""],
+    ["Write the <b>instructions</b>, with examples",""],
+    ["Choose the <b>task type</b> (image classification) and how many labellers per item",""],
+    ["Start with a <b>small</b> job, check the results, improve the instructions, then scale up",""]
+  ]}, () => {
+    el.querySelector(".aft").innerHTML = sayBox("Start small. The first job shows where your instructions confuse people, before you pay for 50,000 labels.");
+    done();
+  });
+}
+/* ===== Six made-up photos, drawn here ===== */
+const PIC = [
+  /* 1 a clear receipt */
+  '<rect x="0" y="0" width="120" height="150" fill="#cfd6c4"/><path d="M38 12h44v118l-5.5 6-5.5-6-5.5 6-5.5-6-5.5 6-5.5-6-5.5 6-5.5-6z" fill="#fff" stroke="#bbb"/><text x="60" y="26" font-size="7" text-anchor="middle" fill="#333">DE BAKKER</text>'+[40,50,60,70,80].map(y => '<rect x="44" y="'+y+'" width="'+(22+(y%20))+'" height="3" fill="#999"/><rect x="70" y="'+y+'" width="8" height="3" fill="#999"/>').join("")+'<rect x="44" y="96" width="34" height="1" fill="#333"/><text x="44" y="108" font-size="7" fill="#333">TOTAL</text><text x="78" y="108" font-size="7" text-anchor="end" fill="#333">12,40</text>',
+  /* 2 a clear invoice */
+  '<rect x="0" y="0" width="120" height="150" fill="#d9d4cc"/><rect x="18" y="8" width="84" height="134" fill="#fff" stroke="#bbb"/><text x="26" y="24" font-size="9" font-weight="700" fill="#2e3a8c">INVOICE</text><text x="94" y="24" font-size="5" text-anchor="end" fill="#666">No. 2026-118</text><rect x="26" y="32" width="30" height="3" fill="#aaa"/><rect x="26" y="38" width="22" height="3" fill="#aaa"/><rect x="26" y="52" width="68" height="6" fill="#e9ebf8"/>'+[62,70,78,86].map(y => '<rect x="26" y="'+y+'" width="40" height="3" fill="#bbb"/><rect x="82" y="'+y+'" width="12" height="3" fill="#bbb"/>').join("")+'<rect x="60" y="100" width="34" height="1" fill="#333"/><text x="94" y="110" font-size="6" text-anchor="end" fill="#333">Due: 31 Jan</text>',
+  /* 3 not a document: a coffee cup */
+  '<rect x="0" y="0" width="120" height="150" fill="#8a6a4f"/><ellipse cx="60" cy="120" rx="44" ry="14" fill="#f3efe8"/><path d="M36 60h48l-5 56H41z" fill="#fff" stroke="#ccc"/><ellipse cx="60" cy="60" rx="24" ry="6" fill="#5a3a22"/><path d="M84 72c14 0 14 22 0 22" fill="none" stroke="#fff" stroke-width="5"/><path d="M52 40c-4-8 6-10 2-18M64 40c-4-8 6-10 2-18" fill="none" stroke="#e8e0d6" stroke-width="2"/>',
+  /* 4 a receipt with a thumb over it */
+  '<rect x="0" y="0" width="120" height="150" fill="#c9cfd8"/><path d="M34 10h46v120l-5.75 6-5.75-6-5.75 6-5.75-6-5.75 6-5.75-6-5.75 6-5.75-6z" fill="#fff" stroke="#bbb"/><text x="57" y="24" font-size="6.5" text-anchor="middle" fill="#333">CAFÉ GRACHT</text>'+[36,46,56,66].map(y => '<rect x="40" y="'+y+'" width="26" height="3" fill="#999"/><rect x="68" y="'+y+'" width="8" height="3" fill="#999"/>').join("")+'<text x="40" y="96" font-size="7" fill="#333">TOTAL</text><path d="M120 70c-30 2-48 14-50 34s12 34 30 36h20z" fill="#e0a98a"/><path d="M78 104c4-10 16-14 26-12" fill="none" stroke="#c98a6b" stroke-width="2"/>',
+  /* 5 crumpled paper, half out of the frame */
+  '<rect x="0" y="0" width="120" height="150" fill="#6f7a6a"/><path d="M58 20l40 6 22 4v96l-26 6-30-8-12-30 8-22-10-24z" fill="#f4f1ea" stroke="#ccc"/><path d="M60 46l30 10M64 70l40-4M58 96l46 8M70 30l10 26 -6 30 10 26" fill="none" stroke="#ddd8cc" stroke-width="1.5"/><rect x="74" y="60" width="30" height="2.5" fill="#aaa" transform="rotate(-6 74 60)"/><rect x="72" y="78" width="34" height="2.5" fill="#aaa" transform="rotate(3 72 78)"/><text x="78" y="110" font-size="6" fill="#555" transform="rotate(5 78 110)">TOT</text>',
+  /* 6 an invoice photographed at an angle */
+  '<rect x="0" y="0" width="120" height="150" fill="#b9a88f"/><g transform="translate(60 76) rotate(-18) scale(.62 .78) translate(-50 -66)"><rect x="0" y="0" width="100" height="132" fill="#fff" stroke="#bbb"/><text x="8" y="18" font-size="11" font-weight="700" fill="#2e3a8c">INVOICE</text>'+[34,44,54,64,74].map(y => '<rect x="8" y="'+y+'" width="56" height="4" fill="#bbb"/><rect x="74" y="'+y+'" width="18" height="4" fill="#bbb"/>').join("")+'<text x="92" y="100" font-size="8" text-anchor="end" fill="#333">Due: 15 Feb</text></g>'
+];
+const LABELS = ["Receipt","Invoice","Not a document"];
+const OTHERS = [[0,0],[1,1],[2,2],[0,2],[1,2],[1,0]];   /* labellers 2 and 3 (made up) */
+const TRUTH = [0,1,2,0,0,1];                             /* what a fourth labeller says if all three differ */
+const svg = i => '<svg viewBox="0 0 120 150" role="img" aria-label="Photo '+(i+1)+'">'+PIC[i]+'</svg>';
+function u5(el, done){
+  el.innerHTML = MS.card("Play", "Be the labellers",
+    '<p>Six photos. You are labeller 1. Two other labellers have already answered, but you can\'t see their answers yet. Pick a label for each photo, then see what the majority decided.</p>'+
+    '<div class="lab"><div class="labpic"></div><div><p class="labn"></p><div class="labch">'+LABELS.map((l,i) => '<button class="btn small ghost lb" data-l="'+i+'">'+l+'</button>').join("")+'</div><div class="labres"></div><div class="btnrow"><button class="btn small labnext" hidden>Next photo →</button></div></div></div><div class="aft"></div>');
+  let i = 0, agree = 0;
+  const pic = el.querySelector(".labpic"), res = el.querySelector(".labres"), nx = el.querySelector(".labnext"), btns = el.querySelectorAll(".lb");
+  function show(){
+    pic.innerHTML = svg(i); el.querySelector(".labn").innerHTML = '<b>Photo '+(i+1)+' of 6.</b> Which label?';
+    res.innerHTML = ""; nx.hidden = true; btns.forEach(b => { b.disabled = false; b.classList.remove("sel"); });
+  }
+  btns.forEach(b => b.onclick = () => {
+    const me = +b.dataset.l, [a, c] = OTHERS[i], votes = [me, a, c];
+    btns.forEach(x => x.disabled = true); b.classList.add("sel");
+    const count = [0,1,2].map(k => votes.filter(v => v === k).length);
+    let final = count.indexOf(Math.max(...count)), how;
+    if(Math.max(...count) === 1){ final = TRUTH[i]; how = 'All three disagree: a <b>three-way split</b>. A fourth labeller is called in and says <b>'+LABELS[final]+'</b>. That settles it.'; }
+    else how = 'At least two agree, so <b>the majority decides: '+LABELS[final]+'</b>.';
+    const ok = me === final; if(ok) agree++;
+    res.innerHTML = '<p class="votes"><span>You: <b>'+LABELS[me]+'</b></span><span>Labeller 2: <b>'+LABELS[a]+'</b></span><span>Labeller 3: <b>'+LABELS[c]+'</b></span></p><p>'+how+' '+(ok ? '<span style="color:var(--ok)">Your answer matches.</span>' : '<span style="color:var(--bad)">You were outvoted.</span>')+'</p>'+
+      (final !== TRUTH[i] ? '<p class="small">Look again: this one is really '+(TRUTH[i] === 1 ? 'an ' : 'a ')+LABELS[TRUTH[i]]+'. Even a majority can be wrong when a photo is hard. Clear instructions help: that\'s the next part.</p>' : '');
+    MS.react(ok, ok ? "Agreed!" : "Outvoted.");
+    if(i < 5){ nx.hidden = false; }
+    else {
+      el.querySelector(".aft").innerHTML = '<p class="stat"><span><b>You agreed with the final label on '+agree+' of 6.</b></span></p>'+
+        '<p>For '+gl("bounding box","bounding boxes")+' (drawing a box around an object), it works a little differently: the first labeller draws the box, the second checks it, and a third is brought in if they disagree.</p>'+
+        sayBox("Each opinion costs money, but the labels get much better.");
+      done();
+    }
+  });
+  nx.onclick = () => { i++; show(); };
+  show();
+}
+function u6(el, done){
+  el.innerHTML = MS.card("Play", "Fix the instructions",
+    '<p>Here are Gevelje\'s first instructions for the labellers:</p><blockquote class="badins">"Label the pictures as receipt, invoice or other. Use common sense."</blockquote><div class="q"></div><div class="aft"></div>');
+  MS.mcq(el.querySelector(".q"), {multi:true,
+    q:"What are these instructions missing?",
+    options:[
+      {t:"A list of <b>all</b> the labels, with a description of each", ok:true, e:"\"Other\" isn't even one of the three labels."},
+      {t:"<b>Examples for every label</b>: at least three positive and one negative, covering different cases", ok:true, e:"Pictures explain faster than words."},
+      {t:"<b>Edge cases</b> explained, such as a receipt partly covered by a thumb, or a photo of two receipts", ok:true, e:"Hard cases are where labellers disagree."},
+      {t:"Words a labeller <b>without banking knowledge</b> can follow", ok:true, e:"The labellers aren't bankers."},
+      {t:"The labellers' names", ok:false, e:"Not needed: labelling is done by officially onboarded subprocessors."}
+    ]
+  }, () => {
+    el.querySelector(".aft").innerHTML = '<p><b>The rewritten instructions,</b> with each fix marked:</p><div class="goodins">'+
+      '<p>Label each photo with one of three labels. <mark>all labels, described</mark></p><ul>'+
+      '<li><b>Receipt:</b> a slip from a shop or café, usually narrow, listing what was bought and the total.</li>'+
+      '<li><b>Invoice:</b> a full-page bill with the seller\'s details, an invoice number and a date to pay by.</li>'+
+      '<li><b>Not a document:</b> anything else, such as a coffee cup or a blank table.</li></ul>'+
+      '<p>For each label, see the examples below: three photos that are that label and one that isn\'t. <mark>examples</mark></p>'+
+      '<p>Tricky cases: a receipt partly covered by a thumb is still a Receipt. A photo of two receipts is a Receipt. <mark>edge cases</mark></p>'+
+      '<p>You don\'t need to know anything about banking: if a shop gives it to you at the till, it\'s a receipt. <mark>plain words</mark></p></div>'+
+      '<div class="casefile">'+MS.char("gevel","Now a stranger could label my receipts the way my team would.")+'</div>';
+    done();
+  });
+}
+function u7(el, done){
+  el.innerHTML = MS.card("Sort", "Which task for which data?", '<div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"i", name:"Images", c:"var(--core)"},{id:"v", name:"Video", c:"var(--deep)"},{id:"t", name:"Text", c:"var(--found)"}],
+    items:[
+      {t:"Bounding boxes", col:"i"},{t:"Segmentation", col:"i"},{t:"Polylines", col:"i"},{t:"Object tracking", col:"v"},
+      {t:"Events", col:"v"},{t:"Sentiment analysis", col:"t"},{t:"Entity extraction", col:"t"},{t:"Bounding polygons", col:"i"}
+    ],
+    allRight:"All eight in the right place. Classification exists for all three. Images also have oriented bounding boxes; video also has object detection."
+  }, done);
+}
+function u8(el, done){
+  el.innerHTML = MS.card("Exam trap", "Who labels, and is it safe?",
+    MS.trap({title:"who labels, and is it safe?",
+      says:"Datasets are labelled by officially onboarded "+gl("subprocessor","subprocessors")+". All data in Google Cloud is <b>encrypted</b> in transit and at rest. Labellers see the data <b>only while labelling</b>. The service is "+gl("HIPAA")+" compliant. Ramp up labelling jobs gradually.",
+      right:"All of that is the material's answer. (In the material's text, video tasks appear under \"material data\": a transcription slip for video.)",
+      exam:"\"Anyone on the internet can sign up and label your private data\" is false. \"Start with a small labelling job, then revise the instructions\" is true."}));
+  MS.onVisible(el, done);
+}
+const PRACTICE = MS_BANK["l7b-labelling"]; /* the questions live in assets/bank.js */
+function u9(el, done){
+  el.innerHTML = MS.card("Exam practice", "Six exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 4 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"l7b-labelling", questions:PRACTICE, passAt:4,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+function u10(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got",
+    '<ul class="recap"><li>The <b>Data Labeling Service</b> brings in human labellers for data without labels.</li>'+
+    '<li>Three resources: <b>dataset</b> (CSV in Cloud Storage; images, video or text), <b>label set</b> (up to 100 labels), <b>instructions</b> (all labels described, 3 positive + 1 negative examples each, edge cases, plain words).</li>'+
+    '<li>Tasks: images (classification, bounding boxes, oriented boxes, polygons, polylines, segmentation); video (classification, object detection, tracking, events); text (classification, sentiment, entity extraction).</li>'+
+    '<li>Quality: several labellers, majority or '+gl("consensus")+'; a box is drawn, then checked. Security: onboarded subprocessors, encryption, HIPAA. Start small, then scale up.</li></ul>'+
+    '<p><span class="today">Today</span>The legacy AI Platform Data Labeling Service was shut down on 23 January 2024. Its features moved to Vertex AI, which has been part of Gemini Enterprise Agent Platform since April 2026. For the exam, learn the service as the material describes it.</p>'+
+    '<div class="casefile">'+MS.char("gevel","50,000 receipts, labelled by three people each, with instructions a stranger can follow. My model has its training data. <b>Case closed.</b>")+'</div>'+
+    sayBox("And that's Module 2: cleaning, seeing, sharing, querying and labelling data. Next, Module 3: the toolbox."));
+  MS.onVisible(el, done);
+}
+MS.lesson({
+  hold:{"majority vote":5}, id:"l7b-labelling", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10],
+  tips:["Answer Gevelje in the recap.","Three people rarely make the same mistake.","Data, labels, instructions.","Small first, then big.","Pick what you think, then see the majority.","Could a stranger follow it?","Boxes for pictures, tracking for video, sentiment for text.","Who labels, and who can see the data?","Each option on its own.","Review the new words in the Glossary."],
+  finishTitle:"Lesson 7b complete: Module 2 done", finishText:'That\'s the end of Module 2. Next: Module 3, The toolbox, starting with <a href="08a-sklearn.html">Lesson 8a, scikit-learn</a>. Or back to the <a href="index.html">course home</a>.',
+  finishSay:"Module 2 done. Well labelled!", welcome:"Welcome! Today we get labels for data that has none.",
+  prev:{href:"07a-bigquery.html", label:"Lesson 7a: BigQuery and BigQuery ML"}, next:{href:"08a-sklearn.html", label:"Lesson 8a: scikit-learn"}
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 10b · Text and translation · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 10b of Model School: custom text classification with AutoML Natural Language, the Translation API with a glossary, AutoML Translation and the BLEU score.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 3 · The toolbox · Lesson 10b · about 24 minutes</div>
+    <h1>Text and translation</h1>
+    <p class="sub">Tag messages with your own labels, and keep your product names safe in translation.</p>
+  </div>
+</main>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts checked 19 December 2026. Grachtenbank's messages and reports are made up. The tagger and the translator are simulations; the BLEU meter really calculates."});
+
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Tags and translations",
+    '<div class="casefile">'+MS.char("gevel","Two problems. First, Grachtenbank gets thousands of customer messages a day, and someone has to <b>tag</b> each one: card, mortgage, savings, complaint. Second, our quarterly reports go out in <b>English and French</b>, and an ordinary translation keeps mangling our product names. \'<b>Grachtenbank Spaarrekening Plus</b>\' must never become \'Canal Bank Savings Account More\'!")+'</div>'+
+    sayBox("AutoML Natural Language for the tags. The Translation API with a glossary, or AutoML Translation, for the reports."));
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "Why not just look for the word?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"You want to tag Stack Overflow questions about TensorFlow. Why not simply check whether the question contains the word \"TensorFlow\"?",
+    options:[
+      {t:"Some questions are about TensorFlow without ever saying \"TensorFlow\"", ok:true, e:"A rule only catches the obvious ones. A model can learn from the other words."},
+      {t:"Because computers can't search text", ok:false, e:"They can, easily."},
+      {t:"Because Stack Overflow forbids it", ok:false, e:"Nothing to do with it."}
+    ]
+  }, done);
+}
+function u3(el, done){
+  el.innerHTML = MS.card("Read", "AutoML Natural Language",
+    '<p>Standard pre-trained language models can struggle with <b>specialist language</b>. '+gl("AutoML Natural Language")+' trains a <b>custom '+gl("text classification","text classifier")+'</b> on your own labelled text.</p>'+
+    '<ul><li><b>The material\'s example:</b> recommend tags for <b>Stack Overflow</b> questions about machine learning, because tagging by hand is tedious.</li>'+
+    '<li><b>The data:</b> Stack Overflow questions from <b>BigQuery\'s public datasets</b>, over <b>25 GB</b>.</li>'+
+    '<li><b>Preparing it:</b> join the <b>title and body</b>, <b>remove the HTML</b>, and turn the <b>vertical bars</b> between tags into <b>commas</b>. Keep only questions tagged with five libraries: <b>TensorFlow, Keras, Matplotlib, pandas and scikit-learn</b>.</li>'+
+    '<li><b>No cheating:</b> replace the obvious give-away words (like "tensorflow") with another word, <b>"avocado"</b>, so the model can\'t just spot the library\'s name.</li>'+
+    '<li><b>Start simple:</b> first a model for "TensorFlow or not", tested on questions outside the training set. Then up to <b>five tags</b> per question.</li>'+
+    '<li><b>Evaluation:</b> training scores, '+gl("false positive","false positives")+' and '+gl("false negative","false negatives")+' for each class, plus '+gl("precision")+', '+gl("recall")+' and '+gl("F1 score")+'. Try questions in the <b>Predict</b> tab.</li>'+
+    '<li>You never deal with tokenising, word representations or embeddings yourself. Afterwards, weigh up building your own model against using AutoML\'s.</li></ul>');
+  MS.onVisible(el, done);
+}
+/* Part 4: a toy tagger (a simulation). tf = is it really a TensorFlow question */
+const QS = [
+  {t:"pip install tensorflow-gpu fails on Windows", tf:true},
+  {t:"How do I save my Keras model with tf.saved_model?", tf:true},
+  {t:"My GradientTape gives None for the gradient", tf:true},
+  {t:"tensorflow tensor shape error in my first model", tf:true},
+  {t:"pandas groupby gives NaN for every group", tf:false},
+  {t:"Why does my sklearn error message mention tensorflow?", tf:false}
+];
+const CLUES = ["tf.", "gradienttape", "tensor ", "saved_model", "keras"];
+function u4(el, done){
+  el.innerHTML = MS.card("Play", "The avocado trick",
+    '<p>Six made-up questions. Four are really about TensorFlow. Watch a toy tagger decide "TensorFlow or not".</p>'+
+    '<div class="avq"></div><p class="tfstat avsc"></p>'+
+    '<div class="btnrow"><button class="btn small avgo">Replace "tensorflow" with "avocado" and retrain</button></div>'+
+    '<div class="avq2"></div><div class="aft"></div><p class="small">A simulation: the tagger is a toy, not AutoML.</p>');
+  function render(avo){
+    let right = 0;
+    const rows = QS.map(q => {
+      const text = avo ? q.t.replace(/tensorflow/gi, "avocado") : q.t, low = text.toLowerCase()+" ";
+      const why = avo ? CLUES.find(c => low.includes(c)) : (low.includes("tensorflow") ? "tensorflow" : null);
+      const say = !!why, ok = say === q.tf; if(ok) right++;
+      const shown = text.replace(/avocado/gi, m => '<mark>'+m+'</mark>');
+      return '<tr><td>'+shown+'</td><td>'+(say ? "TensorFlow" : "not")+(why ? ' <span class="small">(spotted "'+why.trim()+'")</span>' : '')+'</td><td>'+(ok ? '<span style="color:var(--ok)">✓</span>' : '<span style="color:var(--bad)">✗</span>')+'</td></tr>';
+    });
+    return {html:'<table class="tbl small"><tr><th>Question</th><th>Toy says</th><th></th></tr>'+rows.join("")+'</table>', right};
+  }
+  const a = render(false);
+  el.querySelector(".avq").innerHTML = a.html;
+  el.querySelector(".avsc").textContent = "✓ Right: "+a.right+" of 6. It only fires on the word itself, so it misses two real TensorFlow questions and wrongly tags the sklearn one.";
+  el.querySelector(".avgo").onclick = () => {
+    el.querySelector(".avgo").disabled = true;
+    const b = render(true);
+    el.querySelector(".avq2").innerHTML = '<p><b>After the swap</b>, the name is gone, so the toy has learned other clues that go with TensorFlow questions: <span class="cd">tf.</span>, <i>GradientTape</i>, <i>tensor</i>, <i>saved_model</i>, <i>Keras</i>.</p>'+b.html+'<p class="tfstat">Right: '+b.right+' of 6.</p><div class="q"></div>';
+    MS.mcq(el.querySelector(".avq2 .q"), {
+      q:"Why replace the word at all?",
+      options:[
+        {t:"So the model learns the real signals, not a name that won't always be there", ok:true, e:"The installation question still slips through, because it has no other clues. That's honest: now you know where the model is weak."},
+        {t:"To make the dataset smaller", ok:false, e:"It's the same size. Only one word changes."},
+        {t:"Because AutoML can't read the word tensorflow", ok:false, e:"It can. That's exactly the problem: it would read nothing else."}
+      ]
+    }, () => { el.querySelector(".aft").innerHTML = sayBox("Hiding the easy answer forces a model to learn the harder, more useful one."); done(); });
+  };
+}
+function u5(el, done){
+  el.innerHTML = MS.card("Read", "The Translation API",
+    '<p>The '+gl("Translation API")+' adds translation to websites and apps, so they work around the world.</p>'+
+    '<ul><li><b>Set up:</b> <b>enable</b> the API in your project; create a '+gl("service account")+'; give it the <b>Cloud Translation API Editor</b> role; generate a '+gl("JSON key")+' for authentication.</li>'+
+    '<li><b>Translate:</b> it can <b>identify more than 100 languages</b> automatically. You set the <b>target</b> language; the <b>source</b> is <b>optional</b>, because it can be detected.</li>'+
+    '<li><b>Send a request:</b> an <b>HTTP POST</b> to the API, and it returns the text in the target language.</li>'+
+    '<li><b>Glossary (Advanced):</b> for words that must always be translated the same way, such as <b>product and company names</b>, write a '+gl("glossary (translation)","glossary file")+' of source and target phrases, put it in <b>Cloud Storage</b>, and refer to it in the request. Your <b>domain-specific terms</b> come out consistent.</li>'+
+    '<li><b>Batch translation:</b> upload many files to Cloud Storage, ask for translations into <b>several languages</b>, and get the results back in Cloud Storage.</li></ul>');
+  MS.onVisible(el, done);
+}
+/* Part 6: a simulated translator */
+const TERMS = [
+  {nl:"Grachtenbank Spaarrekening Plus", to:"Grachtenbank Spaarrekening Plus"},
+  {nl:"Grachtenbank", to:"Grachtenbank"},
+  {nl:"rente", to:"interest / intérêts"}
+];
+const OUT = {
+  en:{none:"With the Canal Bank Savings Account More you get 2% interest.", bank:"With the Grachtenbank Savings Account More you get 2% interest.", full:"With the Grachtenbank Spaarrekening Plus you get 2% interest."},
+  fr:{none:"Avec le Compte d'Épargne Plus de la Banque des Canaux, vous recevez 2 % d'intérêts.", bank:"Avec le Compte d'Épargne Plus de Grachtenbank, vous recevez 2 % d'intérêts.", full:"Avec le Grachtenbank Spaarrekening Plus, vous recevez 2 % d'intérêts."}
+};
+function u6(el, done){
+  el.innerHTML = MS.card("Play", "With and without a glossary",
+    '<p>Gevelje\'s Dutch sentence:</p><blockquote>"Met de Grachtenbank Spaarrekening Plus krijgt u 2% rente."</blockquote>'+
+    '<div class="btnrow"><button class="btn small gt-en">Translate to English</button><button class="btn small ghost gt-fr" disabled>Translate to French</button></div>'+
+    '<pre class="term gt-out" style="white-space:pre-wrap">(Press Translate.)</pre>'+
+    '<div class="gt-gl" hidden><p><b>Build a glossary.</b> Tap a term to add it to the glossary file. Then translate again.</p><div class="btnrow gt-terms">'+
+      TERMS.map((t,i) => '<button class="btn small ghost gt-t" data-i="'+i+'">+ '+t.nl+'</button>').join("")+
+    '</div><table class="tbl small gt-tbl"><tr><th>Source (nl)</th><th>Target</th></tr><tr class="gt-empty"><td colspan="2"><i>Empty. The glossary file goes in Cloud Storage.</i></td></tr></table></div>'+
+    '<p class="small gt-cue"></p><div class="q" hidden></div><div class="aft"></div><p class="small">A simulation of the Translation API: no Google service is called.</p>');
+  const out = el.querySelector(".gt-out"), cue = el.querySelector(".gt-cue"), have = new Set();
+  let ranNone = false, ranFull = new Set();
+  function translate(lang){
+    const k = have.has(0) ? "full" : (have.has(1) ? "bank" : "none");
+    out.textContent = "POST …/translate  target=" + lang + (have.size ? "  glossary=gs://grachtenbank/glossary.csv" : "") + "\n\u2192 " + OUT[lang][k];
+    if(k === "none" && lang === "en" && !ranNone){ ranNone = true; el.querySelector(".gt-gl").hidden = false; cue.textContent = "The product name was translated word for word. Build a glossary to protect it."; MS.say("Ouch. Gevelje won't like that."); }
+    if(k === "bank") cue.textContent = "Better: the bank's name survives. But the product name is still mangled. Which term is missing?";
+    if(k === "full"){ ranFull.add(lang);
+      if(lang === "en"){ cue.textContent = "✓ The product name survives. Now try French: the same glossary should protect it."; el.querySelector(".gt-fr").disabled = false; }
+      if(ranFull.has("en") && ranFull.has("fr") && el.querySelector(".q").hidden){
+        cue.textContent = "✓ Protected in French too.";
+        const q = el.querySelector(".q"); q.hidden = false;
+        MS.mcq(q, {q:"Did you have to tell the API that the source was Dutch?", options:[
+          {t:"No: the API detects the source language", ok:true, e:"The source is optional. It identifies more than 100 languages."},
+          {t:"Yes: the source language is always required", ok:false, e:"It's optional; the API detects it."}]},
+          () => { el.querySelector(".aft").innerHTML = MS.char("gevel","My product names survive, in both languages. Lovely."); done(); });
+      }
+    }
+  }
+  el.querySelector(".gt-en").onclick = () => translate("en");
+  el.querySelector(".gt-fr").onclick = () => translate("fr");
+  el.querySelectorAll(".gt-t").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i; if(have.has(i)) return; have.add(i); b.disabled = true;
+    const tb = el.querySelector(".gt-tbl"), em = tb.querySelector(".gt-empty"); if(em) em.remove();
+    tb.insertAdjacentHTML("beforeend", '<tr><td>'+TERMS[i].nl+'</td><td>'+TERMS[i].to+'</td></tr>');
+    cue.textContent = "Added. Translate again to see the difference.";
+  });
+}
+function u7(el, done){
+  el.innerHTML = MS.card("Exam trap", "What goes in the request?",
+    MS.trap({title:"what goes in the request?",
+      says:"To make a translation request, \"pass the JSON key as a payload with an HTTP post request\".",
+      right:"The <b>JSON key authenticates</b> you; it isn\'t the text you send. The request <b>body</b> holds the text and the target language (and optionally the source and a glossary). Also: Google\'s overview in Lesson 1 says ready-made APIs can hardly be customised. The <b>glossary</b> is exactly such a customisation.",
+      exam:"Enable the API → service account → Cloud Translation API Editor role → JSON key → a POST request. The source language is optional."}));
+  MS.onVisible(el, done);
+}
+function u8(el, done){
+  el.innerHTML = MS.card("Read", "AutoML Translation",
+    '<p>When a glossary isn\'t enough, train your own translation model.</p>'+
+    '<ul><li><b>Why custom?</b> Specialist vocabulary. The material\'s examples: explaining <b>machine-learning terms</b> to Spanish-speaking developers in <b>Peru</b>; a <b>financial-reporting</b> platform translating time-sensitive documents for <b>Peru, India and France</b>. '+gl("AutoML Translation")+' covers <b>over a hundred language pairs</b>.</li>'+
+    '<li><b>Translation API or AutoML Translation?</b> The API is great for <b>general text</b>, and a glossary fixes specific words. AutoML Translation is for when you <b>don\'t have a glossary</b> or need more control over word choice: it bridges <b>generic</b> translation and <b>niche vocabulary</b>.</li>'+
+    '<li><b>Data:</b> high-quality sentence pairs covering your field\'s <b>vocabulary, usage and grammatical quirks</b>.</li>'+
+    '<li><b>Steps in the AutoML Translation UI:</b> create a <b>dataset</b> (choose the <b>source</b> and <b>target</b> languages; upload files from your computer, stored in <b>Cloud Storage</b>) → <b>train</b> (can take <b>several hours</b>) → <b>evaluate</b> with the '+gl("BLEU score")+' → <b>test</b> in the <b>Predict</b> tab, comparing your model with Google\'s '+gl("Neural Machine Translation (NMT)","NMT")+' (Neural Machine Translation) model.</li>'+
+    '<li><b>BLEU</b> compares a machine translation with a trusted human translation (the '+gl("ground truth")+'). <b>Higher is better</b>: more overlap between human and machine.</li></ul>');
+  MS.onVisible(el, done);
+}
+/* Part 9: a real BLEU-4 (clipped n-gram precision, add-one smoothing for 2–4-grams, brevity penalty) */
+function tok(s){ return (s.toLowerCase().match(/\d+%|\w+|[^\w\s]/g) || []); }
+function bleu(cand, ref){
+  const c = tok(cand), r = tok(ref), rows = [];
+  if(!c.length) return {score:0, rows:[], bp:0};
+  let logsum = 0;
+  for(let n = 1; n <= 4; n++){
+    const grams = a => { const m = new Map(); for(let i = 0; i + n <= a.length; i++){ const g = a.slice(i, i+n).join(" "); m.set(g, (m.get(g)||0) + 1); } return m; };
+    const cn = grams(c), rn = grams(r);
+    let match = 0, total = 0; cn.forEach((v,g) => { total += v; match += Math.min(v, rn.get(g) || 0); });
+    const add = n > 1 ? 1 : 0, p = total ? (match + add)/(total + add) : 0;
+    rows.push({n, match, total, p}); logsum += Math.log(Math.max(p, 1e-9));
+  }
+  const bp = c.length > r.length ? 1 : Math.exp(1 - r.length/c.length);
+  return {score: 100*bp*Math.exp(logsum/4), rows, bp};
+}
+const REF = "Net interest income rose by 4% in the third quarter.";
+const CANDS = [
+  "Net interest income rose by 4% in the third quarter.",
+  "Net interest income went up by 4% in the third quarter.",
+  "The net interest income increased 4% in quarter three.",
+  "Interest net income rose 4 percent third quarter."
+];
+function u9(el, done){
+  el.innerHTML = MS.card("Play", "BLEU meter",
+    '<p>The human (reference) translation of one of Gevelje\'s report sentences:</p><blockquote>"'+REF+'"</blockquote>'+
+    '<p>Four machine translations. Read them and guess which will score highest and lowest. Then score each one.</p><ol>'+CANDS.map(c => '<li>"'+c+'"</li>').join("")+'</ol>'+
+    '<div class="btnrow bl-c">'+CANDS.map((c,i) => '<button class="btn small ghost bl-b" data-i="'+i+'">Machine '+(i+1)+'</button>').join("")+'</div>'+
+    '<div class="bl-out"><p class="small">Pick a machine translation to score.</p></div>'+
+    '<div class="bl-own" hidden><p><b>Your turn:</b> type your own English translation of <i>"De netto rente-inkomsten stegen in het derde kwartaal met 4%."</i></p><div class="slidrow"><input type="text" class="bl-in" aria-label="Your translation" style="flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit"><button class="btn small bl-go">Score mine</button></div></div>'+
+    '<div class="q" hidden></div><div class="aft"></div><p class="small">A real BLEU calculation in your browser (BLEU-4 with smoothing, one sentence).</p>');
+  const seen = new Set(), outEl = el.querySelector(".bl-out");
+  function show(cand, label){
+    const b = bleu(cand, REF);
+    outEl.innerHTML = '<p><b>'+label+':</b> "'+cand.replace(/</g,"&lt;")+'"</p><table class="tbl small"><tr><th>Runs of</th><th>Matching</th><th>Precision</th></tr>'+
+      b.rows.map(r => '<tr><td>'+r.n+' word'+(r.n > 1 ? 's' : '')+'</td><td>'+r.match+' of '+r.total+'</td><td>'+(r.p*100).toFixed(0)+'%</td></tr>').join("")+
+      '</table><p class="tfstat">Brevity penalty: '+b.bp.toFixed(2)+(b.bp < 1 ? ' (shorter than the human translation)' : ' (none)')+'</p><p>BLEU: <span class="bigval">'+b.score.toFixed(0)+'</span></p>';
+    return b;
+  }
+  el.querySelectorAll(".bl-b").forEach(btn => btn.onclick = () => {
+    const i = +btn.dataset.i; show(CANDS[i], "Machine "+(i+1)); btn.classList.add("ch-right"); seen.add(i);
+    if(seen.size === 4 && el.querySelector(".q").hidden){
+      el.querySelector(".bl-own").hidden = false;
+      const q = el.querySelector(".q"); q.hidden = false;
+      q.insertAdjacentHTML("afterbegin", '<p class="small">Machine 3 is a good translation in different words, yet it scores about the same as clumsy machine 4.</p>');
+      MS.mcq(q.appendChild(document.createElement("div")), {q:"On your test set, your AutoML Translation model scores 55 and Google's NMT model scores 41. Which is closer to the human translations?", options:[
+        {t:"Your model", ok:true, e:"Higher BLEU means more overlap with the human translations, on that same test set."},
+        {t:"Google's NMT model", ok:false, e:"Lower BLEU means less overlap."},
+        {t:"You can't tell from BLEU at all", ok:false, e:"You can, as long as both are scored on the same test set."}]},
+        () => { el.querySelector(".aft").innerHTML = sayBox("BLEU counts overlap, not meaning. A good translation in different words can score low. Use it to compare models on the same test set."); done(); });
+    }
+  });
+  el.querySelector(".bl-go").onclick = () => { const v = el.querySelector(".bl-in").value.trim(); if(v) show(v, "Yours"); };
+}
+function u10(el, done){
+  el.innerHTML = MS.card("Exam trap", "AutoML Translation and federated learning",
+    MS.trap({title:"AutoML Translation and federated learning",
+      says:"(On its last page.) AutoML Translation develops translation models \"using federated learning techniques\", keeping your data on your devices.",
+      right:"Nothing in Google\'s documentation says this. AutoML Translation trains on <b>sentence pairs you upload to Cloud Storage</b>. "+gl("federated learning","Federated learning")+" (training spread across devices, sharing only updates) is a real idea, but it isn\'t how AutoML Translation works.",
+      exam:"Answer from the steps: dataset in Cloud Storage → train → BLEU → Predict tab. If a question asks whether AutoML Translation uses federated learning, the material says yes; we think that\'s wrong. Watch the wording."}));
+  MS.onVisible(el, done);
+}
+function u11(el, done){
+  el.innerHTML = MS.card("Sort", "Ready-made API, AutoML, or your own model?", '<p>The whole of Module 3 in one sort.</p><div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"a", name:"Ready-made API", c:"var(--core)"},{id:"m", name:"AutoML", c:"var(--found)"},{id:"o", name:"Your own model", c:"var(--deep)"}],
+    items:[
+      {t:"Translate a website into 100+ languages today", col:"a"},{t:"Tag Stack Overflow questions with our own five tags", col:"m"},{t:"Keep our product names with a glossary", col:"a"},{t:"A detector built with the Object Detection API", col:"o"},
+      {t:"Translate niche legal terms, with 50,000 sentence pairs", col:"m"},{t:"A Keras network converted to TensorFlow.js", col:"o"},{t:"Sort turbine photos into our own damage classes, no code", col:"m"},{t:"Detect the language of a message", col:"a"}
+    ],
+    allRight:"All eight right. Google's model, Google building yours, or your own code: that's the toolbox."
+  }, done);
+}
+const PRACTICE = MS_BANK["l10b-text-translation"]; /* the questions live in assets/bank.js */
+function u12(el, done){
+  el.innerHTML = MS.card("Exam practice", "Twelve exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 8 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"l10b-text-translation", questions:PRACTICE, passAt:8,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+function u13(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got",
+    '<ul class="recap"><li><b>AutoML Natural Language:</b> custom text classifiers for specialist language. Stack Overflow from BigQuery (25+ GB); title + body, no HTML, bars → commas; five libraries; "avocado" hides the give-away word; false positives and negatives, precision, recall, F1; Predict tab.</li>'+
+    '<li><b>Translation API:</b> enable → service account (Cloud Translation API Editor) → JSON key → POST; 100+ languages, source optional; glossary in Cloud Storage; batch translation via Cloud Storage.</li>'+
+    '<li><b>AutoML Translation:</b> your own sentence pairs; generic vs niche; dataset (source, target, Cloud Storage) → train (hours) → <b>BLEU</b> (higher = more overlap with the human translation) → Predict tab vs Google NMT.</li>'+
+    '<li><b>Choosing:</b> an API for general jobs (plus a glossary), AutoML for your own labels and terms, your own model for full control.</li></ul>'+
+    '<p><span class="today">Today</span><b>AutoML Text</b> (classification, entity extraction, sentiment) stopped training new models in September 2024 and shut down on 15 June 2025; Google points users to Gemini prompts and tuning instead. <b>AutoML Translation</b> lives on inside <b>Cloud Translation – Advanced</b>, next to Google\'s Translation LLM and <b>adaptive translation</b>; glossaries and batch requests still exist.</p>'+
+    '<div class="casefile">'+MS.char("gevel","Messages tagged as they arrive, and reports in English and French with our product names intact. <b>Case closed.</b>")+'</div>'+
+    sayBox("And that's Module 3, the toolbox: libraries, the TensorFlow family, JAX and AutoML. Next, Module 4: going deeper."));
+  MS.onVisible(el, done);
+}
+MS.lesson({
+  id:"l10b-text-translation", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12,u13],
+  tips:["Answer Gevelje in the recap.","Does every TensorFlow question say \"TensorFlow\"?","Four preparation steps.","Hide the easy clue.","Four set-up steps.","Which term protects the product name?","What does the key do?","Glossary or training?","Count the matching runs of words.","Where does the data really go?","Whose model, whose labels?","Each option on its own.","Review the new words in the Glossary."],
+  finishTitle:"Lesson 10b complete: Module 3 done", finishText:'That\'s the end of Module 3, The toolbox. Next: <a href="11-image-models.html">Lesson 11, Inside image models</a>.',
+  finishSay:"Module 3 done!", welcome:"Welcome! Today: text, translation, and the end of the toolbox.",
+  prev:{href:"10a-automl.html", label:"Lesson 10a: AutoML for images and tables"}, next:{href:"11-image-models.html", label:"Lesson 11: Inside image models"}
+});
+})();
+</script>
+</body>
+</html>

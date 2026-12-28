@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timed practice exam · Model School</title>
+<meta name="description" content="From Data to Deep Learning. A timed practice exam for EITC/AI/GCML: 15 questions, 30 minutes, 9 to pass, all or nothing.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">EITC/AI/GCML · Google Cloud Machine Learning <button type="button" class="btn small ghost exm-which" data-exam>Which exam?</button></div>
+    <h1>Timed practice exam</h1>
+    <p class="sub">The same rules as the real one, with this course's own questions.</p>
+  </div>
+  <div id="exam"></div>
+  <nav class="lessonnav card" aria-label="Lessons" style="padding:14px 18px;margin-top:22px"><span class="prev"></span><span class="home"><a href="index.html">Course home</a></span><span class="next"></span></nav>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script>
+(function(){
+"use strict";
+const N = 15, PASS = 9, LIMIT = 30*60*1000;
+const PAPER = "modelschool:exam:paper", HIST = "modelschool:exam:history", SEEN = "modelschool:exam:seen", SCORE = "modelschool:exam:practice";
+let tip = "Treat every option as its own true-or-false question. Then tick the true ones.";
+MS.shell({tip, note:"Exam rules checked 16 December 2026: always check eitca.org for the current rules. These are the course's own questions, not EITCI's."});
+const box = document.getElementById("exam");
+const LESSON = {}; MS_COURSE.modules.forEach(m => m.lessons.forEach(l => { LESSON[l.id] = l; }));
+MS_COURSE.sprint.forEach(s => { LESSON[s[0]] = s[3] && LESSON[s[3]] && LESSON[s[3]].href ? LESSON[s[3]] : {num:"⚡", title:s[1], href:"exam-sprint.html#part-"+s[2], from:"the Exam sprint, "+s[1]}; });
+const pool = []; Object.keys(MS_BANK).forEach(id => MS_BANK[id].forEach((q,i) => pool.push(id+"#"+i)));
+const Q = k => { const p = k.split("#"); return MS_BANK[p[0]] && MS_BANK[p[0]][+p[1]]; };
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms/1000)); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); };
+let paper = null, clock = null;
+
+function newPaper(){
+  const seen = MS.load(SEEN, []);
+  let from = pool.filter(k => seen.indexOf(k) < 0); if(from.length < N) from = pool.slice();
+  const qs = MS.shuffle(from.slice()).slice(0, N);
+  MS.save(SEEN, seen.concat(qs).slice(-90)); /* the last six papers don't come back straight away */
+  return {start:Date.now(), qs, ord:qs.map(k => MS.shuffle([...Array(Q(k).options.length).keys()])), sel:qs.map(() => [])};
+}
+function start(){
+  clearInterval(clock);
+  const h = MS.load(HIST, []), sc = MS.load(SCORE, null);
+  box.innerHTML = '<div class="card"><span class="tag">Practice exam</span><h2>Ready when you are</h2>'+
+    '<div class="exm-rules"><div><b>15</b>questions</div><div><b>30</b>minutes</div><div><b>9</b>to pass</div><div><b>All</b>or nothing</div></div>'+
+    '<p>Every question is "tick all that apply". You score only if every right answer is ticked and no wrong one is. Retake it as often as you like: each paper is a new mix from '+pool.length+' questions.</p>'+
+    '<p><b>What it covers:</b> all 57 of the exam\'s topics. Short of time? The <a href="exam-sprint.html">Exam sprint</a> has the facts of Lessons 11 to 15 on one page.</p>'+
+    '<p>Press Start to see which exam this is and what the rules are. The clock starts after that, when you press <b>Start the clock</b>, and it keeps running if you close the page. Your ticks are saved.</p>'+
+    '<div class="btnrow"><button class="btn ex-start">Start</button></div>'+
+    (h.length ? '<h3>Your papers so far</h3><table class="runs"><thead><tr><th>Date</th><th>Score</th><th>Result</th><th>Time used</th></tr></thead><tbody>'+h.slice(-8).reverse().map(x => '<tr><td>'+x.d+'</td><td>'+x.s+' of '+N+'</td><td>'+(x.s >= PASS ? "Pass" : "Not yet")+'</td><td>'+mmss(x.t)+'</td></tr>').join("")+'</tbody></table><p class="small">Best: '+(sc ? sc.best : 0)+' of '+N+'. Saved on this device only.</p>' : '')+'</div>';
+  box.querySelector(".ex-start").onclick = () => MS.whichExam(() => { paper = newPaper(); MS.save(PAPER, paper); run(); scrollTo(0,0); });
+}
+function qHtml(k, i){ return '<div class="qn">Question '+(i+1)+' of '+N+'</div><p><b>'+Q(k).q+'</b> <span class="hint">Tick all that apply.</span></p><div class="opts"></div>'; }
+function run(){
+  box.innerHTML = '<div class="exm-bar"><span class="exm-t" role="timer" aria-label="Time left"></span><span class="exm-c"></span><button class="btn small ex-hand">Hand in</button></div><div class="exm-warn" aria-live="polite"></div><div class="exm-qs"></div><div class="card"><div class="btnrow" style="margin:0"><button class="btn ex-hand">Hand in my paper</button></div></div>';
+  const qs = box.querySelector(".exm-qs"), t = box.querySelector(".exm-t"), c = box.querySelector(".exm-c"), warn = box.querySelector(".exm-warn");
+  const count = () => { c.textContent = paper.sel.filter(s => s.length).length+" of "+N+" answered"; };
+  paper.qs.forEach((k,i) => {
+    const d = document.createElement("div"); d.className = "pq"; d.id = "q"+(i+1); d.innerHTML = qHtml(k, i);
+    paper.ord[i].forEach(oi => {
+      const b = document.createElement("button"), on0 = paper.sel[i].indexOf(oi) >= 0; b.className = "opt multi"+(on0 ? " sel" : ""); b.dataset.oi = oi; b.setAttribute("aria-pressed", on0);
+      b.innerHTML = '<span class="box">'+(on0 ? "✓" : "")+'</span><span class="otxt">'+Q(k).options[oi].t+'</span>';
+      b.onclick = () => { const s = paper.sel[i], at = s.indexOf(oi), on = at < 0; on ? s.push(oi) : s.splice(at, 1);
+        b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on); b.querySelector(".box").textContent = on ? "✓" : ""; MS.save(PAPER, paper); count(); };
+      d.querySelector(".opts").appendChild(b);
+    });
+    qs.appendChild(d);
+  });
+  let told = false;
+  const tick = () => { const left = paper.start + LIMIT - Date.now(); t.textContent = mmss(left); t.classList.toggle("low", left < 5*60000);
+    if(left < 5*60000 && left > 0 && !told){ told = true; MS.say("Five minutes left. Make sure every question has a tick."); }
+    if(left <= 0) mark(true); };
+  clearInterval(clock); clock = setInterval(tick, 500); count(); tick();
+  box.querySelectorAll(".ex-hand").forEach(b => b.onclick = () => {
+    const open = paper.sel.map((s,i) => s.length ? 0 : i+1).filter(Boolean);
+    if(!open.length) return mark(false);
+    warn.innerHTML = '<div class="card" style="margin-bottom:14px"><p style="margin-top:0"><b>'+(open.length === 1 ? "Question " : "Questions ")+open.join(", ")+' '+(open.length === 1 ? "has" : "have")+' no ticks yet.</b> Hand in anyway?</p><div class="btnrow"><button class="btn small ex-yes">Hand in</button><button class="btn small ghost ex-no">Keep going</button></div></div>';
+    warn.querySelector(".ex-yes").onclick = () => mark(false);
+    warn.querySelector(".ex-no").onclick = () => { warn.innerHTML = ""; const q = document.getElementById("q"+open[0]); q && q.scrollIntoView({behavior:"smooth", block:"start"}); };
+    warn.scrollIntoView({behavior:"smooth", block:"center"});
+  });
+}
+function mark(timeUp){
+  clearInterval(clock);
+  const used = Math.min(LIMIT, Date.now() - paper.start);
+  const ok = paper.qs.map((k,i) => Q(k).options.every((o,oi) => !!o.ok === (paper.sel[i].indexOf(oi) >= 0)));
+  const score = ok.filter(Boolean).length, pass = score >= PASS;
+  const h = MS.load(HIST, []); h.push({d:new Date().toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric"}), s:score, t:used}); MS.save(HIST, h.slice(-20));
+  const sc = MS.load(SCORE, {}); if(sc.first === undefined) sc.first = score; sc.best = Math.max(sc.best || 0, score); sc.total = N; MS.save(SCORE, sc);
+  try{ localStorage.removeItem(PAPER); }catch(e){}
+  MS.markDay();
+  const miss = {}; paper.qs.forEach((k,i) => { if(!ok[i]){ const id = k.split("#")[0]; miss[id] = (miss[id] || 0) + 1; } });
+  const rev = Object.keys(miss).sort((a,b) => miss[b] - miss[a]);
+  box.innerHTML = '<div class="card"><span class="tag">Your result</span><div class="score '+(pass ? "ok" : "no")+'"><b>'+score+' of '+N+'</b>'+(pass ? "That's a pass. The pass mark is 9." : "Not yet. The pass mark is 9.")+'<p class="small" style="margin:8px 0 0">'+(timeUp ? "Time was up, so the paper was handed in for you." : "Time used: "+mmss(used)+" of 30:00.")+' Your best: '+sc.best+' of '+N+'.</p></div>'+
+    '<div class="exm-dots">'+ok.map((r,i) => '<a href="#q'+(i+1)+'" class="'+(r ? "ok" : "")+'" aria-label="Question '+(i+1)+(r ? ": right" : ": no mark")+'">'+(i+1)+'</a>').join("")+'</div>'+
+    (rev.length ? '<h3>Lessons to visit again</h3><ul class="exm-rev">'+rev.map(id => '<li><a href="'+LESSON[id].href+'"><b>'+LESSON[id].num+' · '+LESSON[id].title+'</b><span>'+miss[id]+' missed</span></a></li>').join("")+'</ul>' : '')+
+    '<div class="btnrow"><button class="btn ex-again">Take a new paper</button>'+(rev.length && score ? '<button class="btn ghost ex-only" aria-pressed="false">Show only the ones I missed</button>' : '')+'</div></div><h2 style="margin:24px 0 12px">Your paper, marked</h2>'+MS.legend+'<div class="exm-qs"></div>';
+  const qs = box.querySelector(".exm-qs");
+  paper.qs.forEach((k,i) => {
+    const d = document.createElement("div"), id = k.split("#")[0]; d.className = "pq"; d.id = "q"+(i+1); d.dataset.ok = ok[i] ? 1 : 0; d.innerHTML = qHtml(k, i);
+    paper.ord[i].forEach(oi => { const o = Q(k).options[oi], b = document.createElement("button"); b.className = "opt multi"; b.disabled = true;
+      b.innerHTML = '<span class="box"></span><span><span class="otxt">'+o.t+'</span><span class="expl">'+o.e+'</span></span>';
+      MS.markOpt(b, !!o.ok, paper.sel[i].indexOf(oi) >= 0); d.querySelector(".opts").appendChild(b); });
+    d.insertAdjacentHTML("beforeend", '<div class="qres '+(ok[i] ? "ok" : "no")+'">'+(ok[i] ? "✓ Mark scored." : paper.sel[i].length ? "✗ No mark: every tick has to be right." : "✗ No mark: you left this one open.")+'</div>'+
+      (Q(k).after ? MS.sayBox(Q(k).after) : '')+'<p class="exm-from">From <a href="'+LESSON[id].href+'">'+(LESSON[id].from || 'Lesson '+LESSON[id].num+', '+LESSON[id].title)+'</a></p>');
+    qs.appendChild(d);
+  });
+  box.querySelector(".ex-again").onclick = () => { start(); scrollTo(0,0); };
+  const only = box.querySelector(".ex-only");
+  if(only) only.onclick = () => { const on = only.getAttribute("aria-pressed") !== "true"; only.setAttribute("aria-pressed", on); only.textContent = on ? "Show all 15" : "Show only the ones I missed"; qs.querySelectorAll('.pq[data-ok="1"]').forEach(d => d.hidden = on); };
+  scrollTo(0,0); MS.react(pass, pass ? "That's a pass at exam pace!" : "Not yet. The list shows where to look.", (score - PASS)*.02); if(pass) MS.confetti();
+}
+const old = MS.load(PAPER, null);
+if(old && old.qs && old.qs.length === N && old.qs.every(k => Q(k))){ paper = old; Date.now() - old.start >= LIMIT ? mark(true) : run(); if(paper === old && Date.now() - old.start < LIMIT) setTimeout(() => MS.say("Welcome back. The clock kept running, and your ticks are still here."), 800); }
+else start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The workflow, from job to code · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Nine jobs in every machine-learning project. Start with what you want to get done and drill down: how it works, how you'd do it today, and what the exam calls it.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main class="wide">
+  <div class="lesson-head">
+    <div class="eyebrow">Workflow dashboard</div>
+    <h1>What do you want to get done?</h1>
+    <p class="sub">Nine jobs, in working order. Pick one and go as deep as you like: from the job, to the steps, to the code.</p>
+  </div>
+  <ol class="wf-grid" id="grid"></ol>
+  <div id="panel"></div>
+  <div class="card" id="src"></div>
+  <nav class="lessonnav card" aria-label="Lessons" style="padding:14px 18px;margin-top:22px"><span class="prev"></span><span class="home"><a href="index.html">Course home</a></span><span class="next"></span></nav>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script src="assets/wizards.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, KEY = "modelschool:workflow", R = "europe-west4";
+MS.shell({tip:"Commands and product names change. The nine jobs don't. Learn the job first, then look up the code.",
+  note:"Today's commands checked against Google's documentation on 22 December 2026. Molenwatt, Grachtenbank and all file names are made up. Nothing on this page runs in Google Cloud."});
+const L = {}; MS_COURSE.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = l; }));
+const I = {
+  get:'<ellipse cx="24" cy="12" rx="15" ry="6" fill="#6f7ee6"/><path d="M9 12v22c0 3 7 6 15 6s15-3 15-6V12" fill="none" stroke="#6f7ee6" stroke-width="4"/><path d="M24 20v11m-5-5 5 5 5-5" stroke="#4453c4" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+  clean:'<circle cx="21" cy="21" r="13" fill="none" stroke="#1f9c8c" stroke-width="4.5"/><path d="M31 31l10 10" stroke="#1f9c8c" stroke-width="5.5" stroke-linecap="round"/><path d="M15 21l4 4 8-9" stroke="#1f9c8c" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+  label:'<path d="M6 10h19l17 16-15 15L6 25z" fill="#f0b45c"/><circle cx="14" cy="17" r="3.5" fill="#7a4a08"/>',
+  cloud:'<path d="M13 38a9 9 0 0 1 0-18 12 12 0 0 1 23-1 9.500 9.500 0 0 1 0 19z" fill="#4c9be8"/><path d="M24 35V23m-5 5 5-5 5 5" stroke="#fff" stroke-width="3.500" fill="none" stroke-linecap="round"/>',
+  choose:'<path d="M24 42V28M24 28L10 12M24 28L38 12" stroke="#8a5cc2" stroke-width="4.500" stroke-linecap="round" fill="none"/><circle cx="10" cy="11" r="6" fill="#1f9c8c"/><circle cx="38" cy="11" r="6" fill="#d9772b"/>',
+  train:'<path d="M8 40h33M8 40V8" stroke="#8b90a5" stroke-width="3" stroke-linecap="round"/><path d="M12 12c4 20 12 22 28 23" stroke="#d6456f" stroke-width="4.500" fill="none" stroke-linecap="round"/>',
+  check:'<rect x="9" y="7" width="30" height="35" rx="5" fill="none" stroke="#2e9e6b" stroke-width="4"/><path d="M16 18l3 3 6-6M16 31l3 3 6-6" stroke="#2e9e6b" stroke-width="3.500" fill="none" stroke-linecap="round"/>',
+  serve:'<rect x="8" y="8" width="32" height="13" rx="3" fill="#4285f4"/><rect x="8" y="27" width="32" height="13" rx="3" fill="#4285f4"/><circle cx="15" cy="14.500" r="2.500" fill="#fbbc04"/><circle cx="15" cy="33.500" r="2.500" fill="#34d399"/>',
+  watch:'<path d="M40 24a16 16 0 1 1-5-11.500" fill="none" stroke="#d9772b" stroke-width="4.500" stroke-linecap="round"/><path d="M36 4v10H26" fill="none" stroke="#d9772b" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="24" r="4.500" fill="#d9772b"/>'
+};
+const w = (w, c, n) => ({w, c, n});
+const J = [
+ {id:"get-data", ic:"get", c:"#4453c4", t:"Get data", s:"Find or collect examples to learn from",
+  what:"<p>A model can only learn from examples. So the first job is to get them: from your own systems, or from data that someone else has shared.</p>", who:["wiek","To forecast demand I need three years of hourly use, and the weather for each hour. I have the first. Where do I get the second?"],
+  q:"Where would you look first for years of weather readings?", o:[["Measure it yourself, starting tomorrow",0],["A public dataset that already has it",1],["Ask the model to make it up",0]], why:"Someone has often collected it already. Check public datasets before you start from nothing.",
+  how:[["🎯","Know the question","What do you want to predict?"],["🔎","Look for it","Your own systems, then public datasets"],["📥","Bring it in","Only the columns you need"],["👀","Look at a few rows","Is it what you expected?"]],
+  now:[w("Connect to BigQuery.","from google.cloud import bigquery\nclient = bigquery.Client()","The client is your connection. It uses the Google account you're signed in with."),
+       w("Ask only for the columns you need.",'sql = "SELECT day, hour, temperature FROM weather.hourly"',"BigQuery reads by column, and you pay for what a query reads. LIMIT doesn't make it cheaper."),
+       w("Bring the answer back as a table.","table = client.query(sql).to_dataframe()","You get a pandas DataFrame."),
+       w("Look at the first rows.","print(table.head())","")],
+  note:"BigQuery's first 1 TB of queries each month is free. Kaggle and Google's public datasets are good places to look.",
+  g:"Step 1 of Google's seven: <b>gather data</b>.", old:["<b>BigQuery public datasets:</b> Google pays for storing them; you pay for your queries. 1 TB of queries a month is free.","<b>LIMIT</b> doesn't cut the data a query scans. Choosing fewer columns does.","<b>Quick, Draw!</b> is the material's example of collecting data through a game."], les:["l7a-bigquery","l6b-sharing"]},
+ {id:"clean-look", ic:"clean", c:"#1f7a6f", t:"Clean and look", s:"Find the gaps, doubles and odd values",
+  what:"<p>Real data has gaps, doubles and mistakes. A model learns those too, so you find them before it does.</p>", who:["wiek","One meter says 0 all winter. Is nobody home, or is the meter broken?"],
+  q:"A column has 40 empty cells out of 10,000. What do you do first?", o:[["Fill them all with 0",0],["Find out why they're empty",1],["Ignore them",0]], why:"0 is a real reading, so filling gaps with 0 teaches the model something false. The reason decides the fix.",
+  how:[["🔢","Count","Gaps and doubles in each column"],["📊","Look","Draw the values: anything odd?"],["🧹","Fix","Fill, drop or correct"],["🔀","Shuffle and split","Keep some rows apart for testing"]],
+  now:[w("Load the table.",'import pandas as pd\nmeters = pd.read_csv("meters.csv")',"read_csv turns a CSV file into a DataFrame."),
+       w("Count the gaps in each column.","print(meters.isna().sum())","isna marks every gap, and sum counts them."),
+       w("Remove rows that appear twice.","meters = meters.drop_duplicates()",""),
+       w("Drop rows without a reading.",'meters = meters.dropna(subset=["kwh"])',"Only do this once you know why the readings are missing."),
+       w("Draw the values to spot odd ones.",'meters["kwh"].hist(bins=40)',"A tall bar at 0 is worth a closer look."),
+       w("Put the rows in random order.","meters = meters.sample(frac=1, random_state=1)","frac=1 means all of them. random_state gives the same order every time, so a colleague gets the same result.")],
+  note:"pandas is still the standard tool. Facets still works, but it's archived and gets no updates.",
+  g:"Step 2 of Google's seven: <b>prepare the data</b>.", old:["<b>Data wrangling with pandas:</b> <span class=\"cd\">read_csv</span>, <span class=\"cd\">describe</span>, <span class=\"cd\">iloc</span>, dropping and shuffling rows.","<b>Facets Overview</b> shows gaps, zeros and uneven data for each feature. <b>Facets Deep Dive</b> shows every data point.","Facets <b>shows</b>; it doesn't clean."], les:["l6a-cleaning","p3-pandas"]},
+ {id:"label", ic:"label", c:"#b56d12", t:"Label it", s:"Add the right answer to each example",
+  what:"<p>To learn, most models need the right answer next to each example. If your data doesn't have it, people add it.</p>", who:["gevel","I have 50,000 photos of receipts, and nobody ever wrote down which are receipts and which are invoices."],
+  q:"Three people label the same photo: receipt, receipt, invoice. What's its label?", o:[["Receipt",1],["Invoice",0],["Throw the photo away",0]], why:"The majority wins. When people disagree a lot, it's usually the instructions that need work.",
+  how:[["🏷️","Choose the labels","Few, and clearly different"],["📝","Write instructions","With examples and edge cases"],["👥","Several people","Label the same items"],["🗳️","Take the majority","And look at the disagreements"]],
+  now:[w("Load everybody's answers: photo, person, label.",'import pandas as pd\nvotes = pd.read_csv("votes.csv")',""),
+       w("For each photo, take the label most people chose.",'winner = votes.groupby("photo")["label"].agg(lambda v: v.mode()[0])',"mode finds the most common value. In a tie it just takes the first, so check ties by hand."),
+       w("Work out how strongly people agreed.",'agree = votes.groupby("photo")["label"].agg(lambda v: (v == v.mode()[0]).mean())',"1.0 means everybody agreed."),
+       w("List the photos to talk about.","print(agree[agree < 0.67])","Many of these? Improve the instructions, then label again.")],
+  note:"Google's old labelling service closed in January 2024. The method is the same with any tool or team.",
+  g:"Part of getting data ready: <b>steps 1 and 2</b> of Google's seven.", old:["The <b>Data Labeling Service</b> brings in human labellers. Three resources: a <b>dataset</b> (a CSV in Cloud Storage), a <b>label set</b> (up to 100 labels) and <b>instructions</b>.","Instructions: every label described, with 3 positive examples and 1 negative one, in plain words.","Start small, check the results, then scale up."], les:["l7b-labelling"]},
+ {id:"to-the-cloud", ic:"cloud", c:"#2374c6", t:"Move it to the cloud", s:"Get your files where the machines can read them",
+  what:"<p>Cloud machines can't read the files on your laptop. So you put the data in the cloud first, with a list that says what's what.</p>", who:["wiek","Our drones filmed the turbine blades: fine ones, worn edges and cracks. I want a model that tells them apart. How do I get this ready for training?"],
+  q:"The training service needs to know what's in each photo. How does it find out?", o:[["It works it out by itself",0],["From a list: this photo, that label",1],["You tell it on the phone",0]], why:"A plain list with each photo's path and label is all it needs. Everything else in this job leads up to that list.",
+  how:[["🎥","Film each kind","Then cut the films into photos"],["🗂️","One folder per label","The folder name is the label"],["☁️","Upload","To a bucket in Cloud Storage"],["📄","Make the list","Path and label, one row per photo"]],
+  wiz:"photos", note:"Google now recommends about 1,000 photos per label, with 10 as the minimum. For very big data, a Transfer Appliance still comes to your door.",
+  g:"Helps with <b>steps 1 and 2</b> of Google's seven.", old:["<b>AutoML Vision, part 1:</b> film each object, cut frames with <b>ffmpeg</b>, upload with <b>gsutil</b> (one folder per label), and build a path-and-label CSV with pandas: <span class=\"cd\">index=False, header=False</span>.","<b>gsutil</b> for small and medium data, <span class=\"cd\">-m</span> for many files at once. The <b>Transfer Appliance</b> for huge data.","Keep data and compute in the <b>same region</b>."], les:["l10a-automl","l5a-training"]},
+ {id:"choose", ic:"choose", c:"#8a5cc2", t:"Choose how to build it", s:"Ready-made, AutoML or your own code?",
+  what:"<p>You don't always need to build a model. Start with the least work that does the job.</p>", who:["wiek","Customers send photos of their meters. Do I really need my own model to read the numbers?"],
+  q:"Which question do you ask first?", o:[["How many layers should my network have?",0],["Can a ready-made model already do this?",1],["Which GPU is fastest?",0]], why:"If Google's trained model can already do it, you're done in an afternoon.",
+  how:[["📦","Ready-made API","Google's model. No training"],["🪄","AutoML","Your labelled examples, Google's model-building"],["🛠️","Your own code","Your data, your model. Most work, most control"]],
+  now:[w("Connect to Google's ready-made picture model.","from google.cloud import vision\nclient = vision.ImageAnnotatorClient()","This is the Vision API. There's nothing to train."),
+       w("Point it at one meter photo.",'photo = vision.Image(source=vision.ImageSource(\n    image_uri="gs://molenwatt-meters/0417.jpg"))',""),
+       w("Ask it to read the text.","answer = client.text_detection(image=photo)","Other questions work the same way, such as label_detection: what's in the picture?"),
+       w("Print what it read.","print(answer.text_annotations[0].description)","If this is good enough, you don't need a model of your own.")],
+  note:"All three choices still exist. AutoML now covers images and tables only.",
+  g:"Step 3 of Google's seven: <b>choose a model</b>.", old:["From least work to most: <b>ready-made APIs → AutoML → your own model on Cloud ML Engine</b>.","The <b>Vision API</b> needs no training. <b>AutoML Vision</b> trains on your own labelled photos.","<b>Linear or deep?</b> A straight line is quick and easy to explain. A deep network handles complex data."], les:["l1-what-is-ml","l10a-automl","l3-estimators"]},
+ {id:"train", ic:"train", c:"#b23a62", t:"Train it", s:"Let the model learn from the examples",
+  what:"<p>The model guesses, compares with the right answer and nudges its weights. Over and over.</p>", who:["wiek","It works on my laptop with one month of data. Now I have three years."],
+  q:"Training takes nine hours on your laptop. What's the sensible next step?", o:[["Use less data for ever",0],["Send the same code to a bigger machine in the cloud",1],["Give up",0]], why:"Write and test the code small. When it works, run the same code on bigger machines.",
+  how:[["🧪","Try it small","A little data, on your own computer"],["📦","Pack the code","In its own file"],["🚀","Send it off","Choose the machine and the region"],["📈","Watch it learn","Loss should fall, then level off"]],
+  now:[w("Stack a small network.",'import keras\nmodel = keras.Sequential([\n    keras.layers.Dense(30, activation="relu"),\n    keras.layers.Dense(1)])',"The last layer has one node, because the answer is one number: the demand."),
+       w("Say how it learns and what counts as wrong.",'model.compile(optimizer="adam", loss="mse", metrics=["mae"])',"mse is the mean squared error. mae is the average miss, in the same unit as the answer."),
+       w("Train for 20 rounds, keeping a fifth of the data aside.","model.fit(x_train, y_train, epochs=20, validation_split=0.2)","If the score on the kept-aside part gets worse, stop: it's overfitting."),
+       w("Too slow? Send the same code to a cloud machine.","gcloud ai custom-jobs create \\\n    --region="+R+" --display-name=demand \\\n    --worker-pool-spec=machine-type=n1-standard-8,replica-count=1,executor-image-uri=TRAINING_IMAGE,local-package-path=trainer,script=train.py","TRAINING_IMAGE stands for one of Google's ready-made training set-ups. trainer is your folder, and train.py your code.")],
+  note:"Estimators are gone from TensorFlow (since 2.16); Keras does this job now. Training jobs run in Gemini Enterprise Agent Platform.",
+  g:"Step 4 of Google's seven: <b>train</b>.", old:["<b>Estimators:</b> feature columns, an input function, then <span class=\"cd\">train</span>, <span class=\"cd\">evaluate</span>, <span class=\"cd\">predict</span>.","<b>A Cloud ML Engine job:</b> pack the code (with <span class=\"cd\">__init__.py</span>) → config file → submit with <b>gcloud</b> → watch under Jobs → the model lands in Cloud Storage.","<b>Data parallelism</b> splits the data; <b>model parallelism</b> splits the model."], les:["l3-estimators","l5a-training","l8b-keras-pytorch"]},
+ {id:"check", ic:"check", c:"#2e7d5b", t:"Check how good it is", s:"Test it on data it has never seen",
+  what:"<p>A model can learn its examples by heart and still fail on new ones. So you test it on data you kept apart.</p>", who:["gevel","98% right, says the team. But only 1 in 100 payments is fraud. If it said 'fine' to everything, it would be 99% right."],
+  q:"Which data tells you how good the model really is?", o:[["The data it trained on",0],["Data it has never seen",1],["Any data, it makes no difference",0]], why:"It has already seen the answers in its training data, so testing on that makes it look better than it is.",
+  how:[["🔒","Keep data apart","Before training starts"],["📏","Score it","On the kept-apart data"],["⚖️","Compare","Does it beat a simple guess?"],["🎛️","Tune","Change one setting, train again"]],
+  now:[w("Score the model on the data you kept apart.","loss, miss = model.evaluate(x_test, y_test)","x_test and y_test must never have been used in training."),
+       w("Score a very simple guess: same as yesterday.","simple = abs(y_test - y_yesterday).mean()","This is called a baseline."),
+       w("Is the model better than that?",'print("model", miss, "simple guess", simple)',"If it isn't, more layers won't save it. Look at the data again."),
+       w("Watch the curves while it trains.",'model.fit(x_train, y_train, epochs=20,\n    callbacks=[keras.callbacks.TensorBoard("logs")])',"Then open TensorBoard on the logs folder to see the curves.")],
+  note:"TensorBoard is still the tool for watching training.",
+  g:"Steps 5 and 6 of Google's seven: <b>evaluate</b>, then <b>tune hyperparameters</b>.", old:["Never evaluate on the <b>training data</b>. Evaluation data only measures; it never changes the weights.","<b>TensorBoard:</b> training loss falls while evaluation loss rises? That's <b>overfitting</b>.","<b>Hyperparameters</b>, such as the learning rate, are settings you choose. The model doesn't learn them."], les:["l2-seven-steps","l4-watching"]},
+ {id:"put-to-work", ic:"serve", c:"#3367d6", t:"Put it to work", s:"Let other systems ask it questions",
+  what:"<p>A finished model is a set of files. To be useful, it needs an address where other systems can send a question and get an answer.</p>", who:["gevel","Payments come in every second, and on salary day three times as many. The model has to keep up."],
+  q:"The model is trained and saved. What does the bank's payment system need to use it?", o:[["A copy of the training data",0],["An address to send each payment to",1],["Its own GPU",0]], why:"That address is called an endpoint. A question goes in, and a prediction comes out.",
+  how:[["💾","Save the model","As a fixed set of files"],["☁️","Upload it","To Cloud Storage"],["🏷️","Register it","Name and version"],["🌐","Give it an address","It scales with demand"]],
+  now:[w("Save the trained model as files.",'model.export("fraud_model")',"Export makes a version for answering questions, without the training parts."),
+       w("Put the files in the cloud.","gcloud storage cp --recursive fraud_model gs://grachtenbank-models/",""),
+       w("Register the model.","gcloud ai models upload --region="+R+" --display-name=fraud \\\n    --artifact-uri=gs://grachtenbank-models/fraud_model \\\n    --container-image-uri=SERVING_IMAGE","SERVING_IMAGE stands for one of Google's ready-made serving set-ups."),
+       w("Make an address for it.","gcloud ai endpoints create --region="+R+" --display-name=fraud","This is the endpoint."),
+       w("Put the model behind the address.","gcloud ai endpoints deploy-model ENDPOINT_ID --region="+R+" \\\n    --model=MODEL_ID --display-name=fraud","The two IDs come from the steps before. From now on you pay while it's running.")],
+  note:"The steps are the same as in the exam. The names changed: you now upload a model and deploy it to an endpoint.",
+  g:"Step 7 of Google's seven: <b>predict</b>.", old:["A served model should be <b>fast, light and static</b>.","<span class=\"cd\">export_savedmodel</span> → upload to Cloud Storage (same region) → in Cloud ML Engine create a <b>model</b>, then a <b>version</b> → the prediction service is live.","scikit-learn: save as exactly <span class=\"cd\">model.joblib</span>.","It <b>autoscales</b>. <b>Batch predictions</b> do whole files at once."], les:["l5b-serving","l8a-sklearn"]},
+ {id:"watch-retrain", ic:"watch", c:"#c25e14", t:"Watch and retrain", s:"Notice when it gets worse, and teach it again",
+  what:"<p>The world changes, and the model doesn't notice. So you keep comparing its answers with what really happened.</p>", who:["wiek","Half our customers got a heat pump this year. My forecast still thinks they heat with gas."],
+  q:"The forecasts have been a little worse every month. What's the likely cause?", o:[["The model is tired",0],["The world has changed since it was trained",1],["Bad luck",0]], why:"That's called drift. New examples fix it, not a new rule.",
+  how:[["📝","Keep the real answers","As they come in"],["📉","Compare","Is it missing by more than before?"],["🔁","Retrain","With the new examples"],["✅","Test before swapping","The new one must beat the old one"]],
+  now:[w("Work out how far off the forecasts were this week.",'miss_now = abs(week["real"] - week["forecast"]).mean()',""),
+       w("Is that clearly worse than at the start?","if miss_now > 1.5 * miss_at_start:","1.5 is a choice: half as bad again. Pick a limit that matters to the business."),
+       w("Then train again, with the new examples added.","    model.fit(x_all, y_all, epochs=5)","The spaces at the start mean: only do this if the line above is true."),
+       w("Swap it in only if it beats the old one on data neither has seen.","    if new_miss < old_miss:\n        deploy(model)","deploy stands for the steps in \"Put it to work\".")],
+  note:"Google Cloud can watch the incoming data for you (Model Monitoring, for tables). It looks for <b>skew</b>, where live data differs from the training data, and <b>drift</b>, where live data changes over time.",
+  g:"Watch out: <b>not one of Google's seven steps</b>, though it's real work.", old:["Another list in the material does end with <b>monitoring</b>. If a question asks for <b>Google's seven steps</b>, don't tick it.","The material does say the loop goes on: new data comes in, so you can train a better model and put the new version to work.","In AutoML Vision you fix mislabelled photos and press <b>Retrain</b>."], les:["l1-what-is-ml","l10a-automl"]}
+];
+const saved = MS.load(KEY, {}), seen = id => new Set(saved[id] || []);
+const mark = (id, n) => { const s = seen(id); if(s.has(n)) return; s.add(n); saved[id] = [...s]; MS.save(KEY, saved); dots(); };
+const svg = k => '<svg viewBox="0 0 48 48" aria-hidden="true">'+I[k]+'</svg>';
+const grid = document.getElementById("grid"), panel = document.getElementById("panel");
+grid.innerHTML = J.map((j,i) => '<li><button type="button" class="wf-c" style="--c:'+j.c+'" data-id="'+j.id+'" aria-pressed="false">'+svg(j.ic)+'<b>'+(i+1)+'. '+j.t+'</b><small>'+j.s+'</small><span class="wf-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button></li>').join("");
+function dots(){ grid.querySelectorAll(".wf-c").forEach(b => { const s = seen(b.dataset.id); b.querySelectorAll(".wf-dots i").forEach((x,i) => x.classList.toggle("d", s.has(i+1))); }); }
+const LV = [["What it's for",""],["How it works","the steps, as a picture"],["How you'd do it today","in plain words and in code"],["What the exam calls it","older names and commands: learn these for the exam"]];
+function open(id, move){
+  const j = J.find(x => x.id === id); if(!j) return;
+  grid.querySelectorAll(".wf-c").forEach(b => { const on = b.dataset.id === id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  panel.innerHTML = '<section class="wf-p" style="--c:'+j.c+'" aria-label="'+j.t+'"><h2>'+svg(j.ic)+j.t+'</h2>'+LV.map((l,i) => '<div class="wf-l"><button type="button" class="wf-h" aria-expanded="false" data-n="'+(i+1)+'"><i>'+(i+1)+'</i><span>'+l[0]+(l[1] ? ' <small>· '+l[1]+'</small>' : '')+'</span></button><div class="wf-x" hidden></div></div>').join("")+'</section>';
+  const heads = [...panel.querySelectorAll(".wf-h")];
+  const show = n => { const h = heads[n-1], x = h.nextElementSibling; if(h.getAttribute("aria-expanded") === "true"){ h.setAttribute("aria-expanded", false); x.hidden = true; return; }
+    h.setAttribute("aria-expanded", true); x.hidden = false; if(!x.dataset.f){ x.dataset.f = 1; FILL[n](x, j, m => { const t = heads[m-1]; if(t.getAttribute("aria-expanded") !== "true") t.click(); t.scrollIntoView({behavior:"smooth", block:"center"}); }); } mark(id, n); };
+  heads.forEach((h,i) => h.onclick = () => show(i+1));
+  show(1);
+  if(move) panel.scrollIntoView({behavior:"smooth", block:"start"});
+}
+const next = (x, n, t, go) => { const d = document.createElement("div"); d.className = "btnrow"; d.innerHTML = '<button type="button" class="btn small">'+t+' ↓</button>'; d.firstChild.onclick = () => go(n); x.appendChild(d); };
+const FILL = {
+  1:(x, j, go) => { x.innerHTML = j.what+MS.char(j.who[0], j.who[1]); next(x, 2, "How does it work?", go); },
+  2:(x, j, go) => {
+    x.innerHTML = '<p><b>First, a guess.</b> '+j.q+'</p><div class="btnrow">'+j.o.map((o,i) => '<button type="button" class="btn small ghost" data-i="'+i+'">'+o[0]+'</button>').join("")+'</div><div class="wf-a" aria-live="polite"></div>';
+    x.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { const ok = !!j.o[+b.dataset.i][1]; x.querySelectorAll("[data-i]").forEach(y => y.disabled = true); b.classList.add("rw-sel"); MS.react(ok, ok ? "That's it!" : "Now you know.", 0);
+      const a = x.querySelector(".wf-a"); a.innerHTML = '<p><b>'+(ok ? "Yes. " : "Better: "+j.o.find(o => o[1])[0].toLowerCase()+". ")+'</b>'+j.why+'</p><ol class="wf-how">'+j.how.map((h,i) => '<li style="animation-delay:'+(i*.25)+'s"><span aria-hidden="true">'+h[0]+'</span><b>'+h[1]+'</b>'+h[2]+'</li>').join("")+'</ol>';
+      next(a, 3, "Show me how today", go); }); },
+  3:(x, j, go) => {
+    if(j.wiz){ x.innerHTML = '<p>Set it up step by step. The set-up grows below, in plain words and in code.</p>'; MS.wizard(x, MS.WIZ[j.wiz]); }
+    else { x.innerHTML = '<p>Tap a sentence to see its code, or a line of code to see what it means.</p>'; MS.views(x, {copy:true, lines:() => j.now}).showCopy(); }
+    x.insertAdjacentHTML("beforeend", '<p><span class="today">Today</span>'+j.note+'</p>'); next(x, 4, "What does the exam call it?", go); },
+  4:(x, j) => {
+    x.innerHTML = '<p>'+j.g+'</p><div class="wf-old"><ul>'+j.old.map(o => '<li>'+o+'</li>').join("")+'</ul></div><p><b>Practise it:</b> '+j.les.map(k => '<a href="'+L[k].href+'">Lesson '+L[k].num+', '+L[k].title+'</a>').join(" · ")+'</p>';
+    const i = J.indexOf(j); if(i < J.length-1){ const d = document.createElement("div"); d.className = "btnrow"; d.innerHTML = '<button type="button" class="btn small">Next job: '+J[i+1].t+' →</button>'; d.firstChild.onclick = () => go2(J[i+1].id); x.appendChild(d); }
+    MS.autolink(x); }
+};
+function go2(id){ if(location.hash.slice(1) === id) open(id, true); else location.hash = id; }
+grid.querySelectorAll(".wf-c").forEach(b => b.onclick = () => go2(b.dataset.id));
+addEventListener("hashchange", () => open(location.hash.slice(1), true));
+document.getElementById("src").innerHTML = '<span class="tag">Sources</span><h2>Checked on 22 December 2026</h2><p>Today\'s commands and advice come from Google Cloud\'s own documentation:</p><ul>'+[
+  ["Image data for AutoML: formats, photos per label, the CSV","https://docs.cloud.google.com/vertex-ai/docs/image-data/classification/prepare-data"],
+  ["From gsutil to gcloud storage","https://docs.cloud.google.com/storage/docs/gsutil-transition-to-gcloud"],
+  ["Create a training job","https://docs.cloud.google.com/vertex-ai/docs/training/create-custom-job"],
+  ["Deploy a model with gcloud","https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/predictions/deploy-model-api"],
+  ["Watch a model for skew and drift","https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/model-monitoring/using-model-monitoring"]
+].map(s => '<li><a href="'+s[1]+'" target="_blank" rel="noopener noreferrer">'+s[0]+' <span aria-hidden="true">↗</span></a></li>').join("")+'</ul>';
+dots();
+if(J.some(j => j.id === location.hash.slice(1))) open(location.hash.slice(1), true);
+setTimeout(() => MS.say("Start with the job. The code can wait."), 600);
+})();
+</script>
+</body>
+</html>

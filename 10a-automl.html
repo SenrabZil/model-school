@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<!-- unsafe-eval only on this page: TensorFlow.js needs it -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 10a · AutoML for images and tables · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 10a of Model School: choose between a ready-made API, AutoML and your own code; build a custom image model with AutoML Vision and a table model with AutoML Tables.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+.lp-ch{display:grid;gap:8px;margin-bottom:8px}.lp-ch button{border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--card);color:var(--ink);padding:9px 12px;min-height:44px;text-align:left}.lp-ch .win{border-color:var(--ok);background:var(--ok-soft)}.lp-ch .mine{border-color:var(--bad);background:var(--bad-soft)}.lp-af:empty,.tp:empty,.ph-h:empty{display:none}
+.ph-r{white-space:pre-wrap;overflow-wrap:anywhere}.ph-i{display:inline-flex;align-items:center;gap:8px;font-size:.86rem}.ph-i svg{width:58px;flex:none}.col .ph-i{flex-wrap:wrap;gap:2px 8px;min-width:0}
+.ph-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.ph-f>div{border:2px solid var(--c);border-radius:12px;padding:8px}.ph-f>div>div{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.ph-t{width:50px;display:block;animation:phin .4s ease both;transition:transform .2s}.ph-t svg{width:100%;display:block}.ph-t.up{transform:translateY(-6px)}@keyframes phin{from{opacity:0;transform:scale(.3)}}
+.ph-fly{position:fixed;z-index:40;pointer-events:none}
+.ph-p{background:#fffdf0;color:#2b1d06;border:1px solid #d9c98a;border-radius:6px;margin:12px 0;max-height:270px;overflow:auto;box-shadow:0 3px 10px rgba(0,0,0,.12)}.ph-p ol{margin:0;padding:8px 10px 8px 2.600em}.ph-p li{font:.84rem/1.7 Consolas,Menlo,monospace;position:relative;padding-right:1.800em;overflow-wrap:anywhere}.ph-p li b{color:#7c1f3f}.ph-p li i{position:absolute;right:4px;top:0;font-style:normal;font-weight:700}.ph-p .yes i{color:#1f7a4d}.ph-p .no i{color:#c8323c}.ph-p mark{background:#c8323c;color:#fff;border-radius:3px;padding:0 3px}
+.today.ph-e{background:var(--brand-soft);color:var(--brand)}
+@media (max-width:560px){.ph-f{gap:6px}.ph-f>div{padding:6px}.ph-f b{font-size:.74rem;overflow-wrap:anywhere}.ph-t{width:42px}.ph-p li{font-size:.74rem}}@media (prefers-reduced-motion: reduce){.ph-t{animation:none;transition:none}}
+.am-ph{width:100%;height:auto;aspect-ratio:4/3;display:block;border-radius:7px}
+.am-new{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;min-height:44px;margin:8px 0}.am-new:empty{display:none}.am-fold{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}.am-fold>div{border:2px solid var(--c);border-radius:12px;padding:8px;min-height:96px}.am-fold>div>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px}.am-pop{animation:ampop .35s both}@keyframes ampop{from{transform:scale(.3);opacity:0}}
+.am-cust{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:10px 0}.am-cust>div{border:2px solid var(--line);border-radius:12px;padding:6px 2px;text-align:center;font-size:.78rem;background:var(--card)}.am-cust svg{width:100%;max-width:62px;height:auto}.am-cust .go{border-color:var(--bad);background:var(--bad-soft);font-weight:700}.am-cust.many{gap:4px}.am-cust.many>div{padding:2px}.am-cust.many svg{max-width:40px}
+.am-h{font-size:1.02rem;margin:20px 0 6px}
+.am-kind{display:grid;gap:7px;margin:10px 0}.am-kind>div{display:grid;grid-template-columns:108px minmax(0,1fr) 92px;gap:8px;align-items:center;font-size:.92rem}.am-bar{height:20px;border-radius:7px;background:var(--bg);border:1px solid var(--line);overflow:hidden;position:relative}.am-bar i{position:absolute;inset:0 auto 0 0;background:var(--ok);transition:width .5s}.am-bar.low i{background:var(--bad)}.am-bar u{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+.am-score{font-size:1.05rem;margin:10px 0 4px}.am-score b{font-size:1.5rem}
+.am-odd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}.am-odd>div{border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--card);text-align:center}.am-odd>div.ch{border-color:var(--brand)}.am-odd>div.hint{border-color:var(--gold-dark);border-style:dashed}.am-odd button{width:100%;margin-top:6px;border:2px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:.86rem;padding:6px 2px;cursor:pointer;min-height:40px}
+.am-try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;align-items:center;margin:10px 0}
+.am-scroll{overflow-x:auto;margin:10px 0}.am-t{border-collapse:separate;border-spacing:0;width:100%;min-width:520px;font-size:.88rem}.am-t td{border-bottom:1px solid var(--line);padding:7px 8px}.am-t th{padding:3px}.am-t th button{width:100%;border:2px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;padding:8px 4px;cursor:pointer;min-height:42px}.am-t th small{display:block;font-weight:400;font-size:.76rem;color:var(--muted)}.am-t th .on{border-color:var(--brand);background:var(--brand-soft)}.am-t th .tg{border-color:var(--ok);background:var(--ok-soft)}.am-t th .no{border-color:var(--bad)}.am-gap{color:var(--bad);font-weight:700}
+.am-hist{display:flex;align-items:flex-end;gap:4px;height:92px;margin:8px 0 2px}.am-hist div{flex:1;min-width:0;text-align:center;font-size:.7rem}.am-hist i{display:block;background:var(--core);border-radius:4px 4px 0 0}
+.am-info{border:2px solid var(--brand);border-radius:14px;padding:10px 14px;background:var(--bg);margin:10px 0}
+.am-lane{display:grid;gap:7px;margin:12px 0}.am-lane>div{display:grid;grid-template-columns:150px minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:.9rem}.am-lane .nm{display:flex;align-items:center;gap:4px}.am-lane small{display:block;color:var(--muted);font-size:.74rem;line-height:1.2}.am-lane .win{font-weight:700}.am-lane .win .am-bar{box-shadow:0 0 0 3px var(--gold)}
+.am-one{display:grid;grid-template-columns:minmax(0,1.3fr) 150px;gap:16px;align-items:center;margin:10px 0}.am-one label{display:block;font-weight:700;font-size:.9rem;margin:8px 0 2px}.am-one input{width:100%}.am-face{text-align:center;border:2px solid var(--line);border-radius:16px;padding:10px;background:var(--card)}.am-face svg{width:86px;height:auto;display:block;margin:0 auto 4px}.am-face.go{border-color:var(--bad);background:var(--bad-soft)}
+.am-f{display:flex;flex-wrap:wrap;gap:4px 8px}.fc .am-f .ico{width:26px;height:26px}.am-f span{display:inline-flex;align-items:center}
+.am-gap2{margin-top:16px}.am-look summary{cursor:pointer;font-weight:700}.am-look{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;background:var(--bg)}
+@media (max-width:640px){.am-new{grid-template-columns:repeat(5,minmax(0,1fr))}.am-fold{gap:6px}.am-fold>div{padding:5px;font-size:.82rem}.am-fold>div>div{grid-template-columns:repeat(2,minmax(0,1fr))}.am-cust{grid-template-columns:repeat(4,minmax(0,1fr))}.am-cust.many{grid-template-columns:repeat(8,minmax(0,1fr))}.am-odd{grid-template-columns:repeat(2,minmax(0,1fr))}.am-try,.am-one{grid-template-columns:minmax(0,1fr)}.am-kind>div{grid-template-columns:86px minmax(0,1fr) 74px;font-size:.84rem}.am-lane>div{grid-template-columns:112px minmax(0,1fr) 46px;font-size:.82rem}}
+@media (prefers-reduced-motion: reduce){.am-pop{animation:none}.am-bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 3 · The toolbox · Lesson 10a · about 38 minutes</div>
+    <h1>AutoML for images and tables</h1>
+    <p class="sub">Your data and your labels. Google builds the model.</p>
+  </div>
+</main>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script src="assets/icons.js"></script>
+<script src="assets/wizards.js"></script>
+<script src="assets/python.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts checked 27 December 2026. Molenwatt's photos and customers are made up. Part 4 runs real pandas and Part 5 the real TensorFlow.js in your browser; the models in Part 8 are our own small ones. Nothing here calls Google's services."});
+
+const $1 = (e,q) => e.querySelector(q), $$ = (e,q) => [...e.querySelectorAll(q)], cd = t => '<span class="cd">'+t+'</span>', quiet = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, nap = ms => new Promise(r => setTimeout(r, quiet ? 0 : ms));
+const person = (i, sad) => '<svg viewBox="-15 -14 30 33" aria-hidden="true">'+MS_PERSON(i, sad ? "worry" : "ok")+'</svg>';
+const KIND = [["fine","fine","#1f7a6f"],["worn_edge","worn edge","#c98a1c"],["crack","crack","#b23a62"]];
+/* ---------- The drone photo, 400 x 300, drawn from a few numbers. The small base model was trained on drawings of OTHER things (never blades) by the same pencil, so don't change this without training it again. */
+function rng(a){ return () => { a = (a+0x6D2B79F5)|0; let t = Math.imul(a^a>>>15, 1|a); t = t+Math.imul(t^t>>>7, 61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const SKY = ["#bfe0f2","#d3e6cf","#f1dcc0","#c9cfe6","#e4ecf0"];
+function backdrop(c, R){ c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = SKY[Math.floor(R()*SKY.length)]; c.fillRect(0, 0, 400, 300);
+  c.fillStyle = "rgba(255,255,255,.55)"; for(let i=0;i<3;i++){ const x = R()*400, y = R()*240, r = 14+R()*20; [0,1,2].forEach(k => { c.beginPath(); c.arc(x+k*r*.9, y+(k%2 ? -r*.35 : 0), r, 0, 7); c.fill(); }); } }
+/* a jagged crack from (x,y) downwards, h high */
+function crack(c, x, y, h, R){ c.beginPath(); c.moveTo(x, y); const n = 5; for(let i=1;i<=n;i++) c.lineTo(x+(i%2 ? 1 : -1)*(5+R()*9), y+h*i/n); c.strokeStyle = "#7a1f2b"; c.lineWidth = 6; c.lineJoin = "miter"; c.stroke(); }
+/* a line of points with bites taken out of it */
+function bites(P, R){ const Q = []; P.forEach((p,i) => { Q.push(p); if(i < P.length-1){ const q = P[i+1], m = [(p[0]+q[0])/2, (p[1]+q[1])/2]; Q.push([p[0]+(q[0]-p[0])*.25, p[1]+(q[1]-p[1])*.25], [m[0], m[1]+13+R()*14], [p[0]+(q[0]-p[0])*.75, p[1]+(q[1]-p[1])*.75]); } }); return Q; }
+const path = (c, P) => { c.beginPath(); P.forEach((p,i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); };
+/* s: {l: "fine" | "worn_edge" | "crack", seed, extra: "bird" | "rope"} */
+function shot(c, s){ const R = rng(s.seed*7919+13); backdrop(c, R); c.save(); c.translate(200+(R()-.5)*50, 150+(R()-.5)*50); c.rotate((R()-.5)*1.1); const k = .85+R()*.35; c.scale((R() < .5 ? -1 : 1)*k, k);
+  const top = [-150,-90,-30,30,90,150].map((x,i) => [x, -46+i*8+(i === 0 ? 14 : 0)]), bot = [[150,8],[60,34],[-60,46],[-150,30]];
+  path(c, (s.l === "worn_edge" ? bites(top, R) : top).concat(bot)); c.fillStyle = "#fbfbf8"; c.fill(); c.strokeStyle = "#6b7280"; c.lineWidth = 5; c.stroke();
+  c.strokeStyle = "rgba(107,114,128,.45)"; c.lineWidth = 3; c.beginPath(); c.moveTo(-140, 12); c.lineTo(140, 2); c.stroke();
+  if(s.l === "crack") crack(c, -70+R()*130, -30, 58, R); c.restore();
+  if(s.extra === "rope"){ c.strokeStyle = "#8a4a10"; c.lineWidth = 6; c.beginPath(); c.moveTo(150, 0); c.bezierCurveTo(190, 90, 150, 190, 210, 300); c.stroke(); }
+  if(s.extra === "bird"){ c.strokeStyle = "#2b2f45"; c.lineWidth = 7; c.lineCap = "round"; [[90,60,1],[310,235,1.2]].forEach(b => { c.beginPath(); c.moveTo(b[0]-32*b[2], b[1]-12); c.quadraticCurveTo(b[0]-14*b[2], b[1]-22, b[0], b[1]); c.quadraticCurveTo(b[0]+14*b[2], b[1]-22, b[0]+32*b[2], b[1]-12); c.stroke(); }); c.lineCap = "butt"; } }
+/* what the model sees: 48 x 36, each point the average of 8 x 8 */
+const SW = 48, SH = 36, eye = document.createElement("canvas"), big = document.createElement("canvas"); eye.width = 384; eye.height = 288; big.width = 400; big.height = 300;
+const ec = eye.getContext("2d", {willReadFrequently:true}), bc = big.getContext("2d");
+function small(draw){ draw(bc); ec.drawImage(big, 0, 0, 384, 288); const d = ec.getImageData(0, 0, 384, 288).data, out = new Float32Array(SW*SH*3);
+  for(let y=0;y<288;y++) for(let x=0;x<384;x++){ const i = (y*384+x)*4, j = ((y>>3)*SW+(x>>3))*3; out[j] += d[i]; out[j+1] += d[i+1]; out[j+2] += d[i+2]; }
+  for(let j=0;j<out.length;j++) out[j] /= 16320; return out; }
+
+const thumb = (cv, s) => { shot(bc, s); cv.getContext("2d").drawImage(big, 0, 0, cv.width, cv.height); };
+const pic = (k, l) => '<canvas class="am-ph" width="200" height="150" data-k="'+k+'"'+(l ? ' role="img" aria-label="'+l+'"' : ' aria-hidden="true"')+'></canvas>';
+/* ---------- Wiekje's customers: 2,000 made-up rows, always the same. Left depends on several things at once, with some chance in it */
+const COLS = ["contract","bill","years","complaints","smart","left"];
+const CUST = (() => { const R = rng(2026), out = [], ct = ["monthly","1 year","2 years"];
+  for(let i=0;i<2000;i++){ const c = R() < .45 ? 0 : R() < .55 ? 1 : 2, y = Math.floor(Math.pow(R(), 1.7)*24), m = Math.max(0, Math.floor(-Math.log(1-R())*1.6)), s = R() < .6 ? 1 : 0, b = Math.round(70+R()*150+c*-8);
+    let p = .03; if(m >= 3) p = y < 8 ? .95 : .12; else if(c === 0 && b > 160) p = y < 6 ? .94 : .1; else if(c === 0 && y < 2) p = .85;
+    out.push([ct[c], R() < .03 ? null : b, y, m, s ? "yes" : "no", R() < p ? "yes" : "no"]); } return out; })();
+/* numbers for the models: contract as three columns, a missing bill gets the average; everything scaled */
+const NF = 7, FCOL = [0,0,0,1,2,3,4], avgBill = (() => { const b = CUST.map(r => r[1]).filter(v => v !== null); return b.reduce((a,v) => a+v, 0)/b.length; })();
+const feat = r => [r[0] === "monthly" ? 1 : 0, r[0] === "1 year" ? 1 : 0, r[0] === "2 years" ? 1 : 0, ((r[1] === null ? avgBill : r[1])-140)/45, (r[2]-9)/7, (r[3]-1.1)/1.5, r[4] === "yes" ? 1 : 0];
+const FX = CUST.map(feat), FY = CUST.map(r => r[5] === "yes" ? 1 : 0), TR = [0,1200], VA = [1200,1600], TE = [1600,2000];
+const sig = v => 1/(1+Math.exp(-v));
+function fitLinear(rounds){ const w = new Array(NF+1).fill(0), n = TR[1]; for(let e=0;e<rounds;e++){ const g = new Array(NF+1).fill(0); for(let i=0;i<n;i++){ let z = w[NF]; for(let j=0;j<NF;j++) z += w[j]*FX[i][j]; const d = sig(z)-FY[i]; for(let j=0;j<NF;j++) g[j] += d*FX[i][j]; g[NF] += d; } for(let j=0;j<=NF;j++) w[j] -= 1.2*g[j]/n; } return x => { let z = w[NF]; for(let j=0;j<NF;j++) z += w[j]*x[j]; return sig(z); }; }
+function fitNear(k){ return x => { const D = []; for(let i=0;i<TR[1];i++){ let d = 0; for(let j=0;j<NF;j++){ const e = x[j]-FX[i][j]; d += e*e; } D.push([d, FY[i]]); } D.sort((a,b) => a[0]-b[0]); let s = 0; for(let i=0;i<k;i++) s += D[i][1]; return s/k; }; }
+function grow(ix, depth, minLeaf, R, tryN){ const n = ix.length, s = ix.reduce((a,i) => a+FY[i], 0), leaf = {p:(s+.5)/(n+1)}; if(!depth || n < 2*minLeaf || !s || s === n) return leaf; let best = null; const base = s*(n-s)/n;
+  const js = R ? Array.from({length:tryN}, () => Math.floor(R()*NF)) : [0,1,2,3,4,5,6];
+  js.forEach(j => { const o = ix.slice().sort((a,b) => FX[a][j]-FX[b][j]); let l = 0; for(let q=1;q<n;q++){ l += FY[o[q-1]]; if(FX[o[q]][j] === FX[o[q-1]][j] || q < minLeaf || n-q < minLeaf) continue; const g = base-l*(q-l)/q-(s-l)*((n-q)-(s-l))/(n-q); if(!best || g > best.g) best = {g, j, t:(FX[o[q]][j]+FX[o[q-1]][j])/2}; } });
+  if(!best || best.g < 1e-9) return leaf; const L = [], Q = []; ix.forEach(i => (FX[i][best.j] < best.t ? L : Q).push(i)); return {j:best.j, t:best.t, l:grow(L, depth-1, minLeaf, R, tryN), r:grow(Q, depth-1, minLeaf, R, tryN)}; }
+const walk = (t, x) => { while(t.j !== undefined) t = x[t.j] < t.t ? t.l : t.r; return t.p; };
+const ALL = Array.from({length:TR[1]}, (_,i) => i);
+function fitTree(d){ const t = grow(ALL, d, 8); return x => walk(t, x); }
+function fitForest(n){ const R = rng(77), T = Array.from({length:n}, () => grow(ALL.map(() => Math.floor(R()*TR[1])), 8, 6, R, 4)); return x => T.reduce((a,t) => a+walk(t, x), 0)/n; }
+function fitNet(h, ep){ const R = rng(5), A = Array.from({length:h}, () => Array.from({length:NF+1}, () => (R()-.5)*1.4)), b = Array.from({length:h+1}, () => (R()-.5)); const go = x => { const H = A.map(a => { let z = a[NF]; for(let j=0;j<NF;j++) z += a[j]*x[j]; return Math.tanh(z); }); let z = b[h]; for(let k=0;k<h;k++) z += b[k]*H[k]; return [H, sig(z)]; };
+  for(let e=0;e<ep;e++){ const lr = .06*(1-.8*e/ep); for(let q=0;q<TR[1];q++){ const i = Math.floor(R()*TR[1]), x = FX[i], [H, p] = go(x), d = p-FY[i]; for(let k=0;k<h;k++){ const g = d*b[k]*(1-H[k]*H[k]); b[k] -= lr*d*H[k]; for(let j=0;j<NF;j++) A[k][j] -= lr*g*x[j]; A[k][NF] -= lr*g; } b[h] -= lr*d; } } return x => go(x)[1]; }
+const acc = (f, S) => { let k = 0; for(let i=S[0];i<S[1];i++) if((f(FX[i]) > .5 ? 1 : 0) === FY[i]) k++; return k/(S[1]-S[0]); };
+/* the tries, in the order the race makes them: first one of each kind, then other settings */
+const TRIES = [["line","5 rounds",() => fitLinear(5)],["near","3 neighbours",() => fitNear(3)],["tree","2 questions deep",() => fitTree(2)],["forest","2 trees",() => fitForest(2)],["net","2 neurons",() => fitNet(2, 6)],
+  ["line","100 rounds",() => fitLinear(100)],["near","15 neighbours",() => fitNear(15)],["tree","4 questions deep",() => fitTree(4)],["forest","40 trees",() => fitForest(40)],["net","8 neurons",() => fitNet(8, 25)],
+  ["near","41 neighbours",() => fitNear(41)],["tree","10 questions deep",() => fitTree(10)],["forest","120 trees",() => fitForest(120)],["net","16 neurons",() => fitNet(16, 50)],["line","400 rounds",() => fitLinear(400)]];
+
+/* questions that EITCI's texts answer in two ways */
+const two = X => '<div class="dsg">'+X.map(x => '<details><summary>'+x[0]+'</summary><dl><dt>The video text</dt><dd>'+x[1]+'</dd><dt>The introduction or the longer model answer</dt><dd>'+x[2]+'</dd><dt>Our advice</dt><dd>'+x[3]+'</dd></dl></details>').join("")+'</div><p class="small dsg-n">0 of '+X.length+' opened.</p>';
+function count(el, n, done){ const seen = new Set(); let fin = false; $$(el, ".dsg details").forEach((d,i) => d.addEventListener("toggle", () => { if(!d.open) return; seen.add(i); $1(el, ".dsg-n").textContent = seen.size+" of "+n+" opened."; if(seen.size === n && !fin){ fin = true; done(); } })); }
+
+/* ---------- 1: the results first ---------- */
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "No ML engineer free",
+    '<div class="casefile">'+MS.char("wiek","Two jobs, and every machine-learning engineer is busy. <b>Sort the photos</b> that our drones take of the turbine blades. And tell me <b>which customers may leave us</b>. I have the data. I have no one to write a model.")+'</div><p>This is what we\'ll end up with. <b>Press both buttons.</b></p>'+
+    '<div class="am-new">'+[1,2,3,4,5,6,7,8,9].map(k => pic(k)).join("")+'</div><div class="am-fold">'+KIND.map(k => '<div style="--c:'+k[2]+'">'+MS.icon("folder")+'<b>'+k[1]+'</b><div data-l="'+k[0]+'"></div></div>').join("")+'</div><div class="btnrow"><button type="button" class="btn small g1">Sort the photos</button></div>'+
+    '<div class="am-cust">'+[0,1,2,3,4,5,6,7].map(i => '<div data-i="'+i+'">'+person(i)+'<span>stays</span></div>').join("").replace(/<span>stays/g, '<span>?')+'</div><div class="btnrow"><button type="button" class="btn small g2">Who may leave?</button></div><div class="a" aria-live="polite"></div>');
+  const L = k => KIND[(k*7+1)%3][0]; $$(el, "canvas").forEach(c => thumb(c, {seed:+c.dataset.k+400, l:L(+c.dataset.k)}));
+  const ok = new Set(), fin = k => { ok.add(k); if(ok.size === 2){ $1(el, ".a").innerHTML = sayBox("Nobody wrote a model for this. Google built both. That's <b>AutoML</b>."); done(); } };
+  $1(el, ".g1").onclick = async e => { e.target.disabled = true; for(const c of $$(el, ".am-new canvas")){ if(!el.isConnected) return; $1(el, '[data-l="'+L(+c.dataset.k)+'"]').append(c); c.classList.add("am-pop"); await nap(170); } fin(1); };
+  $1(el, ".g2").onclick = async e => { e.target.disabled = true; for(const d of $$(el, ".am-cust>div")){ if(!el.isConnected) return; const i = +d.dataset.i, go = i === 2 || i === 5; d.innerHTML = person(i, go)+'<span>'+(go ? "may leave" : "stays")+'</span>'; d.classList.toggle("go", go); await nap(130); } fin(2); };
+}
+/* ---------- 2: three doors ---------- */
+function u2(el, done){
+  const i = (n, t, col) => ({t:MS.icon(n)+t, col});
+  el.innerHTML = MS.card("Sort", "Which door?", '<p>Six jobs, three doors. Which way is the least work, and still does the job?</p><div class="s"></div><div class="a whole"></div>');
+  MS.sort($1(el, ".s"), {columns:[{id:"a", name:"Ready-made API", hint:"Google's model", c:"var(--found)"},{id:"m", name:"AutoML", hint:"your labels, Google builds", c:"var(--core)"},{id:"o", name:"Your own code", hint:"everything yours", c:"var(--deep)"}],
+    items:[i("picture","Read the numbers on photos of electricity meters","a"),i("label","Sort blade photos into our own three kinds of damage","m"),i("chips","A brand-new model design, on 40 machines with GPUs","o"),i("table","Find customers who may leave, from our own table","m"),i("camera","Is there a dog in this photo?","a"),i("sliders","Choose every layer of the network yourself","o")],
+    allRight:"All six right. Common job: ready-made. Your own labels: AutoML. Full control: your own code."
+  }, () => { if($1(el, ".a").innerHTML) return; $1(el, ".a").innerHTML = '<h3 class="am-h">Two names that look alike</h3><div class="two-v"><div style="--c:var(--found)"><b class="t">Vision API</b><p>Google\'s model, already trained. <b>No training.</b></p><p>Good for common things, such as reading the text in a photo.</p></div><div style="--c:var(--core)"><b class="t">AutoML Vision</b><p>Google builds a model from <b>your own labelled photos</b>.</p><p>Good for your own kinds, such as damage. Videos often just call it "AutoML".</p></div></div>'+MS.exam("If a question says that no training is needed, it means the <b>Vision API</b>."); done(); });
+}
+function u3(el, done){
+  el.innerHTML = MS.card("Wizard", "AutoML Vision, part 1: getting the photos ready",
+    '<p>'+gl("AutoML Vision")+' builds and deploys a <b>custom image model</b> from your own labelled photos. The material\'s example recognises <b>different styles of chair</b>. Wiekje\'s will spot damaged turbine blades.</p>'+
+    '<p><b>Start at the end.</b> This is all AutoML needs from you, in one small file:</p>'+
+    '<pre class="wz-dry" style="font-size:.8rem;white-space:pre-wrap;overflow-wrap:anywhere">gs://molenwatt-blades/fine/IMG_0001.jpg,fine\ngs://molenwatt-blades/worn_edge/IMG_0003.jpg,worn_edge\ngs://molenwatt-blades/crack/IMG_0042.jpg,crack</pre><div class="q"></div>'+
+    '<div class="w" hidden><p><b>Now work back.</b> How do you get from three films of blades to that file? Choose step by step. Switch between plain words, code and a picture whenever you like.</p></div><div class="aft"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"What does each row tell AutoML?",
+    options:[
+      {t:"Where the photo is, and what's in it", ok:true, e:"The path in Cloud Storage, a comma, and the label. AutoML finds the photo with the first and learns from the second."},
+      {t:"How big the photo is, and when it was taken", ok:false, e:"AutoML can see the photo itself. What it can't see is the right answer."},
+      {t:"Which model to use", ok:false, e:"You don't choose the model. That's the point of AutoML."}]
+  }, () => {
+    const wEl = el.querySelector(".w"), aft = el.querySelector(".aft"); wEl.hidden = false;
+    let fin = false, exam = false;
+    const both = () => { if(!fin) return;
+      if(!exam){ aft.innerHTML = sayBox("That's how you'd do it today. The exam knows an older way. Press <b>In the exam</b> at the top of the set-up, and see which lines change."); return; }
+      if(aft.dataset.ok) return; aft.dataset.ok = 1;
+      aft.innerHTML = '<p><b>Two things changed: the upload tool and the way the list is built.</b> For the exam, remember:</p><ul><li><b>Lots of labelled photos:</b> ideally <b>hundreds per label</b>.</li>'+
+        '<li><b>A shortcut:</b> film each object, then cut the video into still frames with '+gl("ffmpeg")+'.</li>'+
+        '<li><b>Upload</b> to Cloud Storage with '+gl("gsutil","<span class=\"cd\">gsutil</span>")+', copying your folder structure: <b>one folder per label</b>.</li>'+
+        '<li><b>List them in a CSV</b> (path and label), built in a <b>Jupyter notebook with pandas</b>: a dictionary from label to file names, a loop that pairs each path with its label, then <span class="cd">to_csv</span> with <span class="cd">index=False</span> and <span class="cd">header=False</span>.</li></ul>'+
+        '<p><span class="today">Today</span>Google recommends about 1,000 photos per label, with 10 as the minimum. More jobs like this one, from goal to code, are in the <a href="workflow.html">workflow dashboard</a>.</p>';
+      done(); };
+    MS.wizard(wEl, Object.assign({}, MS.WIZ.photos, {onEra:e => { if(e === "exam"){ exam = true; both(); } }}), () => { fin = true; both(); });
+  });
+}
+const PHOTOS = 'import pandas as pd\n\nphotos = {\n    "fine":      ["IMG_0001.jpg", "IMG_0002.jpg", "IMG_0007.jpg", "IMG_0010.jpg", "IMG_0013.jpg"],\n    "worn_edge": ["IMG_0003.jpg", "IMG_0005.jpg", "IMG_0011.jpg", "IMG_0016.jpg"],\n    "crack":     ["IMG_0042.jpg", "IMG_0043.jpg", "IMG_0050.jpg", "IMG_0051.jpg", "IMG_0058.jpg", "IMG_0060.jpg"],\n}\nbucket = "gs://molenwatt-blades"\n';
+const ROWS = 'rows = []\nfor label, files in photos.items():\n    for f in files:\n        rows.append([bucket + "/" + label + "/" + f, label])\n';
+const still = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = v => Math.max(0, Math.min(1, v)), ease = k => k < .5 ? 2*k*k : 1-2*(1-k)*(1-k), mix = (a, b, k) => a+(b-a)*k;
+/* runs f(0…1) for ms milliseconds; straight to the end when motion is reduced. Stops when a newer one starts on the same element */
+const anim = (el, ms, f) => new Promise(res => { const id = el._an = (el._an || 0)+1; if(still()){ f(1); res(); return; } const t0 = performance.now(), mv = t => { if(!el.isConnected || el._an !== id) return; const k = clamp((t-t0)/ms); f(k); if(k < 1) requestAnimationFrame(mv); else res(); }; requestAnimationFrame(mv); });
+const pickOne = (host, opts, right, then) => { host.innerHTML = '<div class="lp-ch">'+opts.map((o,i) => '<button type="button" data-i="'+i+'">'+o[0]+'</button>').join("")+'</div><p class="lp-af" aria-live="polite"></p>';
+  host.querySelectorAll("button").forEach(b => b.onclick = () => { const i = +b.dataset.i, ok = i === right; host.querySelectorAll("button").forEach(z => { z.disabled = true; if(+z.dataset.i === right) z.classList.add("win"); }); if(!ok) b.classList.add("mine"); host.querySelector(".lp-af").innerHTML = (ok ? "<b>✓ Right.</b> " : "<b>✗ Not this one.</b> ")+opts[i][1]; MS.react(ok); then(ok); }); };
+/* the photos as small drawings; the strip and its check come from the learner's own run (probe) */
+const LABS = {fine:["fine","#1f7a6f"], worn_edge:["worn_edge","#c98a1c"], crack:["crack","#b23a62"]};
+const SHOTS = [["fine",["0001","0002","0007","0010","0013"]],["worn_edge",["0003","0005","0011","0016"]],["crack",["0042","0043","0050","0051","0058","0060"]]].flatMap(g => g[1].map(n => ({l:g[0], f:"IMG_"+n+".jpg", n:+n})));
+function blade(s){ const a = -18+(s.n*13)%36, sky = ["#bfe0f2","#d5e8c9","#f1dcc0"][s.n%3];
+  return '<svg viewBox="0 0 64 44" aria-hidden="true"><rect width="64" height="44" rx="4" fill="'+sky+'"/><g transform="rotate('+a+' 32 22)"><path d="'+(s.l === "worn_edge" ? "M4 24Q20 10 60 20L55 24 50 22 45 27 40 24 34 29 28 25 21 29 14 26z" : "M4 24Q20 10 60 20 40 30 4 24z")+'" fill="#fdfdfb" stroke="#6b7280" stroke-width="1.500"/>'+(s.l === "crack" ? '<path d="M27 14l4 5-5 3 5 5" fill="none" stroke="#c8323c" stroke-width="2.400"/>' : '')+'</g></svg>'; }
+function u4(el, done){
+  el.innerHTML = MS.card("Live Python", "Build the CSV",
+    '<p><b>Start with the result.</b> This is what AutoML wants: a plain list with one line per photo. First the photo\'s address, then its label.</p><pre class="term ph-r">gs://molenwatt-blades/fine/IMG_0001.jpg,fine\ngs://molenwatt-blades/crack/IMG_0042.jpg,crack</pre><p>Nothing more. You make it in three steps: sort the photos, pair each one with its label, write the file.</p>'+
+    '<h3>Sort the photos</h3><p>Wiekje photographed 15 blades (made-up photos). Put these four in the right folder. The others follow by themselves.</p><div class="ph-s"></div>'+
+    '<div class="s1 whole" hidden><div class="ph-f"></div><p><b>Box 1.</b> Pair every photo\'s path with its label. Press Run.</p><div class="b1"></div></div><div class="ph-p" hidden></div><p class="ph-h" aria-live="polite"></p>'+
+    '<div class="n2" hidden><p>Now the file itself. pandas has settings of its own. <b>If you leave them as they are, how many lines does the file get for 15 photos?</b></p><div class="q"></div></div>'+
+    '<div class="n3" hidden><p><b>Box 2.</b> Make a DataFrame and write the CSV. Fill in the two settings with <span class="cd">True</span> or <span class="cd">False</span>, so there\'s no header row and no index column. The helper checks every line. <b>Try a wrong one too, and see what it says.</b></p><div class="b2"></div></div>'+
+    '<div class="aft"></div><p class="small">Real pandas, running in your browser. The photos and the helper are ours: nothing is sent to Google.</p>');
+  const $ = q => el.querySelector(q), pick = [0,6,9,12], paper = $(".ph-p"), msg = h => { $(".ph-h").innerHTML = h; };
+  MS.sort($(".ph-s"), {columns:Object.keys(LABS).map(k => ({id:k, name:MS.icon("folder")+LABS[k][0], c:LABS[k][1]})), items:pick.map(i => ({t:'<span class="ph-i">'+blade(SHOTS[i])+SHOTS[i].f+'</span>', col:SHOTS[i].l})), allRight:"You've just labelled data."}, () => {
+    $(".s1").hidden = false; $(".ph-f").innerHTML = Object.keys(LABS).map(k => '<div style="--c:'+LABS[k][1]+'"><b>'+MS.icon("folder")+k+'</b><div>'+SHOTS.map((s,i) => s.l === k ? '<span class="ph-t" data-f="'+s.f+'" style="animation-delay:'+(pick.includes(i) ? 0 : i*70)+'ms">'+blade(s)+'</span>' : '').join("")+'</div></div>').join("");
+    if(!el.dataset.b1){ el.dataset.b1 = 1; box1(); } });
+  /* write lines on the strip one by one; f is the photo that flies there */
+  async function strip(L, ms){ const id = paper._r = (paper._r || 0)+1; paper.hidden = false; paper.innerHTML = '<ol></ol>'; const ol = paper.firstChild;
+    for(const l of L){ if(!el.isConnected || paper._r !== id) return false; const li = document.createElement("li"); li.className = l.c || ""; li.innerHTML = l.h; const th = l.f && $('.ph-t[data-f="'+l.f+'"]'); ol.append(li);
+      if(!still()){ paper.scrollTop = paper.scrollHeight; if(th && th.animate){ const a = th.getBoundingClientRect(), b = li.getBoundingClientRect(), c = th.firstChild.cloneNode(true); c.setAttribute("class", "ph-fly"); c.style.cssText = "left:"+a.left+"px;top:"+a.top+"px;width:"+a.width+"px"; document.body.append(c); th.classList.add("up"); setTimeout(() => th.classList.remove("up"), 500); c.animate([{transform:"none", opacity:1},{transform:"translate("+(b.left-a.left+8)+"px,"+(b.top-a.top-6)+"px) scale(.45)", opacity:.25}], {duration:420, easing:"ease-in"}).onfinish = () => c.remove(); setTimeout(() => c.remove(), 700); } await new Promise(r => setTimeout(r, ms)); } }
+    paper.scrollTo({top:0, behavior:still() ? "auto" : "smooth"}); return true; }
+  const esc = t => String(t).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"})[c]), short = p => esc(p).replace("gs://molenwatt-blades", "gs://…").replace(/,/g, ",<wbr>");
+  function box1(){ MS.pybox($(".b1"), {pandas:true, runOnly:true, code:PHOTOS+'\n'+ROWS+'\nprint(len(rows), "photos")\nfor r in rows[:3]:\n    print(r[0] + ", " + r[1])', probe:'__import__("json").dumps([[str(q) for q in r] for r in rows])',
+      onRun:async (d, r) => { if(r.error || !d) return; msg(""); if(!d.length || !await strip(d.slice(0, 40).map(q => ({f:q[0].split("/").pop(), h:short(q[0])+' <b>'+esc(q[1] || "")+'</b>'})), 230)) return; msg("<b>"+d.length+" photos, "+d.length+" pairs.</b> The label came from the folder's name."); },
+      done:"15 photos, each with its path and label."
+    }, () => { $(".n2").hidden = false; if($(".q").innerHTML) return;
+      pickOne($(".q"), [["15: one for each photo","That's what you'd want. But pandas adds a line."],["16","pandas adds a first line with the column names. Here they'd be 0 and 1, because we gave none."],["30: the path and the label on separate lines","Path and label share a line, with a comma between them."]], 1, () => { $(".n3").hidden = false; box2(); }); }); }
+  function box2(){ MS.pybox($(".b2"), {pandas:true, setup:PHOTOS+ROWS, code:'# rows is the list from Box 1\ndf = pd.DataFrame(rows)\ndf.to_csv("blades.csv", index=____, header=____)\nprint(open("blades.csv").read())', probe:'__import__("json").dumps(open("blades.csv").read().splitlines())',
+      onRun:async (d, r) => { if(r.error || !d) return; msg(""); let bad = 0, hd = false, ix = false; const L = d.slice(0, 40).map((t,i) => { const c = t.split(","), h = i === 0 && t.indexOf("gs://") < 0, x = !h && c.length > 2; if(h) hd = true; if(x) ix = true; const no = h || x || c.length !== 2 || c[0].indexOf("gs://") !== 0; if(no) bad++; return {c:no ? "no" : "yes", h:(h ? '<mark>'+esc(t)+'</mark>' : x ? '<mark>'+esc(c[0])+',</mark>'+short(c.slice(1).join(",")) : short(t))+'<i>'+(no ? "✗" : "✓")+'</i>'}; });
+        if(!await strip(L, 110)) return; msg(bad ? "<b>Sent back.</b> "+(hd ? "The first line holds the names pandas made up, not a photo. Set <span class=\"cd\">header</span>. " : "")+(ix ? "Every line starts with a row number, so there are three columns instead of two. Set <span class=\"cd\">index</span>." : "") : "<b>"+d.length+" lines, "+d.length+" stamps.</b> Ready for AutoML."); },
+      goal:"open('blades.csv').read().splitlines()[0].startswith('gs://') and open('blades.csv').read().splitlines()[0].count(',') == 1", goalText:'the first line starts with <span class="cd">gs://</span> and has just two columns: path and label.',
+      showMe:'# rows is the list from Box 1\ndf = pd.DataFrame(rows)\ndf.to_csv("blades.csv", index=False, header=False)\nprint(open("blades.csv").read())',
+      done:"Leave the defaults and you'd get an extra row (the column names 0 and 1) and an extra column (the row numbers) that AutoML doesn't want."
+    }, () => { $(".aft").innerHTML = '<p><span class="today ph-e">In the exam</span> You make this CSV in a notebook with pandas, with <span class="cd">index=False</span> and <span class="cd">header=False</span>. The example code in EITCI\'s longer answer does write a header row. Go with the version <b>without</b> one.</p><p><span class="today">Today</span> Google still takes a CSV like this one: the photo\'s address, then its label. You may add a column in front that says whether a photo is for training, validation or testing. A label starts with a letter, and has only letters, numbers and underscores, such as <span class="cd">worn_edge</span>.</p>'; done(); }); }
+}
+/* ---------- 5: find the wrong labels. TensorFlow.js and the base model come from our own folder, assets/tfjs/.
+   Safety: never let the page's address, or anything else a visitor can change, decide where these come from. */
+const HOME = new URL("assets/tfjs/", location.href).href;
+let tfP = null, bsP = null;
+function loadTf(){
+  if(window.tf) return Promise.resolve(window.tf);
+  if(!tfP){ tfP = new Promise((res, rej) => { const s = document.createElement("script"); s.src = HOME+"tf.min.js"; s.onload = () => res(window.tf); s.onerror = () => { tfP = null; rej(new Error("Couldn't load TensorFlow.js. Check your internet connection and try again.")); }; document.head.appendChild(s); })
+    .then(async tf => { try { await tf.setBackend("cpu"); } catch(e){} return tf; }); }
+  return tfP;
+}
+const baseModel = () => { if(!bsP){ bsP = loadTf().then(tf => tf.loadLayersModel(HOME+"shapes/model.json").catch(() => { throw new Error("Couldn't load the model. Check your internet connection and try again."); })); bsP.catch(() => { bsP = null; }); } return bsP; };
+/* 90 photos to learn from and 90 to test with, 30 of each kind. BADLY: cracks that a new colleague called "fine" */
+const TRN = Array.from({length:90}, (_,i) => ({seed:1000+i, l:KIND[i%3][0]})), TST = Array.from({length:90}, (_,i) => ({seed:3000+i, l:KIND[i%3][0]}));
+const BADLY = new Set([2,8,14,23,29,35,44,50,59,68,77,83]), kix = l => KIND.findIndex(k => k[0] === l);
+let feats = null;
+async function features(tell){ if(feats) return feats; const m = await baseModel(), run = async (S, k0) => { const out = []; for(let i=0;i<S.length;i+=10){ out.push(...tf.tidy(() => { const v = S.slice(i, i+10).map(s => small(c => shot(c, s))), x = new Float32Array(v.length*SW*SH*3); v.forEach((a,j) => x.set(a, j*a.length)); return m.predict(tf.tensor4d(x, [v.length, SH, SW, 3])).arraySync(); })); tell("Looking at photo "+(k0+Math.min(i+10, S.length))+" of 180…"); await new Promise(r => setTimeout(r)); } return out; };
+  const a = await run(TRN, 0), b = await run(TST, 90), mx = a[0].map((_,j) => Math.max(.001, ...a.map(r => r[j]))); feats = {a, b, mx}; return feats; }
+const scale = (F, X) => tf.tensor2d(X.map(r => r.map((v,j) => v/F.mx[j])));
+async function trainHead(F, labels){ const m = tf.sequential({layers:[tf.layers.dense({units:3, activation:"softmax", inputShape:[F.mx.length], kernelInitializer:"zeros", kernelRegularizer:tf.regularizers.l2({l2:.0005})})]}); m.compile({optimizer:tf.train.adam(.08), loss:"categoricalCrossentropy"});
+  const x = scale(F, F.a), y = tf.tensor2d(labels.map(l => KIND.map(k => k[0] === l ? 1 : 0))); await m.fit(x, y, {epochs:90, batchSize:90, verbose:0, shuffle:false}); const p = scale(F, F.a), q = scale(F, F.b), A = m.predict(p).arraySync(), B = m.predict(q).arraySync(); [x,y,p,q].forEach(t => t.dispose()); return {m, A, B}; }
+function u5(el, done){
+  el.innerHTML = MS.card("Live TensorFlow.js", "AutoML Vision, part 2: find the wrong labels",
+    '<p>A new colleague labelled <b>90 photos</b>, 30 of each kind. A small model learns from them. Then it takes a test: 90 photos that it has never seen.</p><div class="btnrow s0"><button type="button" class="btn go">Train</button><span class="hint k-l" aria-live="polite"></span></div><div class="am-res" aria-live="polite"></div><div class="q" hidden></div><div class="fix" hidden></div><div class="new" hidden></div>', "labels");
+  const lab = TRN.map((t,i) => BADLY.has(i) ? "fine" : t.l); let F = null, M = null, rounds = 0, asked = false, first = null, sure = false;
+  const say = t => { $1(el, ".k-l").textContent = t; };
+  async function train(btn){ btn.disabled = true; try { say(feats ? "Training…" : "Loading TensorFlow.js and a small model… (about 1.6 MB, first time only)"); F = await features(say); say("Training…"); await new Promise(r => setTimeout(r, 30)); const r = await trainHead(F, lab); if(!el.isConnected) return; M && M.m.dispose(); M = r; rounds++; say(""); show(); }
+    catch(e){ $1(el, ".s0").hidden = false; $1(el, ".k-l").innerHTML = '<span class="pyerr">'+(e.message || "Something went wrong.")+'</span>'; btn.disabled = false; } }
+  $1(el, ".go").onclick = e => train(e.target);
+  function show(){
+    const got = [0,0,0]; M.B.forEach((p,i) => { if(p.indexOf(Math.max(...p)) === i%3) got[i%3]++; }); const sc = Math.round((got[0]+got[1]+got[2])/90*100); el.dataset.sc = sc; if(first === null) first = sc;
+    $1(el, ".am-res").innerHTML = '<p class="am-score">'+(rounds > 1 ? "Round "+rounds+": " : "")+'<b>'+sc+'%</b> of the test photos right'+(rounds > 1 ? " (first try: "+first+"%)" : "")+'.</p><div class="am-kind">'+KIND.map((k,j) => '<div><span>'+k[1]+'</span><span class="am-bar'+(got[j] < 26 ? " low" : "")+'"><i style="width:'+got[j]/30*100+'%"></i></span><b>'+got[j]+' of 30</b></div>').join("")+'</div>';
+    $1(el, ".s0").hidden = true;
+    if(!asked){ asked = true; const q = $1(el, ".q"); q.hidden = false; MS.mcq(q, {q:"Fine and worn edge go well. But the model misses many cracks. What would you look at first?", options:[{t:"The labels of the photos it learned from", ok:true, e:"There were 30 of each kind, so it saw enough. If it still can't do cracks, maybe it was taught wrongly."},{t:"A bigger model", ok:false, e:"A bigger model learns the same wrong lesson, only better."},{t:"Nothing: cracks are just hard", ok:false, e:"Perhaps. But look at the data before you give up."}]}, odd); }
+    else { $1(el, ".q").hidden = true; list(); if(sc >= 95 && $1(el, ".new").hidden) fresh(sc); const s = $1(el, ".am-res"); s.scrollIntoView({block:"center", behavior:quiet ? "auto" : "smooth"}); }
+  }
+  function odd(){ $1(el, ".fix").hidden = false; list(); }
+  function list(){
+    const S = M.A.map((p,i) => ({i, w:-Math.log(p[kix(lab[i])]+1e-9)})).sort((a,b) => b.w-a.w).slice(0, 12), z = $1(el, ".fix"), ch = new Set(), sc = +el.dataset.sc;
+    z.innerHTML = (sc >= 95 ? '<details class="am-look"><summary>Look at the strangest photos again</summary>' : '<h3 class="am-h">The 12 photos it finds strangest'+(rounds > 1 ? " now" : "")+'</h3>')+'<p>'+(sc >= 95 ? "A few labels may still be wrong. You can go on correcting if you like." : "Here the model doubts the label most. <b>Look at each photo. If the label is wrong, tap it until it's right.</b> Some labels are fine as they are.")+'</p><div class="am-odd">'+S.map(s => '<div data-i="'+s.i+'"'+(sure && lab[s.i] !== TRN[s.i].l ? ' class="hint"' : '')+'>'+pic(s.i, "A drone photo of a blade")+'<button type="button">'+KIND[kix(lab[s.i])][1]+'</button></div>').join("")+'</div><div class="btnrow"><button type="button" class="btn small rt">Retrain</button>'+(rounds > 3 && sc < 95 && !sure ? '<button type="button" class="btn small ghost hp">Mark the wrong ones</button>' : '')+'<span class="hint k-r" aria-live="polite">No labels changed yet.</span></div>'+(sc >= 95 ? '</details>' : '');
+    $$(z, "[data-i]").forEach(d => { const i = +d.dataset.i, was = lab[i]; thumb($1(d, "canvas"), TRN[i]); $1(d, "button").onclick = () => { lab[i] = KIND[(kix(lab[i])+1)%3][0]; $1(d, "button").textContent = KIND[kix(lab[i])][1]; lab[i] === was ? ch.delete(i) : ch.add(i); d.classList.toggle("ch", ch.has(i)); $1(z, ".k-r").textContent = ch.size ? ch.size+(ch.size === 1 ? " label" : " labels")+" changed. Press Retrain." : "No labels changed yet."; }; });
+    $1(z, ".rt").onclick = e => { e.target.textContent = "Training…"; train(e.target); }; const h = $1(z, ".hp"); if(h) h.onclick = () => { sure = true; list(); };
+  }
+  function fresh(sc){ const n = $1(el, ".new"); n.hidden = false; const T = [["A new blade",{seed:5051, l:"crack"}],["A blade behind a rope",{seed:5010, l:"fine", extra:"rope"}],["A blade with birds",{seed:5016, l:"fine", extra:"bird"}]], seen = new Set();
+    n.innerHTML = sayBox("From "+first+"% to "+sc+"%, and you didn't touch the model. You only corrected the labels.")+'<h3 class="am-h">The real test: photos from outside</h3><p><b>Try all three.</b> The model was never told about ropes or birds.</p><div class="btnrow">'+T.map((t,i) => '<button type="button" class="btn small ghost" data-t="'+i+'">'+t[0]+'</button>').join("")+'</div><div class="am-try" hidden><canvas class="am-ph" width="400" height="300" role="img" aria-label="A new drone photo"></canvas><div class="am-kind"></div></div><div class="a"></div>';
+    $$(n, "[data-t]").forEach(b => b.onclick = async () => { const t = T[+b.dataset.t][1], bm = await baseModel(), p = tf.tidy(() => { const f = bm.predict(tf.tensor4d(small(c => shot(c, t)), [1, SH, SW, 3])).arraySync(); return M.m.predict(scale(F, f)).arraySync()[0]; }); $1(n, ".am-try").hidden = false; thumb($1(n, "canvas"), t); const top = p.indexOf(Math.max(...p));
+      $1(n, ".am-kind").innerHTML = KIND.map((k,j) => '<div><span>'+k[1]+'</span><span class="am-bar'+(j === top && k[0] !== t.l ? " low" : "")+'"><i style="width:'+p[j]*100+'%"></i></span><b>'+Math.round(p[j]*100)+'%</b></div>').join("")+'<p>'+MS.tick(KIND[top][0] === t.l)+(KIND[top][0] === t.l ? "Right: "+KIND[top][1]+"."+(t.extra ? " That didn't confuse it." : "") : "It says <b>"+KIND[top][1]+"</b>, but it's <b>"+KIND[kix(t.l)][1]+"</b>. "+(t.extra ? "Something else in the photo confused it." : "No model is always right."))+'</p>'; seen.add(b.dataset.t);
+      if(seen.size === 3 && !el.dataset.d){ el.dataset.d = 1; $1(n, ".a").innerHTML = MS.exam("Press <b>Train</b>, with the <b>simple model</b> first. The <b>statistics</b> help you find mislabelled images. Correct them and press <b>Retrain</b>. On new photos the material's model knew the main objects, but it also named things <b>in the background</b>, and it saw a <b>yellow chair</b> among mostly blue ones. Training also <b>deploys</b> the model: it's ready at once, through a "+gl("REST API")+" with ML Engine's "+gl("online prediction")+".")+MS.exam("EITCI's longer answers add: it uses "+gl("transfer learning")+" and "+gl("data augmentation")+" (turned and flipped copies), and it gives you "+gl("precision")+", "+gl("recall")+" and "+gl("F1 score","F1")+". A trained model can also be exported to a phone or another "+gl("edge device")+"."); done(); } }); }
+}
+function u6(el, done){
+  el.innerHTML = MS.card("Order", "AutoML Vision from start to finish", '<p>Put the steps in order.</p><div class="o"></div><div class="z whole"></div>');
+  MS.order(el.querySelector(".o"), {items:[
+    ["Film each label and cut frames", "with ffmpeg"],
+    ["Upload with gsutil", "one folder per label"],
+    ["Build the path-and-label CSV", "with pandas"],
+    ["Train", "starting with the simple model"],
+    ["Read the statistics", "and fix mislabelled images"],
+    ["Retrain", ""],
+    ["Send new photos to the REST API", ""]
+  ], feedback:"Clean data first, model second. AutoML can't fix wrong labels for you."}, () => { const z = el.querySelector(".z"); if(z.innerHTML) return; z.innerHTML = '<h3 class="am-h">Three questions with two answers</h3><p>Tap each one. <b>First ask yourself what you\'d answer.</b></p>'+two([
+    ["How do you get many labelled photos?","Film the object and cut frames with ffmpeg. Hundreds per label","Label your own photos, use a labelling service, or take a set that's already labelled (Kaggle, ImageNet, Open Images)","For the chair example: <b>film and ffmpeg</b>. As a general question: all of these are right."],
+    ["Does the CSV have a header row?","No: index and header are both False","The example code writes a first line, \"path,label\"","<b>No header row.</b> AutoML wants only paths and labels."],
+    ["What went wrong on new photos?","Background objects, and a yellow chair among mostly blue ones","Overfitting, underfitting, one-sided data and outliers","\"What was observed?\" means the <b>background and the yellow chair</b>. \"What can cause it?\" means the second list."]]); count(z, 3, done); });
+}
+/* ---------- 7: get to know the table ---------- */
+const NAMES = {contract:"contract", bill:"monthly bill", years:"years with us", complaints:"complaints", smart:"smart meter", left:"left"};
+function u7(el, done){
+  let step = 0, type = {contract:"class", bill:"number", years:"text", complaints:"number", smart:"class", left:"class"}; const cell = v => v === null ? '<span class="am-gap">empty</span>' : v;
+  const S5 = [CUST.findIndex(r => r[1] === null), 1, 0, 2, 5].map(i => CUST[i]);
+  el.innerHTML = MS.card("Play", "AutoML Tables: get to know the table", '<p>Now the second job. Wiekje has <b>2,000 customers</b> in a table (made up). Here are five. The last column says whether they left.</p><p class="ask"></p><div class="am-scroll"></div><p class="k-f" aria-live="polite"></p><div class="i"></div><div class="q" hidden></div><div class="a"></div>');
+  const ask = t => { $1(el, ".ask").innerHTML = t; }, fb = (ok, t) => { $1(el, ".k-f").innerHTML = MS.tick(ok)+t; };
+  function table(mark){ $1(el, ".am-scroll").innerHTML = '<table class="am-t"><tr>'+COLS.map(c => '<th><button type="button" data-c="'+c+'" class="'+(step > 0 && c === "left" ? "tg" : "")+(mark === c ? " on" : "")+'">'+NAMES[c]+(step > 0 ? '<small>'+(c === "left" ? "to predict" : type[c])+'</small>' : '')+'</button></th>').join("")+'</tr>'+S5.map(r => '<tr>'+r.map(v => '<td>'+cell(v)+'</td>').join("")+'</tr>').join("")+'</table>'; $$(el, "[data-c]").forEach(b => b.onclick = () => tap(b.dataset.c, b)); }
+  const T1 = {contract:"The contract may help to predict it. It isn't the question.", bill:"The bill may help to predict it. It isn't the question.", years:"That may help to predict it. It isn't the question.", complaints:"Complaints may help to predict it. They aren't the question.", smart:"That may help to predict it. It isn't the question."};
+  function tap(c, b){
+    if(step === 0){ if(c !== "left"){ b.classList.add("no"); fb(false, T1[c]); return; } step = 1; MS.react(true, "That's the question."); fb(true, "That's the "+gl("target column")+". The other five are the clues."); ask("<b>2.</b> AutoML read the columns and guessed what's in each. This is the "+gl("schema")+". <b>One guess is wrong. Tap it.</b>"); table(); return; }
+    if(step === 1){ if(c !== "years"){ b.classList.add("no"); fb(false, "That one is right. Look for a column with numbers that isn't called a number."); return; } step = 2; type.years = "number"; MS.react(true, "Well spotted."); fb(true, "Corrected to <b>number</b>. As text, 3 and 30 would be two words that have nothing to do with each other."); ask("<b>3.</b> The <b>Analyze</b> tab. <b>Tap the columns and look at what's in all 2,000 rows.</b> Then answer the question below."); table("bill"); info("bill"); quiz(); return; }
+    table(c); info(c);
+  }
+  function info(c){ const j = COLS.indexOf(c), V = CUST.map(r => r[j]), G = V.filter(v => v !== null), num = typeof G[0] === "number", miss = V.length-G.length, dist = new Set(G).size; let B;
+    if(num){ const w = c === "bill" ? 25 : c === "years" ? 3 : 1, lo = c === "bill" ? 50 : 0, n = c === "years" ? 8 : 7; B = Array.from({length:n}, (_,k) => [k === n-1 ? (lo+k*w)+"+" : w === 1 ? k : lo+k*w, G.filter(v => (v >= lo+k*w || k === 0) && (v < lo+(k+1)*w || k === n-1)).length]); } else B = [...new Set(G)].sort().map(v => [v, G.filter(x => x === v).length]);
+    const mx = Math.max(...B.map(b => b[1])); $1(el, ".i").innerHTML = '<div class="am-info"><b>'+NAMES[c]+'</b><div class="am-hist" role="img" aria-label="How often each value occurs">'+B.map(b => '<div>'+b[1]+'<i style="height:'+Math.max(2, b[1]/mx*50)+'px"></i>'+b[0]+'</div>').join("")+'</div><p class="small">Empty: <b>'+miss+'</b> of 2,000. Different values: <b>'+dist+'</b>.'+(num ? ' Average: <b>'+(G.reduce((a,v) => a+v, 0)/G.length).toFixed(1)+'</b>.' : '')+'</p></div>'; }
+  function quiz(){ const q = $1(el, ".q"); q.hidden = false; MS.mcq(q, {q:"What stands out before you train?", options:[{t:"Some monthly bills are empty, and far more people stayed than left", ok:true, e:CUST.filter(r => r[1] === null).length+" bills are empty. And only "+Math.round(FY.reduce((a,v) => a+v, 0)/20)+"% left. So a model that always says \"stays\" already looks quite good. Remember that in the next part."},{t:"Every column is full, and half the people left", ok:false, e:"Tap <b>monthly bill</b> and <b>left</b>, and look at the numbers."},{t:"There are too many kinds of contract", ok:false, e:"There are only three."}]}, () => {
+      $1(el, ".a").innerHTML = '<div class="am-gap2"></div>'+MS.exam(gl("AutoML Tables")+" is for <b>structured data</b>: numbers, classes, strings, timestamps, lists and nested fields. <b>No code.</b> You import from <b>BigQuery</b> or <b>Cloud Storage</b>, edit the schema it suggests, choose the column to predict, and look at the <b>Analyze</b> tab."); done(); }); }
+  ask("<b>1.</b> Which column should the model learn to predict? <b>Tap its name.</b>"); table();
+}
+/* ---------- 8: the race ---------- */
+const LANE = {line:["ruler","Straight line"], near:["neighbours","Nearest neighbours"], tree:["tree","One tree"], forest:["forest","Many trees"], net:["brain","Neural network"]};
+function u8(el, done){
+  const base = 1-FY.slice(VA[0], VA[1]).reduce((a,v) => a+v, 0)/400, X = v => Math.max(0, (v-.7)/.3*100);
+  el.innerHTML = MS.card("Live models", "AutoML Tables: the race",
+    '<p>Which kind of model suits this table? You don\'t have to know. <b>AutoML tries them all and keeps the best.</b> Here the page really trains them, on 1,200 of the customers.</p><p><b>1. How much may it try?</b> That\'s your '+gl("training budget")+'. Start small, then give it more.</p><div class="btnrow">'+[3,5,10,15].map(n => '<button type="button" class="btn small ghost" data-b="'+n+'">'+n+' tries</button>').join("")+'</div>'+
+    '<div class="am-lane">'+Object.keys(LANE).map(k => '<div data-l="'+k+'"><span class="nm">'+MS.icon(LANE[k][0])+'<span>'+LANE[k][1]+'<small>not tried</small></span></span><span class="am-bar"><i style="width:0"></i><u style="left:'+X(base)+'%"></u></span><b></b></div>').join("")+'</div><p class="small">The bars run from 70% to 100%. The black line is <b>'+Math.round(base*100)+'%</b>: what you get if you always say "stays".</p><p class="k-f" aria-live="polite"></p><div class="z2" hidden></div><div class="z3" hidden></div>');
+  const made = {}, ran = new Set(); let run = 0, win = null;
+  $$(el, "[data-b]").forEach(b => b.onclick = async () => { const n = +b.dataset.b, me = ++run; $$(el, "[data-b]").forEach(x => x.classList.toggle("ghost", x !== b)); $$(el, "[data-l]").forEach(d => { d.className = ""; $1(d, "i").style.width = 0; $1(d, "small").textContent = "not tried"; $1(d, ":scope>b").textContent = ""; }); const best = {}; let top = null;
+    for(let t=0;t<n;t++){ $1(el, ".k-f").textContent = "Try "+(t+1)+" of "+n+": "+LANE[TRIES[t][0]][1].toLowerCase()+", "+TRIES[t][1]+"…"; await new Promise(r => setTimeout(r, quiet ? 0 : 160)); if(me !== run || !el.isConnected) return; const m = made[t] || (made[t] = (() => { const f = TRIES[t][2](); return {f, v:acc(f, VA), t}; })()), k = TRIES[t][0], d = $1(el, '[data-l="'+k+'"]');
+      if(!best[k] || m.v > best[k].v){ best[k] = m; $1(d, "i").style.width = X(m.v)+"%"; $1(d, "small").textContent = TRIES[t][1]; $1(d, ":scope>b").textContent = Math.round(m.v*100)+"%"; } if(!top || m.v > top.v) top = m; $$(el, "[data-l]").forEach(z => z.classList.toggle("win", z.dataset.l === TRIES[top.t][0])); }
+    win = top; ran.add(n); const te = acc(top.f, TE); el.dataset.w = TRIES[top.t][0]+" "+top.v; $1(el, ".k-f").innerHTML = "<b>The winner: "+LANE[TRIES[top.t][0]][1].toLowerCase()+", with "+TRIES[top.t][1]+".</b> On 400 customers that nobody had used yet, it's right for <b>"+Math.round(te*100)+"%</b>."+(ran.size < 2 ? " Now try another budget. Does more help?" : "");
+    if(ran.size >= 2){ if($1(el, ".z2").hidden) after(); else if($1(el, ".z3").dataset.on) one(); } });
+  function weigh(){ const f = win.f, b0 = acc(f, TE), reps = TRIES[win.t][0] === "near" ? 1 : 3; return COLS.slice(0, 5).map((c,j) => { let s = 0; for(let r=0;r<reps;r++){ const R = rng(j*10+r), p = Array.from({length:400}, (_,i) => i); for(let i=399;i>0;i--){ const q = Math.floor(R()*(i+1)); [p[i],p[q]] = [p[q],p[i]]; } let k = 0; for(let i=0;i<400;i++){ const x = FX[TE[0]+i].slice(), o = FX[TE[0]+p[i]]; FCOL.forEach((a,q) => { if(a === j) x[q] = o[q]; }); if((f(x) > .5 ? 1 : 0) === FY[TE[0]+i]) k++; } s += b0-k/400; } return [c, Math.max(0, s/reps)]; }); }
+  function after(){ const z = $1(el, ".z2"); z.hidden = false; const W = weigh(), mx = Math.max(...W.map(w => w[1])), right = W.findIndex(w => w[1] === mx), why = {contract:"People with a monthly contract can leave at any time.", bill:"A high bill makes people look around.", years:"New customers leave much more easily than old ones.", complaints:"Unhappy customers leave.", smart:"Hardly matters at all."};
+    z.innerHTML = '<h3 class="am-h">2. What did the winner look at?</h3><p>The <b>Evaluate</b> tab shows how much each column helped. <b>Which one helped most, do you think?</b></p><div class="g"></div><div class="w" hidden></div>';
+    pickOne($1(z, ".g"), W.map(w => [NAMES[w[0]], why[w[0]]]), right, () => { const w = $1(z, ".w"); w.hidden = false; w.innerHTML = '<div class="am-kind">'+W.map(v => '<div><span>'+NAMES[v[0]]+'</span><span class="am-bar"><i style="width:'+v[1]/mx*100+'%"></i></span><b>−'+(v[1]*100).toFixed(1)+' pts</b></div>').join("")+'</div><p class="small">Really worked out: we mixed up one column at a time, and saw how many points the score fell. This is called '+gl("feature importance")+'.</p>'; const t = $1(el, ".z3"); t.hidden = false; t.dataset.on = 1; one(); }); }
+  const cu = {c:0, b:170, y:1, m:1}; let moved = false, sent = false;
+  function one(){ const z = $1(el, ".z3"); if(!z.innerHTML){ z.innerHTML = '<h3 class="am-h">3. Use it</h3><p><b>Online prediction:</b> one customer, an answer right now. Move the sliders.</p><div class="am-one"><div><span class="seg" role="group" aria-label="Contract">'+["monthly","1 year","2 years"].map((t,i) => '<button type="button" data-k="'+i+'" aria-pressed="'+(i === 0)+'">'+t+'</button>').join("")+'</span>'+[["b","Monthly bill","€",70,220],["y","Years with us","",0,23],["m","Complaints","",0,8]].map(s => '<label for="am'+s[0]+'">'+s[1]+': '+s[2]+'<span data-v="'+s[0]+'">'+cu[s[0]]+'</span></label><input type="range" id="am'+s[0]+'" data-s="'+s[0]+'" min="'+s[3]+'" max="'+s[4]+'" value="'+cu[s[0]]+'">').join("")+'</div><div class="am-face" aria-live="polite"></div></div><p><b>Batch prediction:</b> a whole table at once, tonight.</p><div class="btnrow"><button type="button" class="btn small bt">Score 40 customers</button></div><div class="am-cust many"></div><p class="k-b" aria-live="polite"></p><div class="a"></div>';
+      $$(z, "[data-k]").forEach(b => b.onclick = () => { cu.c = +b.dataset.k; $$(z, "[data-k]").forEach(x => x.setAttribute("aria-pressed", x === b)); moved = true; face(); }); $$(z, "[data-s]").forEach(i => i.oninput = () => { cu[i.dataset.s] = +i.value; $1(z, '[data-v="'+i.dataset.s+'"]').textContent = i.value; moved = true; face(); });
+      $1(z, ".bt").onclick = async e => { e.target.disabled = true; const G = $1(z, ".am-cust"); G.innerHTML = ""; let k = 0; for(let i=0;i<40;i++){ const go = win.f(FX[TE[0]+i]) > .5; k += go; G.insertAdjacentHTML("beforeend", '<div class="'+(go ? "go " : "")+'am-pop">'+person(i, go)+'</div>'); if(i%4 === 3) await nap(60); if(!el.isConnected) return; } e.target.disabled = false; $1(z, ".k-b").innerHTML = "<b>"+k+" of these 40 may leave.</b> Wiekje can call them tomorrow."; sent = true; end(); }; }
+    face(); }
+  function face(){ const z = $1(el, ".z3"), p = win.f(feat([["monthly","1 year","2 years"][cu.c], cu.b, cu.y, cu.m, "yes"])), go = p > .5, d = $1(z, ".am-face"); d.classList.toggle("go", go); d.innerHTML = person(3, go)+'<b>'+(go ? "may leave" : "stays")+'</b><br><span class="small">chance of leaving: '+Math.round(p*100)+'%</span>'; end(); }
+  function end(){ if(!moved || !sent || el.dataset.d) return; el.dataset.d = 1; $1(el, ".z3 .a").innerHTML = MS.char("wiek","So I chose the data and the question. It chose the model.")+MS.exam("You can set a <b>maximum training budget</b>. During training AutoML Tables <b>chooses the model and tunes it</b>. The <b>Evaluate</b> tab gives the scores. An editor in the browser sends test requests, and you can switch between <b>online</b> predictions (REST API) and "+gl("batch prediction","<b>batch</b>")+" predictions (whole files or tables)."); done(); }
+}
+/* ---------- 9 ---------- */
+function u9(el, done){
+  el.innerHTML = MS.card("Exam trap", "Who chooses the model?", '<p>You\'ve watched the race. <b>Who chooses the kind of model in AutoML?</b></p><div class="btnrow gs"><button type="button" class="btn small ghost" data-g="0">You do</button><button type="button" class="btn small ghost" data-g="1">Google\'s service does</button></div><p class="k-f" aria-live="polite"></p><div class="a"></div>');
+  $$(el, ".gs button").forEach(b => b.onclick = () => { $$(el, ".gs button").forEach(x => { x.disabled = true; }); const ok = b.dataset.g === "1"; b.classList.remove("ghost"); MS.react(ok);
+    $1(el, ".k-f").innerHTML = MS.tick(ok)+"<b>The service does.</b> That's the whole idea. But EITCI's introductions say something else.";
+    $1(el, ".a").innerHTML = MS.trap({title:"who chooses the model?",
+      says:"The video texts: press Train, start with the simple model, and AutoML Tables <b>selects and tunes the model</b> itself. The introductions and longer answers: <b>you</b> set the number of layers and the type of network, pick EfficientNet or MobileNet, or adjust the hyperparameters.",
+      right:"With AutoML <b>you bring the labelled data, and the service builds the model</b>. Choosing layers yourself is what you do with your own code. It doesn't label your data for you either (Lesson 7b).",
+      exam:"\"Choose every layer yourself\" doesn't belong to AutoML. \"You must write code to tune the hyperparameters\" is false. \"You can set a maximum training budget\" is true."})+
+      '<h3 class="am-h">Three more about AutoML Tables</h3><p>Tap each one. <b>First ask yourself what you\'d answer.</b></p>'+two([
+        ["What does the Analyze tab show?","Statistics about <b>your data</b>, before training. Click a column to see them","The <b>trained model</b>: scores, a confusion matrix, feature importance. And statistics about the data","<b>Statistics about your data.</b> The scores are in the Evaluate tab. If a question lists both, the data comes first."],
+        ["Where can the table come from?","A table in BigQuery, or a file in Cloud Storage","Also a file from your own computer. As CSV, JSONL or a BigQuery table","<b>BigQuery and Cloud Storage</b> are always right."],
+        ["How do you set the budget?","A maximum training budget, to try things out before a full run","Settings with names: "+cd("budget_milli_node_hours")+", "+cd("budget")+", "+cd("model_evaluation_count")+" and "+cd("optimization_objective"),"<b>A maximum</b>. Recognise the first name: 1,000 milli node hours is one "+gl("node hour")+"."]]);
+    count(el, 3, done); });
+}
+/* ---------- 10 ---------- */
+function u10(el, done){
+  const i = (n, t, col) => ({t:MS.icon(n)+t, col});
+  el.innerHTML = MS.card("Sort", "AutoML Vision or AutoML Tables?", '<div class="s"></div>');
+  MS.sort($1(el, ".s"), {
+    columns:[{id:"v", name:"AutoML Vision", c:"var(--core)"},{id:"t", name:"AutoML Tables", c:"var(--found)"},{id:"b", name:"Both", c:"var(--deep)"}],
+    items:[i("film","Frames cut from video with ffmpeg","v"),i("database","Import from BigQuery","t"),i("folder","One folder per label","v"),i("table","Analyze tab","t"),i("cloud","Deployed with a REST API","b"),i("pile","Timestamps and nested fields","t"),i("brain","Start with the simple model","v"),i("label","Your own labelled data","b")],
+    allRight:"All eight right: photos for Vision, rows for Tables, and both need your labels and end up behind a REST API."
+  }, done);
+}
+const PRACTICE = MS_BANK["l10a-automl"]; /* the questions live in assets/bank.js */
+function u11(el, done){
+  el.innerHTML = MS.card("Exam practice", "Twelve exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 8 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"l10a-automl", questions:PRACTICE, passAt:8,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+const chain = a => '<span class="am-f">'+a.map(x => '<span>'+MS.icon(x[0])+x[1]+'</span>').join(" → ")+'</span>';
+function u12(el, done){
+  el.innerHTML = MS.card("Recap", "Say it, then flip it", '<p>Say each answer out loud, then turn the card.</p><div class="f"></div><div class="casefile">'+MS.char("wiek","Blade photos sorted, and a list of customers who may leave, with no ML engineer. <b>Case closed.</b>")+'</div>');
+  MS.flipcards($1(el, ".f"), {cards:[
+    {q:"Ready-made API, AutoML or your own code: what's the difference?", a:"Google's model. Your labels, and Google builds the model. Everything yours."},
+    {q:"From film to training list: which steps?", a:chain([["film","film each label"],["picture","ffmpeg frames"],["folder","one folder per label"],["bucket","gsutil"],["code","CSV"]])},
+    {q:"What's in the CSV, and which two settings?", a:"The path and the label of each photo. index=False and header=False."},
+    {q:"The statistics show wrong labels. What now?", a:"Correct the labels, then press Retrain."},
+    {q:"What did the model do with new photos?", a:"It knew the main objects, but also named things in the background. And it saw a yellow chair."},
+    {q:"Which data can AutoML Tables handle, and from where?", a:"Numbers, classes, strings, timestamps, lists and nested fields. From BigQuery or Cloud Storage."},
+    {q:"Name the tabs before and after training.", a:chain([["table","Analyze: your data"],["loop","Train, with a budget"],["ruler","Evaluate: the scores"]])},
+    {q:"Which two kinds of prediction are there?", a:"Online: one at a time, right now, through the REST API. Batch: whole files or tables."}
+  ], after:MS.today("The old AutoML Vision and AutoML Tables closed in July 2024. AutoML lives on in <b>Gemini Enterprise Agent Platform</b>, for <b>images</b> (classification, object detection) and <b>tables</b> (classification, regression, forecasting).")+sayBox("Images and tables done. Next: text and translation.")}, done);
+}
+MS.lesson({
+  id:"l10a-automl", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12],
+  hold:{"transfer learning":5, "schema":7, "AutoML Tables":7},
+  tips:["Press both buttons.","Whose model, whose labels?","A folder for each label.","Two settings, both False.","Look for a red crack with the label fine.","Data first, model second.","What does Wiekje want to know?","Start with 3 tries, then give it 10.","What did the race show?","Photos or rows?","Each option on its own.","Answer out loud before you turn the card."],
+  finishTitle:"Lesson 10a complete", finishText:'Next: <a href="10b-text-translation.html">Lesson 10b, Text and translation</a>. Or back to the <a href="index.html">course home</a>.',
+  finishSay:"Google built the models!", welcome:"Welcome! Today Google builds the model for you.",
+  prev:{href:"09b-ios-jax.html", label:"Lesson 9b: On the phone, and faster"}, next:{href:"10b-text-translation.html", label:"Lesson 10b: Text and translation"}
+});
+})();
+</script>
+</body>
+</html>

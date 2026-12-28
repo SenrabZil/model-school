@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 5a · Big data and distributed training · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 5a of Model School: getting big data into Google Cloud, and training on many machines at once.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+.today.sc-ex{background:var(--brand-soft);color:var(--brand)}
+.sc-ch{display:grid;gap:8px;margin-bottom:8px}.sc-ch button,.sc-ld .bt button{border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--card);color:var(--ink);padding:9px 12px;min-height:44px;text-align:left}
+.sc-ch .win,.sc-ld .bt .win{border-color:var(--ok);background:var(--ok-soft)}.sc-ch .mine{border-color:var(--bad);background:var(--bad-soft)}.sc-af:empty{display:none}
+.sc-rc,.sc-dy,.sc-map{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:10px 0}.sc-rc svg,.sc-dy svg,.sc-map svg{display:block;width:100%;height:auto;max-width:600px;margin:0 auto}
+.sc-rc .ax{font-size:11.5px;fill:var(--ink)}.sc-dy text{font-size:10.5px;fill:var(--muted)}.sc-dy .grid line{stroke:var(--line);stroke-width:.7}.sc-cal{font-size:1.1rem;margin:6px 0}
+.sc-ln{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.sc-ld{display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:8px 0}.sc-ld.ok{border-color:var(--ok)}.sc-ld .ic{font-size:1.9rem}.sc-ld b,.sc-ld .small{display:block}.sc-ld .small b{display:inline}.sc-ld .bt{display:flex;gap:7px}.sc-ld .wh{grid-column:2/-1;margin:0}.sc-ld .wh:empty{display:none}
+.sc-mc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.sc-mc.n1{grid-template-columns:minmax(0,190px)}.sc-mc.n2{grid-template-columns:repeat(2,minmax(0,190px))}
+.sc-mc>div,.sc-four>div{border:2px solid var(--c);border-radius:12px;padding:8px;text-align:center;background:var(--card)}.sc-mc .srv{width:38px;display:block;margin:0 auto 2px}.sc-mc b,.sc-mc small{display:block}.sc-mc b{font-size:.9rem}.sc-mc small{color:var(--muted);font-size:.76rem;line-height:1.25}
+.sc-mc .nd{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:4px;color:var(--c);animation:appear .35s ease}.sc-mc .nd svg{width:42px;height:42px}.sc-mc .nd i{font-style:normal;font-weight:700;color:var(--ink)}
+.sc-hb{margin:10px 0}.r3 .aft{margin-top:12px}.sc-av{display:flex;align-items:center;gap:14px;border:2px solid var(--gold);background:var(--gold-soft);border-radius:14px;padding:10px 14px}.sc-av svg{width:64px;height:64px;flex:none}.sc-av p{margin:0}
+.sc-nu{display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center;background:var(--bg);border-radius:12px;padding:8px 14px;margin:10px 0}.sc-nu svg{width:100%}.sc-nu p{margin:0}
+.sc-mm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.sc-mm div{border:2px solid var(--ok);background:var(--ok-soft);border-radius:12px;padding:8px 12px}.sc-mm .bad{border-color:var(--bad);background:var(--bad-soft)}.sc-mm b,.sc-mm span{display:block}.sc-mm span{font-size:1.15rem;font-weight:700}
+.sB{scroll-margin-top:100px}.sc-st{display:flex;gap:6px;list-style:none;padding:0;margin:10px 0;counter-reset:q}.sc-st li{flex:1;counter-increment:q;text-align:center;border:2px solid var(--line);border-radius:999px;padding:4px 2px;font-size:.86rem;font-weight:700;color:var(--muted)}.sc-st li::before{content:counter(q) " "}.sc-st .now{border-color:var(--gold-dark);background:var(--gold-soft);color:var(--ink)}.sc-st .done{border-color:var(--ok);color:var(--ok)}
+.sB .sc-dy{max-width:460px;margin:10px auto}.sc-fi{border:1px solid var(--line);border-radius:12px;overflow:hidden}.sc-fi svg{display:block;width:100%;max-width:620px;height:auto;margin:0 auto}.sc-fi text{text-anchor:middle}.sc-fi .mn{font-size:10.5px;font-weight:700}.sc-fi .mv{font-size:12px;font-weight:700;fill:var(--ink)}
+.sc-su{font:700 1.02rem/1.6 Consolas,Menlo,monospace;background:var(--gold-soft);border-radius:10px;padding:8px 12px}
+.sc-tm{display:flex;height:24px;border-radius:8px;overflow:hidden;background:var(--bg);margin:8px 0;font-size:.76rem;font-weight:700;line-height:24px;text-align:center}.sc-tm::after{content:"";flex:.3 0 0}.sc-tm span{flex:0 0 0;overflow:hidden;white-space:nowrap}.sc-tm .w{background:#9fc3f5;color:#142850}.sc-tm .s{background:#e9b44c;color:#2b1d06}
+.tt>div{display:grid;grid-template-columns:1.4em 1fr;align-items:center;position:relative;margin:5px 0}.tt span{display:block;height:24px;background:#9fc3f5;border-radius:6px}.tt i{position:absolute;left:2em;font-style:normal;font-size:.86rem;font-weight:700;color:#142850}
+.sc-cut{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sc-cut>div{border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}.sc-cut svg{width:100%;max-width:200px;display:block;margin:4px auto}
+.sc-four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}.sc-four svg{width:100%;display:block}.sc-four b{font-size:.86rem}.sc-cs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.sc-cs .sc-ch{grid-template-columns:1fr 1fr}
+.sc-con{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:10px 0;background:var(--card)}.sc-con .tp{background:#2f6fb5;color:#fff;font-weight:700;font-size:.86rem;padding:6px 12px}.sc-con .tp.b{background:#1f7a6f}.sc-con .rw{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:center;padding:9px 12px}.sc-con .rw>span{font-size:1.2rem}.sc-con .rw .ok{width:24px;height:24px;border-radius:50%;background:var(--ok);color:#fff;font-size:.9rem;display:grid;place-items:center}.sc-con b,.sc-con small{display:block;overflow-wrap:anywhere}.sc-con small{color:var(--muted)}
+.sc-rg{cursor:pointer;outline:none}.sc-rg rect{fill:#fff;stroke:#2f6fb5;stroke-width:1.3}.sc-rg:focus-visible rect{stroke:var(--gold);stroke-width:2.6}.sc-rg.on rect{fill:#ffe9b8;stroke:#a87208}.sc-rg text{text-anchor:middle;fill:#1d2333}.sc-rg .a{font-size:6.2px;font-weight:700}.sc-rg .b{font-size:5px}
+.sc-way{animation:scw 1s linear infinite}@keyframes scw{to{stroke-dashoffset:-18}}
+@media (max-width:560px){.sc-nu{grid-template-columns:90px 1fr}.sc-st li{font-size:.76rem}.sc-su{font-size:.86rem}.sc-four{grid-template-columns:1fr 1fr}.sc-ld{grid-template-columns:36px 1fr}.sc-ld .bt{grid-column:1/-1}.sc-ld .bt button{flex:1;text-align:center}.sc-ld .wh{grid-column:1/-1}.sc-rc .ax,.sc-dy text{font-size:12.5px}}
+@media (prefers-reduced-motion: reduce){.sc-way,.sc-mc .nd{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 1 · First steps · Lesson 5a · about 28 minutes</div>
+    <h1>Big data and distributed training</h1>
+    <p class="sub">When the data won't fit on your laptop, and one machine is too slow.</p>
+  </div>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts checked 18 and 25 December 2026; lesson reworked 25 December 2026. Molenwatt's data and the training times are made up; the network times are simple arithmetic."});
+
+const still = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TAGE = '<span class="today sc-ex">In the exam</span> ', TAGT = '<span class="today">Today</span> ';
+const pickOne = (host, opts, right, then) => { /* a row of answers; opts: [text, why]; explains, marks, then goes on */
+  host.innerHTML = '<div class="sc-ch">'+opts.map((o,i) => '<button type="button" data-i="'+i+'">'+o[0]+'</button>').join("")+'</div><p class="sc-af" aria-live="polite"></p>';
+  host.querySelectorAll("button").forEach(b => b.onclick = () => { const i = +b.dataset.i, ok = i === right; host.querySelectorAll("button").forEach(z => { z.disabled = true; if(+z.dataset.i === right) z.classList.add("win"); }); if(!ok) b.classList.add("mine");
+    host.querySelector(".sc-af").innerHTML = (ok ? "<b>✓ Right.</b> " : "<b>✗ Not this one.</b> ")+opts[i][1]; MS.react(ok); then(ok); });
+};
+const PIC = {
+  data:'<ellipse cx="24" cy="10" rx="15" ry="6" fill="#4f8ee0"/><path d="M9 10v28c0 3 7 6 15 6s15-3 15-6V10c0 3-7 6-15 6S9 13 9 10z" fill="#2f6fb5"/><path d="M9 20c0 3 7 6 15 6s15-3 15-6M9 30c0 3 7 6 15 6s15-3 15-6" fill="none" stroke="#cfe3f7" stroke-width="2"/>',
+  share:'<rect x="4" y="6" width="17" height="15" rx="3" fill="#b23a62"/><rect x="27" y="6" width="17" height="15" rx="3" fill="#1f7a6f"/><rect x="15" y="29" width="18" height="15" rx="3" fill="#e9b44c"/><path d="M12 21l8 8M36 21l-8 8" stroke="#5c667a" stroke-width="3" stroke-linecap="round"/>',
+  job:'<path d="M5 22 43 6 31 42l-9-13z" fill="#6f7ee6"/><path d="M43 6 22 29v12l6-7" fill="#3f4fb0"/>',
+  reg:'<path d="M24 45S9 29 9 18a15 15 0 0 1 30 0c0 11-15 27-15 27z" fill="#d9772b"/><circle cx="24" cy="18" r="6" fill="#fff"/>'
+};
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Too big for one laptop",
+    '<div class="casefile">'+MS.char("wiek","Three years of hourly demand, plus the weather for 400 Dutch towns: 2 terabytes. My laptop's disk is full and training would take a week. <b>How do I train on all of it?</b>")+'</div><div class="bp"></div>'+
+    sayBox("Two problems in one: where the data lives (storage) and what does the work (compute). The cloud lets you solve them separately."));
+  MS.bigPicture(el.querySelector(".bp"), {stations:[
+    {svg:PIC.data, col:"#2f6fb5", t:"Move the data", p:"Parts 3–4", c:"A cable or a lorry? It depends on how much you have."},
+    {svg:PIC.share, col:"#b23a62", t:"Share the work", p:"Parts 5–6", c:"Many machines, one model. How do they agree?"},
+    {svg:PIC.job, col:"#6f7ee6", t:"Send the job", p:"Part 7", c:"One command, and Google finds the machines."},
+    {svg:PIC.reg, col:"#d9772b", t:"Pick the region", p:"Part 8", c:"Where in the world should it run?"}
+  ], grad:"linear-gradient(90deg,#2f6fb5,#b23a62,#6f7ee6,#d9772b)", end:"Then a sort, eight exam questions, and Wiekje's answer."});
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "Which is easier to move?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"Compute (the machines doing the training) or storage (the data): which is easier to move from place to place?",
+    options:[
+      {t:"Compute", ok:true, e:"You can start a machine anywhere in minutes. Moving terabytes of data takes much longer."},
+      {t:"Storage", ok:false, e:"Big data is heavy: copying it over a network can take days, months or years."},
+      {t:"They're equally easy", ok:false, e:"Not with big data."}
+    ],
+    after:"So keep them "+gl("decoupled compute and storage","decoupled")+": put the data in the cloud once, and let as many machines as you like read it <b>in parallel</b>."
+  }, done);
+}
+/* 1 PB = 8e15 bits; seconds at full speed */
+const SPEEDS = [["10 Mbps",1e7],["100 Mbps",1e8],["1 Gbps",1e9],["10 Gbps",1e10]];
+function fmt(days){ if(days >= 365) return (days/365).toFixed(1)+" years"; if(days >= 2) return Math.round(days)+" days"; return Math.round(days*24)+" hours"; }
+const LOGMAX = Math.log10(30*365*24);   /* bar scale: 1 hour … 30 years, in hours */
+const barW = days => Math.max(1.5, Math.log10(Math.max(days*24, 1)) / LOGMAX * 100);
+
+/* ---------- Part 3: the cable against the lorry ---------- */
+const LORRY = '<g class="sc-lo"><rect x="0" y="-26" width="40" height="22" rx="2" fill="#1f7a6f"/><rect x="8" y="-22" width="24" height="14" rx="2" fill="#fff"/><text x="20" y="-11.500" text-anchor="middle" style="font-size:9px;font-weight:700;fill:#1f7a6f">1 PB</text><path d="M41-20h10l8 9v7H41z" fill="#e9b44c"/><path d="M45-17h5l4 6h-9z" fill="#cfe3f7"/><circle cx="11" cy="-3" r="5" fill="#23232e"/><circle cx="32" cy="-3" r="5" fill="#23232e"/><circle cx="50" cy="-3" r="5" fill="#23232e"/></g>';
+const HOUSE = (x,y) => '<g transform="translate('+x+' '+y+')"><rect x="-20" y="-34" width="40" height="34" rx="3" fill="#6f7ee6"/><path d="M-13-27H13M-13-18H13M-13-9H13" stroke="#fff" stroke-width="4"/><circle cx="9" cy="-27" r="1.700" fill="#e9b44c"/><circle cx="9" cy="-18" r="1.700" fill="#e9b44c"/><circle cx="9" cy="-9" r="1.700" fill="#e9b44c"/></g>';
+const CLOUD = (x,y) => '<path transform="translate('+x+' '+y+')" d="M-20 0a11 11 0 0 1 2-21 14 14 0 0 1 27-3A12 12 0 0 1 18 0z" fill="#cfe3f7" stroke="#2f6fb5" stroke-width="2"/>';
+function u3(el, done){
+  el.innerHTML = MS.card("Play", "Move a petabyte",
+    '<p>A '+gl("petabyte")+' is 1,000 terabytes. Think of years of smart-meter readings from the whole country. You want to send them to the cloud over a normal office line, <b>100 Mbps</b>, day and night, at full speed.</p><p><b>Guess first: how long does it take?</b></p><div class="g3"></div>'+
+    '<div class="r3" hidden><div class="sc-rc"></div><p class="sc-cal" aria-live="polite"></p><div class="btnrow"><button class="btn small go3">Start the race</button></div><div class="aft"></div>'+
+    '<div class="s3" hidden><h3>Would a faster line help?</h3><p>Try the other speeds. The bars use a stretched (log) scale, or the short ones would be invisible.</p><div class="btnrow">'+SPEEDS.map((s,i) => '<button class="btn small ghost sp" data-i="'+i+'">'+s[0]+'</button>').join("")+'</div>'+
+    '<div class="bars">'+SPEEDS.map((s,i) => '<div class="pbar" data-i="'+i+'"><span>'+s[0]+'</span><span class="track"><span class="fill"></span></span><b class="v">?</b></div>').join("")+
+    '<div class="pbar ta"><span>The box</span><span class="track"><span class="fill"></span></span><b class="v">25 hours</b></div></div><div class="aft2"></div></div></div>');
+  const $ = q => el.querySelector(q), tried = new Set(); let raf = 0;
+  function scene(k, lx){ /* k: share of the cable's trip; lx: 0 loading … 1 arrived */
+    const n = 12; let s = '<svg viewBox="0 0 340 176" role="img" aria-label="Top: data crawling through a cable from the data centre to the cloud. Bottom: a lorry carrying a box of data.">'+HOUSE(34,66)+CLOUD(306,66)+'<path d="M58 48H280" stroke="var(--muted)" stroke-width="9" stroke-linecap="round" opacity=".3"/><path d="M58 48H'+(58+222*k)+'" stroke="#2f6fb5" stroke-width="6" stroke-linecap="round"/>'+
+      '<text class="ax" x="169" y="36" text-anchor="middle">The cable: '+Math.floor(k*100)+'% sent</text>'+HOUSE(34,156)+CLOUD(306,156)+'<path d="M58 158H280" stroke="var(--muted)" stroke-width="2" stroke-dasharray="8 6"/><text class="ax" x="169" y="112" text-anchor="middle">'+(lx < 0 ? "The lorry waits" : lx === 0 ? "Filling the box…" : lx < 1 ? "The box is full: off it goes" : "The box is there")+'</text><g transform="translate('+(62+Math.max(0,lx)*158)+' 158)">'+LORRY+'</g></svg>';
+    $(".sc-rc").innerHTML = s;
+  }
+  pickOne($(".g3"), [["About a week","That's what a line a hundred times faster would do."],["About three months","That's what a line ten times faster would do."],["About two and a half years","At 100 Mbps, every terabyte takes about 22 hours. You have a thousand of them."]], 2, () => { $(".r3").hidden = false; scene(0, -1); $(".sc-cal").innerHTML = "📅 Day 0"; });
+  const TOT = 8e15/1e8/86400;
+  const row = i => { const days = 8e15/SPEEDS[i][1]/86400, r = $('.pbar[data-i="'+i+'"]'); r.querySelector(".fill").style.width = barW(days)+"%"; r.querySelector(".v").textContent = fmt(days); $('.sp[data-i="'+i+'"]').setAttribute("aria-pressed","true"); tried.add(i); };
+  $(".go3").onclick = () => { $(".go3").disabled = true; const t0 = performance.now(), D = 6500;
+    const end = () => { scene(1, 1); $(".sc-cal").innerHTML = "📅 <b>Day "+Math.round(TOT)+"</b>: the cable is done, after about two and a half years."; $(".aft").innerHTML = '<p>The box on the lorry is the '+gl("Transfer Appliance")+': a physical device that Google ships to your data centre. You fill it with data and send it back.</p><p>'+TAGE+'The material says it captures a whole petabyte in <b>25 hours</b>.</p><p>'+TAGT+'The boxes hold 7, 40 or 300 TB, and Google counts about three weeks for the whole trip, there and back. Still faster than two and a half years.</p>'; $(".s3").hidden = false; setTimeout(() => { $(".pbar.ta .fill").style.width = barW(25/24)+"%"; row(1); }, 30); };
+    if(still()){ end(); return; }
+    const step = t => { if(!el.isConnected) return; /* true to scale in three stages: the box fills on day 1, the trip takes until day 21, then fast-forward */
+      const u = Math.min(1, (t-t0)/D)*6.5, day = u < 1 ? u*25/24 : u < 3 ? 25/24 + (u-1)/2*20 : 21 + (u-3)/3.5*(TOT-21), k = day/TOT; scene(k, u < 1 ? 0 : Math.min(1, (u-1)/2)); $(".sc-cal").innerHTML = "📅 Day "+Math.floor(day)+(u < 1 ? ": the box is filling." : u < 3 ? ": the box is on its way." : ". ⏩ The box arrived long ago. The cable is still busy."); if(k < 1) raf = requestAnimationFrame(step); else end(); }; raf = requestAnimationFrame(step); };
+  el.querySelectorAll(".sp").forEach(b => b.onclick = () => { row(+b.dataset.i); if(tried.size >= 3 && !el.dataset.d){ el.dataset.d = 1; $(".aft2").innerHTML = sayBox("Sometimes the fastest network is a lorry."); done(); } else if(tried.size < 3) MS.say("Try one more speed.", "", 2000); });
+}
+
+/* ---------- Part 4: three loads, then the line ---------- */
+const LOADS = [
+  {n:"Weather files", s:"50 GB", b:50e9, i:"🌦️", box:"A box, for one afternoon's upload? By the time it arrives, the cable is long done."},
+  {n:"Molenwatt's demand data", s:"2 TB", b:2e12, i:"🌬️", box:"It would fit in the box, but the box's trip takes weeks."},
+  {n:"Meter readings, all of the Netherlands", s:"1 PB", b:1e15, i:"🏘️", box:"Right. This is what the box is for."}
+];
+const how = h => h < 1 ? Math.max(1, Math.round(h*60))+" minutes" : h < 48 ? (h < 10 ? h.toFixed(1) : Math.round(h))+" hours" : h < 24*600 ? Math.round(h/24)+" days" : (h/8760).toFixed(1)+" years";
+function u4(el, done){
+  el.innerHTML = MS.card("Play", "Getting data into the cloud",
+    '<p>Three loads have to go to '+gl("Cloud Storage")+' (GCS), Google\'s file storage in the cloud. Training jobs read from it. <b>Cable or box?</b></p>'+
+    '<div class="sc-ln"><span>Your line:</span><span class="seg" role="group" aria-label="Speed of your line">'+SPEEDS.slice(1).map((s,i) => '<button type="button" data-r="'+s[1]+'" aria-pressed="'+(i === 1)+'">'+s[0]+'</button>').join("")+'</span></div>'+
+    '<div class="sc-lds">'+LOADS.map((l,i) => '<div class="sc-ld" data-i="'+i+'"><span class="ic" aria-hidden="true">'+l.i+'</span><div><b>'+l.n+'</b><span class="small">'+l.s+' · by cable: <b class="tm"></b></span></div><div class="bt"><button type="button" data-k="c">🔌 Cable</button><button type="button" data-k="b">🚚 Box</button></div><p class="small wh" aria-live="polite"></p></div>').join("")+'</div><div class="p2" hidden></div>');
+  const $ = q => el.querySelector(q); let r = 1e9; const ok = new Set();
+  const times = () => el.querySelectorAll(".sc-ld").forEach((d,i) => { d.querySelector(".tm").textContent = how(LOADS[i].b*8/r/3600); });
+  el.querySelectorAll(".sc-ln button").forEach(b => b.onclick = () => { r = +b.dataset.r; el.querySelectorAll(".sc-ln button").forEach(z => z.setAttribute("aria-pressed", z === b)); times(); });
+  times();
+  el.querySelectorAll(".sc-ld").forEach((d,i) => d.querySelectorAll(".bt button").forEach(b => b.onclick = () => {
+    const box = b.dataset.k === "b", good = box === (i === 2), h = LOADS[i].b*8/r/3600, w = d.querySelector(".wh");
+    w.innerHTML = (good ? "✓ " : "✗ ")+(box ? LOADS[i].box : i === 2 ? "At full speed, day and night, that's "+how(h)+". The box captures it in 25 hours." : "Up it goes, in about "+how(h)+".");
+    d.classList.toggle("ok", good); if(!good){ MS.react(false, "Look at the time.", -.02); return; }
+    d.querySelectorAll(".bt button").forEach(z => { z.disabled = true; if(z === b) z.classList.add("win"); }); ok.add(i); MS.mood("happy"); if(ok.size === 3) line(); }));
+  function line(){
+    MS.react(true, "All three on their way!"); const p = $(".p2"); p.hidden = false;
+    p.innerHTML = '<ul><li><b>Small to medium datasets:</b> '+gl("gsutil","<span class=\"cd\">gsutil</span>")+', a command-line tool for Cloud Storage.</li><li><b>Too big for the network:</b> the <b>Transfer Appliance</b>.</li></ul><h3>Now write the line</h3><p>Molenwatt\'s data is in the folder <span class="cd">./demand</span>. Copy it, with everything inside it, to the '+gl("bucket")+' <span class="cd">gs://molenwatt-data/</span>, many files at once.</p><div class="bl"></div>';
+    MS.buildLine(p.querySelector(".bl"), {code:true, answer:["gsutil","-m","cp","-r","./demand","gs://molenwatt-data/"], extra:["mb","https://"],
+      after:'<ul><li><span class="cd">-m</span> copies many files <b>in parallel</b>, so transfers go faster.</li><li><span class="cd">cp</span> means copy, and <span class="cd">-r</span> takes the whole folder.</li><li>First where it comes from, then where it goes.</li></ul><p>'+TAGE+'<span class="cd">gsutil</span>.</p><p>'+TAGT+'Google recommends <span class="cd">gcloud storage cp --recursive</span> for the same job. After March 2027, <span class="cd">gsutil</span> is no longer part of Google\'s standard command-line package.</p><div class="casefile">'+MS.char("wiek","My 2 terabytes go up in one night, on our 1 Gbps line. No lorry needed.")+'</div>'}, done);
+  }
+}
+
+/* ---------- Part 5: many machines, one model. The nudges and their average are really calculated ---------- */
+const WTIME = {1:"8 hours", 2:"4.5 hours", 4:"2.5 hours", 8:"1.5 hours"};
+const WCOL = ["#2f6fb5","#b23a62","#1f7a6f","#c98a1c","#6f4fb0","#3a8fb7","#c4532d","#5f7d1e"];
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const DAYS = (function(){ const r = rng(8); return [...Array(32)].map((_,i) => { const x = -1 + 2*(i + .5)/32; return {x, y:.78 - .36*x + .16*(r()-.5)}; }); })(); /* cold to warm; demand in thousands of MWh */
+const nudge = (D, w) => { const g = D.reduce((a,p) => { const e = w[0] + w[1]*p.x - p.y; return [a[0] - 2*e/D.length, a[1] - 2*e*p.x/D.length]; }, [0,0]); return g; }; /* minus the gradient: the way to go */
+const WX = x => x < -.45 ? '<path d="M0-6V6M-5.200-3l10.400 6M-5.200 3l10.400-6" stroke="#2f7fd1" stroke-width="1.900" stroke-linecap="round"/>' : x < .3 ? '<path d="M-6 4a3.300 3.300 0 0 1 .5-6.500 4.500 4.500 0 0 1 8.600-.5A3.500 3.500 0 0 1 4 4z" fill="#8a94a8" stroke="#5c667a" stroke-width=".9"/>' : '<circle r="3.700" fill="#f2b01e" stroke="#a87208" stroke-width=".9"/><path d="M0-7v1.600M0 5.400V7M-7 0h1.600M5.400 0H7M-5-5l1.100 1.100M3.900 3.900 5 5M-5 5l1.100-1.100M3.900-3.900 5-5" stroke="#a87208" stroke-width="1.500" stroke-linecap="round"/>';
+const sgn = v => { const t = Math.abs(v).toFixed(2); return t === "0.00" ? t : (v < 0 ? "−" : "+")+t; };
+const tilt = v => { const a = Math.max(-62, Math.min(62, -v*95)); return '<svg viewBox="-24 -24 48 48" aria-hidden="true"><path d="M-20 0H20" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/><g transform="rotate('+a.toFixed(1)+')"><path d="M-19 0H16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M11-6 19 0l-8 6z" fill="currentColor"/></g></svg>'; };
+const AVG = D => D.reduce((a,v) => a + v, 0)/D.length;
+const missOf = (D, w) => AVG(D.map(p => Math.abs(w[0]+w[1]*p.x-p.y)))*1000;
+/* a card in the film: machine, its days, the tilt it wants */
+function u5(el, done){
+  el.innerHTML = MS.card("Play", "Add workers",
+    '<p>Now the training. Here are 32 of Wiekje\'s days, from cold to warm. The black line is the model\'s guess at the demand. It starts flat, and that\'s wrong: on cold days people use more.</p>'+
+    '<div class="sc-nu"><svg viewBox="0 0 120 60" aria-hidden="true"><path d="M10 30H96" stroke="var(--muted)" stroke-width="3" stroke-dasharray="6 5"/><path d="M12 14 94 46" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M100 26q8 10 1 21" fill="none" stroke="#b23a62" stroke-width="3"/><path d="M105 42l-5 8-3-9z" fill="#b23a62"/></svg><p>A <b>nudge</b> is a small change that makes the model a bit better. Here: <b>tilt the line a little</b>. Training is nothing more than nudge after nudge.</p></div>'+
+    '<div class="sc-dy"></div><div class="sA"><p>Four machines ('+gl("worker","workers")+') each get 8 of the days. <b>What if we only listen to one of them?</b> Choose a machine and let it train the model by itself.</p><div class="btnrow a1">'+[1,2,3,4].map(k => '<button class="btn small ghost" data-i="'+(k-1)+'" style="border-color:'+WCOL[k-1]+'">Machine '+k+'</button>').join("")+'</div><div class="a2" aria-live="polite"></div></div>'+
+    '<div class="sB" hidden><h3>Now together: one round of training</h3><div class="hb-ctrl"><span>Machines:</span><span class="seg wks" role="group" aria-label="Number of workers">'+[1,2,4,8].map(n => '<button data-n="'+n+'" aria-pressed="'+(n === 4)+'">'+n+'</button>').join("")+'</span></div><ol class="sc-st"><li>Deal</li><li>Look</li><li>Send</li><li>Send back</li></ol><div class="sc-fi"></div><div class="sc-hb" aria-live="polite"></div><div class="sc-tm" hidden><span class="w"></span><span class="s"></span></div><div class="btnrow"><button class="btn small nx">Deal the days ›</button><button class="btn small ghost ag" hidden>↻ Play it again</button><button class="btn small ghost rd20" hidden>Train 20 more rounds</button></div><div class="gt" hidden></div><div class="aft"></div></div>');
+  const $ = q => el.querySelector(q); let n = 4, w = [.78, 0], w0 = w, busy = false, rounds = 0, stage = 0, first = true, solo = -1, G = [], avg = [0,0]; const tried = new Set();
+  const share = i => DAYS.slice(i*32/n, (i+1)*32/n);
+  const X = x => 38 + (x+1)/2*290, Y = y => 146 - (y-.3)/.95*134;
+  function chart(v){ v = v || w; const cy = y => Y(Math.max(.3, Math.min(1.25, y)));
+    let s = '<svg viewBox="0 0 340 176" role="img" aria-label="Demand against temperature for 32 days, with the model\'s line"><g class="grid">'+[400,800,1200].map(q => '<line x1="38" x2="328" y1="'+Y(q/1000)+'" y2="'+Y(q/1000)+'"/><text x="33" y="'+(Y(q/1000)+4)+'" text-anchor="end">'+q.toLocaleString("en-GB")+'</text>').join("")+'</g><path d="M'+X(-1)+' '+cy(v[0]-v[1])+'L'+X(1)+' '+cy(v[0]+v[1])+'" stroke="var(--ink)" stroke-width="3.500" stroke-linecap="round"/>';
+    DAYS.forEach((p,i) => { const m = Math.floor(i/(32/n)); s += '<g opacity="'+(solo < 0 || solo === m ? 1 : .35)+'" transform="translate('+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)+')"><circle r="7.600" fill="var(--card)" stroke="'+WCOL[m]+'" stroke-width="2"/><g transform="scale(.8)">'+WX(p.x)+'</g></g>'; });
+    $(".sc-dy").innerHTML = s+'<text x="183" y="170" text-anchor="middle">cold → warm · demand in MWh</text></svg>'; }
+  const anim = (ms, f) => new Promise(res => { if(still()){ f(1); res(); return; } const t0 = performance.now(), mv = t => { if(!el.isConnected) return; const k = Math.min(1, (t-t0)/ms); f(k); if(k < 1) requestAnimationFrame(mv); else res(); }; requestAnimationFrame(mv); });
+  const ease = k => k < .5 ? 2*k*k : 1-2*(1-k)*(1-k), mix = (a, b, k) => a + (b-a)*k;
+  const slide = (from, to, ms) => anim(ms, k => chart([mix(from[0],to[0],ease(k)), mix(from[1],to[1],ease(k))]));
+
+  /* A: listen to one machine only */
+  el.querySelectorAll(".a1 button").forEach(b => b.onclick = async () => {
+    if(busy) return; busy = true; solo = +b.dataset.i; el.querySelectorAll(".a1 button").forEach(z => z.classList.toggle("rw-sel", z === b)); const S = share(solo), from = [.78, 0]; let v = from; for(let k=0;k<400;k++){ const g = nudge(S, v); v = [v[0]+.3*g[0], v[1]+.3*g[1]]; }
+    await slide(from, v, 1500); const own = Math.round(missOf(S, v)), all = Math.round(missOf(DAYS, v));
+    $(".a2").innerHTML = '<div class="sc-mm"><div><b>Its own 8 days</b><span>'+own+' MWh off</span></div><div class="bad"><b>All 32 days</b><span>'+all+' MWh off</span></div></div><p>The line suits machine '+(solo+1)+', and nobody else. <b>It has never seen the other days.</b> Try another machine, or let them work together.</p><div class="btnrow"><button class="btn small tg">Let them work together</button></div>';
+    busy = false; $(".tg").onclick = () => { if(busy) return; solo = -1; w = [.78, 0]; chart(); $(".sA").querySelectorAll("button").forEach(z => z.disabled = true); $(".sB").hidden = false; $(".sc-fi").after($(".sc-dy")); film(); setTimeout(() => $(".sB").scrollIntoView({block:"start", behavior:still() ? "auto" : "smooth"}), 60); }; });
+
+  /* B: the film. Machines in two rows, the shared model in the middle */
+  const FW = 340, FH = 268, CX = 170, CY = 134, cw = () => n === 1 ? 190 : n === 2 ? 150 : 76, CH = 74;
+  const pos = i => n === 1 ? [CX, 40] : n === 2 ? [CX, i ? 228 : 40] : (h => [CX + ((i%h)-(h-1)/2)*(n === 4 ? 116 : 84), i < h ? 40 : 228])(n/2);
+  const slot = (i, k) => { const m = 32/n, per = n === 1 ? 16 : n === 2 ? 8 : 4, rows = Math.ceil(m/per), p = pos(i); return [p[0] + ((k%per)-(per-1)/2)*(n < 4 ? 11.500 : 13), p[1] - 3 + (Math.floor(k/per)-(rows-1)/2)*11]; };
+  const arrow = (v, c, z) => '<g transform="rotate('+Math.max(-62, Math.min(62, -v*95)).toFixed(1)+') scale('+(z||1)+')"><path d="M-14 0H10" stroke="'+c+'" stroke-width="4" stroke-linecap="round"/><path d="M7-6 16 0l-9 6z" fill="'+c+'"/></g>';
+  const mini = (v, x, y, z) => '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+z+')"><rect x="-21" y="-15" width="42" height="30" rx="5" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><path d="M-14 '+(v[1]*16).toFixed(1)+'L14 '+(-v[1]*16).toFixed(1)+'" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/></g>';
+  function film(o){ /* o: deal 0–1, look 0–1, send 0–1, back 0–1 */
+    o = Object.assign({deal:0, look:0, send:0, back:0}, o); let s = '<svg viewBox="0 0 '+FW+' '+(n === 1 ? 168 : FH)+'" role="img" aria-label="'+n+' machine'+(n > 1 ? 's' : '')+' around one shared model">';
+    for(let i=0;i<n;i++){ const p = pos(i), up = p[1] < CY; s += '<path d="M'+p[0]+' '+(p[1]+(up ? CH/2 : -CH/2))+'L'+(CX+(p[0]-CX)*.12)+' '+(CY+(up ? -24 : 24))+'" stroke="'+WCOL[i]+'" stroke-width="2" stroke-dasharray="4 4" opacity=".6"/>'; }
+    for(let i=0;i<n;i++){ const p = pos(i), W2 = cw(); s += '<g><rect x="'+(p[0]-W2/2)+'" y="'+(p[1]-CH/2)+'" width="'+W2+'" height="'+CH+'" rx="9" fill="var(--card)" stroke="'+WCOL[i]+'" stroke-width="2.500"/><text class="mn" x="'+p[0]+'" y="'+(p[1]-CH/2+13)+'" fill="'+WCOL[i]+'">Machine '+(i+1)+'</text>'+(o.look && G[i] ? '<g opacity="'+Math.min(1, o.look*2)+'"><g transform="translate('+(p[0]-17)+' '+(p[1]+24)+')">'+arrow(G[i][1]*ease(o.look), WCOL[i], .8)+'</g><text class="mv" x="'+(p[0]+15)+'" y="'+(p[1]+28)+'">'+sgn(G[i][1])+'</text></g>' : '')+'</g>'; }
+    for(let i=0;i<n;i++) for(let k=0;k<32/n;k++){ const d = i*32/n+k, D = DAYS[d], q = ease(Math.max(0, Math.min(1, o.deal*1.700 - d/32*.7))), t = slot(i, k); if(q > 0) s += '<g transform="translate('+mix(X(D.x), t[0], q).toFixed(1)+' '+mix(-10, t[1], q).toFixed(1)+') scale(.72)">'+WX(D.x)+'</g>'; }
+    /* the shared model */
+    const cur = o.back ? w : w0; s += '<g><rect x="'+(CX-52)+'" y="'+(CY-24)+'" width="104" height="48" rx="11" fill="var(--gold-soft)" stroke="var(--gold-dark)" stroke-width="2.500"/>'+(o.send > .85 && !o.back ? '<g transform="translate('+(CX-22)+' '+(CY+4)+')">'+arrow(avg[1], "var(--ink)", 1.100)+'</g><text class="mv" x="'+(CX+22)+'" y="'+(CY+9)+'" style="font-size:14px">'+sgn(avg[1])+'</text><text class="mn" x="'+CX+'" y="'+(CY-12)+'">'+(n > 1 ? "Average" : "Nudge")+'</text>' : mini(cur, CX, CY+5, .85)+'<text class="mn" x="'+CX+'" y="'+(CY-13)+'">Shared model</text>')+'</g>';
+    if(o.send > 0 && o.send < 1) for(let i=0;i<n;i++){ const p = pos(i), k = ease(o.send); s += '<g transform="translate('+mix(p[0]-17, CX, k).toFixed(1)+' '+mix(p[1]+24, CY, k).toFixed(1)+')"><circle r="15" fill="var(--card)" stroke="'+WCOL[i]+'" stroke-width="2"/>'+arrow(G[i][1], WCOL[i], .8)+'</g>'; }
+    if(o.back > 0 && o.back < 1) for(let i=0;i<n;i++){ const p = pos(i), k = ease(o.back); s += mini(w, mix(CX, p[0], k), mix(CY, p[1], k), .7); }
+    $(".sc-fi").innerHTML = s+'</svg>'; }
+  const mark = k => el.querySelectorAll(".sc-st li").forEach((l,i) => { l.className = i < k ? "done" : i === k ? "now" : ""; });
+  const say = h => { $(".sc-hb").innerHTML = h; };
+  const bar = (a, b) => { const t = $(".sc-tm"); t.hidden = false; t.querySelector(".w").style.flexGrow = a; t.querySelector(".s").style.flexGrow = b; t.querySelector(".w").textContent = a ? "computing" : ""; t.querySelector(".s").textContent = b > .3 ? "sending" : ""; };
+  const S = [
+    async () => { mark(0); say("<p><b>1. Deal.</b> Every machine gets "+(32/n)+" days and a copy of the whole model.</p>"); await anim(1700, k => film({deal:k})); },
+    async () => { G = [...Array(n)].map((_,i) => nudge(share(i), w)); avg = [0,1].map(k => AVG(G.map(v => v[k]))); mark(1); say("<p><b>2. Look.</b> Each machine checks the line against its own days only, and works out the nudge it would like. "+(n > 2 ? "The outer ones want a lot of tilt, the middle ones hardly any." : n === 2 ? "They nearly agree." : "It sees all the days.")+"</p>"); await anim(1200, k => { film({deal:1, look:k}); bar(k, 0); }); },
+    async () => { mark(2); say("<p><b>3. Send.</b> "+(n > 1 ? "All the nudges go to the middle, where they're averaged into one." : "One machine, so there's nothing to average.")+"</p>"); await anim(1600, k => { film({deal:1, look:1, send:k}); if(n > 1) bar(1, k*.18); });
+      const L = G.map(v => sgn(v[1])); say("<p><b>3. Send.</b> "+(n > 1 ? "The average of all the nudges:</p><p class=\"sc-su\">("+L.join(" ").replace(/^\+/, "").replace(/ ([+−])/g, " $1 ")+") ÷ "+n+" = <b>"+sgn(avg[1])+"</b></p><p>One machine with all 32 days would have said "+sgn(nudge(DAYS, w)[1])+" too. <b>Nobody saw all the days, and still together they get it right.</b>" : "One nudge, from all 32 days: <b>"+sgn(avg[1])+"</b>.")+"</p>"); },
+    async () => { mark(3); const from = w; w0 = w; w = [w[0]+.3*avg[0], w[1]+.3*avg[1]]; rounds++; say("<p><b>4. Send back.</b> The shared model takes the average nudge, and every machine gets the new version. The line in the chart tilts a little.</p>"+(n > 1 ? "<p class=\"sc-su\">("+G.map(v => sgn(v[1])).join(" ").replace(/^\+/, "").replace(/ ([+−])/g, " $1 ")+") ÷ "+n+" = <b>"+sgn(avg[1])+"</b></p>" : "")); await Promise.all([anim(1500, k => { film({deal:1, look:0, back:k}); if(n > 1) bar(1, .18 + k*.18); }), slide(from, w, 1500)]); film({deal:1, back:1}); mark(4); }
+  ];
+  const NEXT = ["Deal the days ›","Look at them ›","Send the nudges ›","Send the model back ›"];
+  const lock = b => { busy = b; ["nx","ag","rd20"].forEach(c => { $("."+c).disabled = b; }); el.querySelectorAll(".wks button").forEach(z => z.disabled = b); };
+  const over = () => { stage = 0; $(".nx").textContent = "Train another round"; $(".ag").hidden = $(".rd20").hidden = false; if(first){ first = false; } tried.add(n); after(); };
+  const wait = ms => still() ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
+  async function playAll(){ lock(true); for(let k=0;k<4;k++){ await S[k](); if(k < 3) await wait(k === 2 ? 2200 : 900); } lock(false); over(); }
+  $(".nx").onclick = async () => { if(busy) return; if(!first){ w0 = w; playAll(); return; } lock(true); await S[stage](); stage++; lock(false); if(stage > 3) over(); else $(".nx").textContent = NEXT[stage]; };
+  $(".ag").onclick = () => { if(busy) return; w = w0; rounds = Math.max(0, rounds-1); chart(); playAll(); };
+  $(".rd20").onclick = async () => { if(busy) return; lock(true); mark(-1); const st = []; for(let k=0;k<20;k++){ const g = nudge(DAYS, w); w = [w[0]+.3*g[0], w[1]+.3*g[1]]; st.push(w); } rounds += 20; await anim(1600, k => chart(st[Math.min(19, Math.floor(k*20))])); w0 = w; film({deal:1, back:1}); lock(false); $(".ag").hidden = true;
+    say("<p>After "+rounds+" rounds the line lies between <b>all</b> the days: only <b>"+Math.round(missOf(DAYS, w))+" MWh off</b> on average. The nudges now cancel out: the average is "+sgn(nudge(DAYS, w)[1])+", so the line stays where it is.</p>"); };
+  el.querySelectorAll(".wks button").forEach(b => b.onclick = () => { if(busy) return; n = +b.dataset.n; el.querySelectorAll(".wks button").forEach(x => x.setAttribute("aria-pressed", x === b)); w = w0 = [.78, 0]; rounds = 0; stage = 0; G = []; $(".ag").hidden = $(".rd20").hidden = true; $(".sc-tm").hidden = true; $(".nx").textContent = first ? NEXT[0] : "Train one round"; say(""); mark(-1); chart(); film(); });
+  const times = () => { el.querySelector(".tt").innerHTML = Object.keys(WTIME).map(k => '<div><b>'+k+'</b><span style="width:'+(parseFloat(WTIME[k])/8*100)+'%"></span><i>'+WTIME[k]+'</i></div>').join(""); };
+  let asked = false;
+  function after(){
+    if(!asked){ asked = true; const h = $(".gt"); h.hidden = false; h.innerHTML = '<h3>And the time?</h3><p>On one machine, the whole training takes 8 hours. Look at the bar under the film once more. <b>How long with two machines?</b></p><div class="gq"></div><div class="tt"></div>';
+      pickOne(h.querySelector(".gq"), [["4 hours","You'd expect half. But in every round the nudges and the new model have to travel, and meanwhile the machines wait."],["4.5 hours","A bit more than half: in every round the nudges and the new model have to travel, and meanwhile the machines wait."],["8 hours","It does help: both work at the same time."]], 1, () => { el.dataset.t = 1; times(); check(); }); }
+    check();
+  }
+  function check(){ if(!el.dataset.t) return; if(tried.size < 2){ $(".aft").innerHTML = '<p>Now choose another number of machines above the film, and train one round.</p>'; return; } if(el.dataset.d) return; el.dataset.d = 1;
+    $(".aft").innerHTML = '<p class="small">The nudges are really calculated here. The training times are made up, and the bar isn\'t to scale. We dealt the days from cold to warm, so the machines disagree more than they normally would.</p>'+sayBox("A nudge like that is called a "+gl("gradient")+". Average the gradients, and many machines train one model together."); done(); }
+  chart();
+}
+
+/* ---------- Part 6: make the cut yourself ---------- */
+function netPic(cut, only){ /* a small network of four layers; only: show just that layer */
+  const L = [3,4,4,2]; let s = ""; const P = (i,j) => [14 + i*22, 32 + (j-(L[i]-1)/2)*13];
+  for(let i=0;i<3;i++) if(only === undefined) for(let j=0;j<L[i];j++) for(let k=0;k<L[i+1];k++) s += '<path d="M'+P(i,j)+'L'+P(i+1,k)+'" stroke="var(--muted)" stroke-width=".7" opacity=".6"/>';
+  L.forEach((c,i) => { for(let j=0;j<c;j++) s += '<circle cx="'+P(i,j)[0]+'" cy="'+P(i,j)[1]+'" r="4.500" fill="'+(cut ? WCOL[i] : "#9fc3f5")+'" stroke="#2f5fb5" stroke-width=".8" opacity="'+(only === undefined || only === i ? 1 : .1)+'"/>'; });
+  return '<svg viewBox="0 0 94 64" aria-hidden="true">'+s+'</svg>';
+}
+const pile = (from, to, cut) => '<svg viewBox="0 0 94 64" aria-hidden="true">'+[...Array(16)].map((_,i) => '<g transform="translate('+(12 + (i%8)*10)+' '+(22 + Math.floor(i/8)*20)+')" opacity="'+(i >= from && i < to ? 1 : .1)+'"><rect x="-4.500" y="-8" width="9" height="16" rx="2" fill="'+(cut ? WCOL[Math.floor(i/4)] : "#e9b44c")+'"/></g>').join("")+'</svg>';
+const CASES = [["Molenwatt has 2 TB of days, and a small model.", 0, "The data is the big thing here: cut that."],["A language model is so large that it doesn't fit in one machine's memory.", 1, "No machine can hold the whole model, so each holds a part."],["You just want an ordinary training job to finish sooner.", 0, "This is the most common way."]];
+function u6(el, done){
+  el.innerHTML = MS.card("Play", "Two ways to share the work",
+    '<p>There are four machines, one pile of data and one model. <b>You have the scissors.</b> Make both cuts, one after the other.</p>'+
+    '<div class="sc-cut"><div><b>The data</b><div class="cd1">'+pile(0,16)+'</div><button type="button" class="btn small ghost" data-c="d">✂️ Cut the data</button></div><div><b>The model</b><div class="cm1">'+netPic()+'</div><button type="button" class="btn small ghost" data-c="m">✂️ Cut the model</button></div></div><div class="sc-four"></div><div class="ex6" aria-live="polite"></div><div class="cs6"></div>');
+  const $ = q => el.querySelector(q), seen = new Set(); let started = false;
+  el.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const d = b.dataset.c === "d"; seen.add(b.dataset.c); el.querySelectorAll("[data-c]").forEach(z => z.classList.toggle("rw-sel", z === b));
+    $(".cd1").innerHTML = pile(0,16,d); $(".cm1").innerHTML = netPic(!d);
+    $(".sc-four").innerHTML = [0,1,2,3].map(i => '<div style="--c:'+WCOL[i]+'"><b>Machine '+(i+1)+'</b>'+(d ? pile(i*4,i*4+4,true)+netPic() : pile(0,16)+netPic(true,i))+'</div>').join("");
+    $(".ex6").innerHTML = d ? '<p><b>'+gl("data parallelism","Data parallelism")+'.</b> Every worker has the whole model and a different slice of the data. Their gradients are averaged to update the model, as in Part 5. The most common way.</p>' : '<p><b>'+gl("model parallelism","Model parallelism")+'.</b> Every machine has part of the model, and their outputs are combined. The data passes from one part to the next. For very large models.</p>';
+    MS.mood("happy"); if(seen.size === 2 && !started){ started = true; next(0); } });
+  function next(i){
+    if(i === 3){ $(".cs6").insertAdjacentHTML("beforeend", sayBox("In TensorFlow, <span class=\"cd\">tf.distribute.Strategy</span> handles the sharing for you. Google Cloud can run training across thousands of machines.")); done(); return; }
+    const h = document.createElement("div"); h.className = "sc-cs"; h.innerHTML = '<p><b>'+(i+1)+'. '+CASES[i][0]+'</b></p><div class="q"></div>'; $(".cs6").append(h);
+    pickOne(h.querySelector(".q"), [["✂️ Cut the data", CASES[i][2]],["✂️ Cut the model", CASES[i][2]]], CASES[i][1], () => next(i+1));
+  }
+}
+
+/* ---------- Part 7: the finished job first, then the wizard, then the order ---------- */
+const JN = "demand_20261225_1", OUT = "gs://molenwatt-models/demand/";
+const jobs = (e, m) => '<div class="sc-con"><div class="tp">'+(e === "exam" ? "ML Engine › Jobs" : "Training › Custom jobs")+'</div><div class="rw"><span class="ok">✓</span><div><b>'+JN+'</b><small>Finished · '+(m === 1 ? "8 hours" : "1 hour 30 min")+' · <u>View logs</u></small></div></div><div class="tp b">Cloud Storage</div><div class="rw"><span>📁</span><div><b>'+OUT+'</b><small>the trained model, ready to serve</small></div></div></div>';
+const x7 = e => e === "exam";
+const JOBWIZ = {
+  eras:[{id:"exam", t:"In the exam"},{id:"today", t:"Today"}],
+  steps:[
+    {id:"pkg", name:"Package", q:"Your training code is in the folder trainer, in a file called task.py. What turns that folder into a Python package?", opts:[
+      {t:"Zip it yourself", no:true, e:"The zipping and uploading is done for you when you send the job."},
+      {t:"Add an empty file called <span class=\"cd\">__init__.py</span>", v:1, e:"Empty is fine. Its name tells Python: this folder is a package."},
+      {t:"Rename the folder to package", no:true, e:"Python doesn't look at the folder's name."}]},
+    {id:"mach", name:"Machines", q:"Which machines should do the training?", opts:[
+      {t:"One machine", v:1, e:"Fine for a small job. Molenwatt will wait 8 hours."},
+      {t:"Eight machines", v:8, e:"One leads and seven follow. Done in about an hour and a half (made-up times)."},
+      {t:"Eight servers that I set up first", no:true, e:"No need. You only say what you want; Google finds the machines, sets them up and shuts them down."}]},
+    {id:"send", name:"Send", q:"Predict: which command sends a training job?", code:true, opts:e => [
+      {t:"gsutil -m cp -r trainer", no:true, e:"That copies files. It doesn't train anything."},
+      {t:x7(e) ? "gcloud ml-engine jobs submit training" : "gcloud ai custom-jobs create", v:1, e:x7(e) ? "Read it from left to right: Google Cloud, ML Engine, jobs, submit one, for training." : "Read it from left to right: Google Cloud, AI, custom jobs, create one."},
+      {t:"pip install trainer", no:true, e:"That installs a Python package on your own computer."}]},
+    {id:"name", name:"Name", q:"What do you call the job?", opts:[
+      {t:"demand, the same as last week", no:true, e:"A job name can be used only once. You couldn't tell the two runs apart either."},
+      {t:"<span class=\"cd\">"+JN+"</span>", v:JN, e:"What it is, the date and a number: unique."}]},
+    {id:"reg", name:"Region", q:"The data is in a bucket in the Netherlands (europe-west4). Where do you run the job?", opts:[
+      {t:"us-central1, in America", no:true, e:"Then 2 terabytes have to cross the ocean first."},
+      {t:"europe-west4", v:"europe-west4", e:"The same region as the data. More about this in Part 8."}]},
+    {id:"out", name:"Output", q:"Where should the trained model go?", opts:[
+      {t:"To my laptop", no:true, e:"The machines can't reach your laptop, and they're gone when the job is done."},
+      {t:"To a folder in Cloud Storage", v:OUT, e:"It's still there when the machines have gone."}]}
+  ],
+  build:function(s, e){
+    const x = x7(e), many = s.mach === 8, L = [{s:"pkg", w:"Put the training code in a folder, with an empty <b>__init__.py</b> beside it.", c:"trainer/\n    __init__.py\n    task.py", n:"trainer is the package, and trainer.task is the module: the file that starts the training."}];
+    if(x) L.push({s:"mach", w:many ? "Write a config file: <b>eight machines</b>, one that leads and seven workers." : "Write a config file: <b>one machine</b>.", c:many ? "# config.yaml\ntrainingInput:\n  scaleTier: CUSTOM\n  masterType: complex_model_m\n  workerType: complex_model_m\n  workerCount: 7" : "# config.yaml\ntrainingInput:\n  scaleTier: BASIC", n:many ? "CUSTOM means: I describe the machines myself. complex_model_m is one of the predefined machine types." : "BASIC is a predefined setup with a single machine."});
+    L.push({s:"send", w:s.name ? "Send a training job, called <b>"+s.name+"</b>." : "Send a training job.", c:x ? "gcloud ml-engine jobs submit training "+(s.name || "…")+" \\" : "gcloud ai custom-jobs create \\\n    --display-name="+(s.name || "…")+" \\", n:x ? "The same call can also be made through the REST API." : "Same idea as in the exam, with a new command."});
+    if(x) L.push({s:"send", w:"Say which package it is, and which file starts it.", c:"    --package-path=trainer \\\n    --module-name=trainer.task \\\n    --config=config.yaml \\", n:"The path is a folder on your computer. The module is written with a dot."});
+    else L.push({s:"send", w:many ? "One machine that leads, with your code on it. Then <b>seven</b> more of the same kind." : "<b>One machine</b>, with your code on it.", c:"    --worker-pool-spec=machine-type=n1-standard-8,replica-count=1,\\\nexecutor-image-uri=TRAINING_IMAGE,local-package-path=.,\\\npython-module=trainer.task \\"+(many ? "\n    --worker-pool-spec=machine-type=n1-standard-8,replica-count=7 \\" : ""), n:"No separate config file is needed. TRAINING_IMAGE stands for one of Google's ready-made containers: choose one from the current list."});
+    L.push({s:"reg", w:"Run it in <b>the Netherlands</b>, next to the data.", c:"    --region="+s.reg+" \\", n:"europe-west4 is Google's region in the Netherlands."});
+    L.push({s:"out", w:"Put the trained model in <b>Cloud Storage</b>.", c:x ? "    --job-dir="+OUT : "    --args=--job-dir="+OUT, n:x ? "The job's folder for its output." : "This passes the folder on to your own code, which saves the model there."});
+    return L;
+  },
+  pic:function(s){ const st = (on, ic, t, d) => '<li class="'+(on ? "on" : "")+'"><span aria-hidden="true">'+ic+'</span><b>'+t+'</b><small>'+(on ? d : "not yet")+'</small></li>';
+    return '<ol class="wz-pic">'+st(s.pkg, "📦", "Package", "trainer")+st(s.send, "✉️", "Job", s.name || "no name yet")+st(s.mach, "🖥️", (s.mach || "")+" machine"+(s.mach === 1 ? "" : "s"), s.mach === 8 ? "1 leads, 7 follow" : "on its own")+st(s.reg, "📍", "Region", "europe-west4")+st(s.out, "☁️", "Model", "in Cloud Storage")+'</ol>'; },
+  end:function(s, e){ return '<div class="wz-dry"><b>And there it is again</b> <span class="small">(simulated: nothing was sent)</span>'+jobs(e, s.mach)+'</div>'; }
+};
+function u7(el, done){
+  el.innerHTML = MS.card("Set-up wizard", "A training job on Cloud ML Engine",
+    '<p><b>Start with the result.</b> This is what Wiekje sees the next morning: the job is finished, and the model is waiting in its folder.</p>'+jobs("exam", 8)+'<p class="small">A drawing, not Google\'s real screen.</p><p><b>Now send that job yourself.</b> Choose, and the set-up grows, in plain words and in code. You start with the exam\'s way; switch to Today whenever you like.</p><div class="w"></div><div class="o" hidden></div>');
+  let once = false;
+  MS.wizard(el.querySelector(".w"), JOBWIZ, () => { if(once) return; once = true; const o = el.querySelector(".o"); o.hidden = false; o.innerHTML = '<h3>The five steps</h3><p>'+TAGE+'Put them in order, from your code to the model.</p><div class="oo"></div><div class="aft"></div>';
+    MS.order(o.querySelector(".oo"), {items:[
+      ["Package your code","The training code in its own file (a module), in a folder with an empty file called <span class=\"cd\">__init__.py</span>. That makes it a Python package."],
+      ["Write a config file","Which machines, how many, with or without GPUs. Use a predefined setup or describe your own."],
+      ["Submit the job with gcloud","Or the same call through the REST API: a unique job name, the package path, the module name, the region, and a Cloud Storage folder for the output."],
+      ["Watch it run","In the Cloud Console under ML Engine → Jobs: a timer and a link to the logs."],
+      ["Collect the model","When training ends, the trained model is exported to your Cloud Storage folder, ready to serve (Lesson 5b)."]
+    ]}, () => { o.querySelector(".aft").innerHTML = '<p class="small">In between, the package is zipped and uploaded for you. Then it runs on the machines in your config. You never set up a server.</p>'; done(); }); });
+}
+
+/* ---------- Part 8: decide first, then the trap cards ---------- */
+const REG = [["europe-west4","Netherlands",78,58,"The job is next to its data. It reads straight away, and nothing crosses a border."],["us-central1","America",24,72,"All 2 terabytes have to cross the ocean before the training can read them. That's slower, and you pay for moving data between regions."],["asia-northeast1","Japan",138,76,"All 2 terabytes have to travel halfway round the world. That's slower, and you pay for moving data between regions."]];
+function u8(el, done){
+  el.innerHTML = MS.card("Exam traps", "Machines and regions", '<p>True or false? Decide first. Then the trap card opens.</p><p><b>"You must create and configure the VMs before submitting a Cloud ML Engine training job."</b></p><div class="t1"></div><div class="c1"></div><div class="m8" hidden></div>');
+  const $ = q => el.querySelector(q);
+  pickOne($(".t1"), [["True","You only describe the machines you want."],["False","You only describe the machines you want."]], 1, () => {
+    $(".c1").innerHTML = MS.trap({title:"Who sets up the machines?",
+      says:"Setting up VMs and network libraries for distributed training yourself is hard; Cloud ML Engine finds and configures the machines, and shuts them down when training is done.",
+      right:"That's the point of the service: no infrastructure work.",
+      exam:"\"You must create and configure the VMs before submitting a Cloud ML Engine training job\" is false."}); map(); });
+  function map(){
+    const h = $(".m8"); h.hidden = false; h.innerHTML = '<h3>Where should the job run?</h3><p>Molenwatt\'s bucket is in the Netherlands. A '+gl("region")+' is a place where Google has data centres. <b>Tap the region where you\'d run the job.</b></p><div class="sc-map"></div><p class="mm" aria-live="polite">The blue barrel is the data.</p><div class="c2"></div>';
+    const draw = p => { let s = '<svg viewBox="0 0 170 104" role="group" aria-label="Three regions: America, the Netherlands and Japan. The data is in the Netherlands."><rect width="170" height="104" rx="6" fill="#dcecf7"/><path d="M4 34q20-16 38-6 8 10-2 24-4 16-14 24-14-6-18-20z" fill="#cfe0c0"/><path d="M62 38q10-16 30-12 26-8 44 2 10 14-2 26-14 14-34 10-20 12-32-2-10-8-6-24z" fill="#cfe0c0"/><path d="M133 62q8-6 11 4 1 12-7 18-7-2-4-22z" fill="#cfe0c0"/>';
+      if(p) { const r = REG[p]; s += '<path class="sc-way" d="M78 47Q'+((78+r[2])/2)+' 8 '+r[2]+' '+(r[3]-14)+'" fill="none" stroke="#b23a62" stroke-width="2.500" stroke-dasharray="5 4"/>'; }
+      s += '<g transform="translate(78 38) scale(.36)"><g transform="translate(-24 -24)">'+PIC.data+'</g></g>';
+      REG.forEach((r,i) => { s += '<g class="sc-rg'+(p === i ? " on" : "")+'" data-i="'+i+'" tabindex="0" role="button" aria-label="'+r[0]+', '+r[1]+'" transform="translate('+r[2]+' '+r[3]+')"><rect x="-22" y="-11" width="44" height="24" rx="5"/><text y="-1.500" class="a">'+r[1]+'</text><text y="7.500" class="b">'+r[0]+'</text></g>'; });
+      h.querySelector(".sc-map").innerHTML = s+'</svg>'; };
+    draw(); let ok = false;
+    const tap = e => { const g = e.target.closest(".sc-rg"); if(!g || ok || (e.type === "keydown" && e.key !== "Enter" && e.key !== " ")) return; e.preventDefault(); const i = +g.dataset.i; draw(i); h.querySelector(".mm").innerHTML = (i ? "✗ " : "✓ ")+REG[i][4]; if(i){ MS.react(false, "Look how far the data has to go.", -.02); return; }
+      ok = true; MS.react(true); h.querySelector(".c2").innerHTML = MS.trap({title:"Which region?",
+        says:"Choose the same region as the one where your data is stored.",
+        right:"Yes: data and compute close together is faster, and avoids paying to move data between regions.",
+        exam:"\"Run the job in the same region as the data\" is the right answer."}); done(); };
+    const mp = h.querySelector(".sc-map"); mp.addEventListener("click", tap); mp.addEventListener("keydown", tap);
+  }
+}
+function u9(el, done){
+  el.innerHTML = MS.card("Sort", "Data, training or both?", '<div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"d", name:"Getting the data in", c:"var(--found)"},{id:"t", name:"Sharing the training", c:"var(--core)"},{id:"b", name:"Both", c:"var(--deep)"}],
+    items:[
+      {t:"gsutil", col:"d"},{t:"Transfer Appliance", col:"d"},{t:"A Cloud Storage bucket", col:"b"},{t:"Gradients are averaged", col:"t"},
+      {t:"Config file with machine types", col:"t"},{t:"__init__.py", col:"t"},{t:"Choose the same region", col:"b"},{t:"Copies files in parallel", col:"d"}
+    ],
+    allRight:"All eight in the right place. (A bucket holds the data going in and the model coming out; the region matters for both.)"
+  }, done);
+}
+const PRACTICE = MS_BANK["l5a-training"]; /* the questions live in assets/bank.js */
+function u10(el, done){
+  el.innerHTML = MS.card("Exam practice", "Eight exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 5 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"l5a-training", questions:PRACTICE, passAt:5,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+function u11(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got", '<p>Say each answer first, then turn the card over.</p><div class="f"></div>');
+  MS.flipcards(el.querySelector(".f"), {cards:[
+    {q:"What does \"decoupled\" mean here?", a:"<b>Storage and compute are separate.</b> The data stays in Cloud Storage; machines come and go."},
+    {q:"Which tool for which load?", a:"<b>gsutil</b> (in parallel) for small and medium data. The <b>Transfer Appliance</b> for huge data: a petabyte in <b>25 hours</b>."},
+    {q:"Two ways to share the training?", a:"<b>Data parallelism:</b> split the data, average the gradients. <b>Model parallelism:</b> split the model."},
+    {q:"Five steps of a Cloud ML Engine job?", a:"Package (with <b>__init__.py</b>) → <b>config file</b> → <b>gcloud</b> submit → watch under <b>Jobs</b> → model in <b>Cloud Storage</b>."},
+    {q:"What do you give when you submit?", a:"A unique <b>name</b>, the <b>package</b> and <b>module</b>, the <b>region</b> and an <b>output folder</b>."},
+    {q:"Who manages the servers? Which region?", a:"<b>Nobody on your side.</b> And the <b>same region</b> as the data."}
+  ], after:'<p>'+TAGT+'Cloud ML Engine became AI Platform, then Vertex AI, which has been part of Gemini Enterprise Agent Platform since April 2026. Today\'s Transfer Appliances hold 7, 40 or 300 TB; Google\'s own example is 300 TB in about 25 days, against about 9 months over a 100 Mbps line.</p>'+
+    '<div class="casefile">'+MS.char("wiek","Data in the cloud, eight workers, trained by lunchtime. <b>Case closed.</b>")+MS.char("gevel","Training's only half of it. Now somebody has to use the model, every second of every day. That's 5b.")+'</div>'}, done);
+}
+MS.lesson({
+  id:"l5a-training", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11],
+  tips:["Answer Wiekje in the recap.","Which is heavier: machines or terabytes?","A hundred megabits is about 12 megabytes a second.","Small data: gsutil. Huge data: the box.","One machine only knows its own days. Watch what the average does.","What is too big: the data or the model?","One line at a time. Tap a line to see what it does.","Who builds the servers? Which region?","Is it about getting data in, or about training?","Each option on its own.","Review the new words in the Glossary."],
+  finishTitle:"Lesson 5a complete", finishText:'Next: <a href="05b-serving.html">Lesson 5b, Predictions and Deep Learning VMs</a>.',
+  finishSay:"Lesson 5a done. Big data, no problem!", welcome:"Welcome! Today the data gets too big for one laptop.",
+  prev:{href:"04-watching.html", label:"Lesson 4: Watching a model learn"}, next:{href:"05b-serving.html", label:"Lesson 5b: Predictions and VMs"}
+});
+})();
+</script>
+</body>
+</html>

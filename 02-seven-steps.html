@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2 · The seven steps · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 2 of Model School: Google's seven steps of machine learning, with wine or beer, the zoo in code, and hands-on training and tuning.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 1 · First steps · Lesson 2 · about 27 minutes</div>
+    <h1>The seven steps</h1>
+    <p class="sub">How a machine-learning project goes from a question to a prediction.</p>
+  </div>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script src="assets/crowd.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts checked 18 December 2026. Examples and the glasses in the charts are made up."});
+
+/* ================= Wine-or-beer toolkit (made-up teaching data) ================= */
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* x = colour (0 light .. 1 dark), y = alcohol (0 low .. 1 high), w = wine? */
+function glasses(n, seed, wineShare, overlap){
+  const r = rng(seed), out = [];
+  for(let i=0;i<n;i++){
+    const w = i < Math.round(n*(wineShare===undefined ? .5 : wineShare));
+    let x = w ? .3 + .65*r() : .12 + .6*r();
+    let y = w ? .52 + .4*r() : .1 + .36*r();
+    if(r() < (overlap || .06)) y = .4 + .2*r();
+    out.push({x, y, w});
+  }
+  return out;
+}
+function shuffled(a, seed){ const r = rng(seed), b = a.slice(); for(let i=b.length-1;i>0;i--){ const j = Math.floor(r()*(i+1)); [b[i],b[j]] = [b[j],b[i]]; } return b; }
+const sig = z => 1/(1+Math.exp(-z));
+const isWine = (m,p) => m.a*p.x + m.b*p.y + m.c > 0;
+const right = (m,ps) => ps.filter(p => isWine(m,p) === p.w).length;
+function gdStep(m, ps, lr){
+  let ga=0, gb=0, gc=0;
+  ps.forEach(p => { const e = sig(m.a*p.x + m.b*p.y + m.c) - (p.w?1:0); ga += e*p.x; gb += e*p.y; gc += e; });
+  const n = ps.length;
+  return {a:m.a - lr*ga/n, b:m.b - lr*gb/n, c:m.c - lr*gc/n};
+}
+function train(m, ps, lr, steps){ const path = [m]; for(let i=0;i<steps;i++){ m = gdStep(m, ps, lr); path.push(m); } return path; }
+/* A drawn glass, about 14 units high, centred on 0,0. The drink's shade follows the measured colour (x). */
+function glassArt(p){
+  if(p.w){ const c = "hsl(342 62% "+Math.round(66-44*p.x)+"%)";
+    return '<path class="ga" d="M-4.300-7h8.600c.3 4.800-1.200 7.300-4.300 7.300s-4.600-2.500-4.300-7.300z"/><path d="M-4.200-4.200h8.400C4-1.300 2.500-.2 0-.2s-4-1.100-4.200-4z" fill="'+c+'"/><path class="gs" d="M0 .3V6M-3 6.400h6"/>'; }
+  const c = "hsl("+Math.round(44-16*p.x)+" 88% "+Math.round(64-42*p.x)+"%)";
+  return '<path class="gs" d="M3.500-2.500h1.600q1.700 0 1.700 1.700v2.300q0 1.700-1.700 1.700H3.500"/><rect class="ga" x="-4.700" y="-5" width="8.400" height="11.500" rx="1.400"/><rect x="-4" y="-3" width="7" height="8.800" rx=".8" fill="'+c+'"/><path d="M-5.200-3.600a2 2 0 0 1 1.700-3 2.600 2.600 0 0 1 4.600-.4 2 2 0 0 1 3 2.200q0 1.400-1.600 1.400z" fill="#fffdf4" class="gf"/>';
+}
+const glassPic = (w, z) => '<svg class="gpic" viewBox="-8 -9 16 17" width="'+z+'" height="'+z+'" aria-hidden="true">'+glassArt({w, x:w ? .7 : .35})+'</svg>';
+/* Glasses that stay the same elements, so they can walk from place to place. at(i) -> [x, y, scale, class] */
+function troupe(host, items, vb, label){
+  host.innerHTML = '<svg viewBox="0 0 '+vb[0]+' '+vb[1]+'" role="img" aria-label="'+label+'"><g class="bk"></g><g class="tr">'+items.map(p => '<g class="gwk"><g>'+glassArt(p)+'</g></g>').join("")+'</g><g class="fr"></g></svg>';
+  const el = [...host.querySelectorAll(".gwk")];
+  return {el, svg:host.firstChild, back:h => { host.querySelector(".bk").innerHTML = h; }, front:h => { host.querySelector(".fr").innerHTML = h; },
+    move:at => el.forEach((g,i) => { const p = at(i); g.style.transform = "translate("+p[0].toFixed(1)+"px,"+p[1].toFixed(1)+"px) scale("+(p[2] === undefined ? 1 : p[2])+")"; g.setAttribute("class", "gwk "+(p[3] || "")); })};
+}
+const plank = (x, y, w) => '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="3" rx="1.500" class="plank"/>';
+/* chart */
+const W = 300, H = 232, X0 = 36, X1 = 292, Y0 = 198, Y1 = 10;
+const sx = x => X0 + x*(X1-X0), sy = y => Y0 - y*(Y0-Y1);
+function ends(m){
+  const pts = [];
+  const add = (x,y) => { if(x >= -1e-6 && x <= 1+1e-6 && y >= -1e-6 && y <= 1+1e-6) pts.push([x,y]); };
+  if(Math.abs(m.b) > 1e-9){ add(0, -m.c/m.b); add(1, -(m.a + m.c)/m.b); }
+  if(Math.abs(m.a) > 1e-9){ add(-m.c/m.a, 0); add(-(m.b + m.c)/m.a, 1); }
+  return pts.length >= 2 ? [pts[0], pts.find(p => Math.hypot(p[0]-pts[0][0], p[1]-pts[0][1]) > 1e-4) || pts[1]] : null;
+}
+function chart(o){
+  let s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+(o.label || "Chart of drawn wine and beer glasses: colour across, alcohol up.")+'">';
+  s += '<rect x="'+X0+'" y="'+Y1+'" width="'+(X1-X0)+'" height="'+(Y0-Y1)+'" fill="var(--card)" stroke="var(--line)"/>';
+  s += '<text class="ax" x="'+((X0+X1)/2)+'" y="'+(H-14)+'" text-anchor="middle">Colour: light → dark</text>';
+  s += '<text class="ax" transform="translate(12 '+((Y0+Y1)/2)+') rotate(-90)" text-anchor="middle">Alcohol: low → high</text>';
+  if(o.model){ const e = ends(o.model); if(e) s += '<line class="wbline" x1="'+sx(e[0][0])+'" y1="'+sy(e[0][1])+'" x2="'+sx(e[1][0])+'" y2="'+sy(e[1][1])+'"/>'; }
+  (o.pts || []).forEach((p,i) => {
+    const fade = o.fade && o.fade.has(i), ring = o.ring && o.ring.has(i);
+    s += '<g transform="translate('+sx(p.x).toFixed(1)+' '+sy(p.y).toFixed(1)+')"'+(fade ? ' class="dot-fade"' : '')+'>'+(ring ? '<circle r="10" class="g-ring"/>' : '')+glassArt(p)+'</g>';
+  });
+  if(o.newPt){ s += '<circle cx="'+sx(o.newPt.x)+'" cy="'+sy(o.newPt.y)+'" r="9" class="dot-new"/><text x="'+sx(o.newPt.x)+'" y="'+(sy(o.newPt.y)+4)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">?</text>'; }
+  if(o.handles) o.handles.forEach((h,i) => { s += '<circle class="handle" data-h="'+i+'" cx="'+sx(h[0])+'" cy="'+sy(h[1])+'" r="10"/>'; });
+  return s + '</svg>';
+}
+const LEGEND = '<div class="legend2"><span>'+glassPic(true, 26)+'Wine</span><span>'+glassPic(false, 26)+'Beer</span></div>';
+
+/* ================= Units ================= */
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Where do we even start?",
+    '<div class="casefile">'+MS.char("wiek","Last winter a cold snap caught us out. We'd bought too little power the day before, so we paid a fortune at the last minute. Our forecast is a spreadsheet and a good guess. Everyone says \"use machine learning\". <b>But where does a machine-learning project actually start?</b>")+'</div>'+
+    '<p>Keep Wiekje\'s question in mind. By the end of this lesson you\'ll walk Molenwatt through every step.</p>'+
+    sayBox("Google boils machine learning down to seven steps. We'll learn them with a glass of wine and a glass of beer. Cheers!")+'<div class="bp"></div>');
+  const G = (w,x,y,k) => '<g transform="translate('+x+' '+y+') scale('+k+')">'+glassArt({w, x:w ? .7 : .35})+'</g>';
+  MS.bigPicture(el.querySelector(".bp"), {stations:[
+    {svg:'<circle cx="24" cy="24" r="18" fill="#6f7ee6"/><path d="M18 19a6 6 0 1 1 8.500 5.500c-2 1-2.500 2-2.500 4" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="24" cy="35" r="2.600" fill="#fff"/>', col:"#4453c4", t:"The question", p:"Part 3", c:"What exactly do you want to know?"},
+    {svg:G(true,14,25,2)+G(false,34,25,2), col:"#b23a62", t:"Glass by glass", p:"Part 4", c:"All seven steps in one go, with 40 glasses of wine and beer."},
+    {svg:'<path d="M6 15h8l18 18h8M6 33h8l5-5M26 20l6-6h8" stroke="#1f7a6f" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M37 28l6 5-6 5M37 9l6 5-6 5" fill="#1f7a6f"/>', col:"#1f7a6f", t:"Prepare", p:"Parts 5–6", c:"Two ways to ruin good data, and how to avoid them."},
+    {svg:'<path d="M6 40L42 9" stroke="#e9b44c" stroke-width="5" stroke-linecap="round"/>'+G(true,14,14,1.500)+G(false,35,34,1.500), col:"#b56d12", t:"Train and tune", p:"Parts 7–8", c:"Draw the line yourself. Then see if training beats you."},
+    {svg:'<path d="M5 42h7v-6h7v-7h7v-7h7v-7h7V8h4v34z" fill="#8a5cc2"/>', col:"#8a5cc2", t:"All the steps", p:"Parts 9–11", c:"Put them in order, then try them on a zoo and on Molenwatt."},
+    {svg:'<rect x="7" y="13" width="34" height="27" rx="5" fill="#d9772b"/><path d="M17 13V8h14v5" stroke="#d9772b" stroke-width="4" fill="none"/><path d="M24 19v15M16.500 26.500h15" stroke="#fff" stroke-width="5"/>', col:"#c25e14", t:"The clinic", p:"Part 12", c:"Five sick projects. Which step went wrong?"}
+  ], grad:"linear-gradient(90deg,#4453c4,#b23a62,#1f7a6f,#b56d12,#8a5cc2,#c25e14)", end:"Then ten exam questions."});
+  MS.onVisible(el, done);
+}
+
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "Two measurements", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"You want a model that tells wine from beer. You can measure two things about each glass. Which two would help most?",
+    options:[
+      {t:"Colour and alcohol", ok:true, e:"That's Google's choice. Wine and beer differ in both, and both are easy to measure: colour with a spectrometer, alcohol with a hydrometer."},
+      {t:"The glass's shape and the temperature", ok:false, e:"The same drink can be served in any glass, at any temperature. These tell the model nothing about what's inside."},
+      {t:"The price and the brand name", ok:false, e:"A model needs numbers measured the same way for every glass. A brand name says nothing about the drink itself, and prices overlap."}
+    ],
+    after:"Those two measurements are the "+gl("feature","features")+": the information the model learns from."
+  }, done);
+}
+
+function u3(el, done){
+  el.innerHTML = MS.card("Sort", "Step 0: define the problem",
+    '<p>Before any data, be clear about the question. And listen to the answer it needs. Is it <b>a kind of thing</b>, or <b>a number</b>?</p><div class="s"></div><div class="aft"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[
+      {id:"c", name:"A category", hint:"🍷 or 🍺? One of a few kinds", c:"var(--adv)"},
+      {id:"n", name:"A number", hint:"📏 How much? How many?", c:"var(--core)"}
+    ],
+    items:[
+      {t:"🍷 Is this drink wine or beer?", col:"c"},
+      {t:"⚡ How much electricity will our customers use tomorrow, hour by hour?", col:"n"},
+      {t:"💶 Is this payment fine or suspicious?", col:"c"},
+      {t:"🌡️ How warm will it be at noon?", col:"n"},
+      {t:"🦎 Which of these seven classes does this animal belong to?", col:"c"},
+      {t:"🔌 How many cars will be charging at 18:00?", col:"n"}
+    ],
+    allRight:"You heard all six."
+  }, () => { const a = el.querySelector(".aft"); if(a.innerHTML) return;
+    a.innerHTML = '<div class="two-v"><div style="--c:var(--adv)"><b class="t">'+gl("classification","Classification")+'</b><p>The answer is a <b>category</b>. Wine or beer is a classification job.</p></div><div style="--c:var(--core)"><b class="t">'+gl("regression","Regression")+'</b><p>The answer is a <b>number</b>. Molenwatt\'s forecast is a regression job.</p></div></div>'+
+      '<p>Defining the problem tells you what data to gather, what kind of model to choose, and how to judge whether it works.</p>'+
+      sayBox("Here's a catch. Google's video starts its seven steps with <b>gather data</b>. Other parts of the exam material count <b>define the problem</b> as the first step. We'll call it step 0 and learn both. You'll see why that matters in part 9.");
+    done(); });
+}
+
+/* Unit 4: the main visual */
+const STEPS = ["Gather","Prepare","Choose","Train","Evaluate","Tune","Predict"];
+const CAPS = [
+  "<b>1 · Gather data.</b> Each glass is measured with a spectrometer (colour) and a hydrometer (alcohol), and labelled wine or beer. The more glasses, and the more varied, the better the model can be.",
+  "<b>2 · Prepare the data.</b> Shuffle the order, look at the data (here: roughly as many wines as beers), and split it. The ten on the lower shelf, faded on the chart, are the "+gl("evaluation data")+", kept aside. Shuffle, look, split: that's the whole of step 2.",
+  "<b>3 · Choose a model.</b> Two features and a clear gap between them: a small "+gl("linear model")+" is enough. It's a straight line, starting in a random place.",
+  "<b>4 · Train.</b> With each "+gl("training step")+" the model compares its guesses with the labels and nudges its weights, and the line moves towards the gap. Like learning to drive: clumsy at first, smoother with practice.",
+  "<b>5 · Evaluate.</b> Now the glasses we kept aside are scored against the line. They were never used in training. That's what makes the score honest.",
+  "<b>6 · Tune hyperparameters.</b> Settings you choose, such as the "+gl("learning rate")+" and the number of training steps. Here: more steps. The weights are what the model learns; the hyperparameters are what you set.",
+  "<b>7 · Predict.</b> A new glass, with no label: dark and strong. The line puts it on the wine side. Prediction, or inference: the payoff for all the work before it."
+];
+function u4(el, done){
+  el.innerHTML = MS.card("Visual", "The seven steps, glass by glass", '<div class="q"></div><div class="viz" hidden></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"When you train a model, does it start from good guesses?",
+    options:[
+      {t:"Yes, someone sets sensible starting values.", ok:false, e:"Not in Google's example. Watch step 4."},
+      {t:"No, it starts from random values and improves.", ok:true, e:"It starts from random values and gets better one training step at a time. Watch."}
+    ]
+  }, () => {
+    const v = el.querySelector(".viz"); v.hidden = false;
+    v.innerHTML = '<div class="strip" role="list"></div><div class="l1viz wb"><div class="ch"></div>'+LEGEND+'<div class="stat st4"></div><div class="dials" hidden><span>Learning rate: 3</span><span>Training steps: 100 → 600</span></div></div><div class="stp"></div>';
+    const data = shuffled(glasses(40, 7), 3), evalIdx = new Set([...Array(10).keys()].map(i => 30+i));
+    const trainSet = data.filter((p,i) => !evalIdx.has(i)), evalSet = data.filter((p,i) => evalIdx.has(i));
+    const init = {a:-1.2, b:-2.2, c:2.5};
+    const path = train(init, trainSet, 3, 100), tuned = train(path[100], trainSet, 3, 500).pop();
+    const ch = v.querySelector(".ch"), st = v.querySelector(".st4"), dials = v.querySelector(".dials"), strip = v.querySelector(".strip");
+    const T = troupe(ch, data, [W, H], "Forty drawn glasses of wine and beer, on a chart of colour and alcohol, or on shelves");
+    const late = []; let timer = 0, ended = false;
+    const later = (ms, fn) => late.push(setTimeout(fn, ms));
+    const axes = '<rect x="'+X0+'" y="'+Y1+'" width="'+(X1-X0)+'" height="'+(Y0-Y1)+'" fill="var(--card)" stroke="var(--line)"/><text class="ax" x="'+((X0+X1)/2)+'" y="'+(H-14)+'" text-anchor="middle">Colour: light → dark</text><text class="ax" transform="translate(12 '+((Y0+Y1)/2)+') rotate(-90)" text-anchor="middle">Alcohol: low → high</text>';
+    const line = m => { const e = ends(m); return e ? '<line class="wbline" x1="'+sx(e[0][0])+'" y1="'+sy(e[0][1])+'" x2="'+sx(e[1][0])+'" y2="'+sy(e[1][1])+'"/>' : ''; };
+    const onChart = (o) => { T.back(axes+(o.model ? line(o.model) : '')); T.front(o.front || ""); T.move(i => [sx(data[i].x), sy(data[i].y), i < (o.n === undefined ? 40 : o.n) ? 1 : 0, (o.fade && evalIdx.has(i) ? "dot-fade" : "")+(o.ring && evalIdx.has(i) ? " g-rg" : "")]); };
+    /* on shelves: rank[i] is glass i's place in the row; with split, the last ten go to the lower shelf */
+    const onShelf = (rank, split) => { let b = ""; for(let r=0;r<3;r++) b += plank(18, 41+r*44, 264);
+      T.back(b+plank(18, split ? 197 : 173, 264)+(split ? '<text class="ax" x="18" y="212">Kept back for evaluation: 10</text>' : '')); T.front("");
+      T.move(i => { const k = rank[i], r = Math.floor(k/10); return [32+(k%10)*26.500, (r < 3 ? 32+r*44 : split ? 188 : 164), 1.350, ""]; }); };
+    STEPS.forEach((s,i) => { const b = document.createElement("button"); b.textContent = (i+1)+" "+s; b.setAttribute("role","listitem"); b.onclick = () => { if(ended) go(i); }; strip.appendChild(b); });
+    let go = () => {};
+    const sorted = (() => { const o = data.map((p,i) => i).sort((a,b) => (data[a].w ? 1 : 0)-(data[b].w ? 1 : 0)), r = []; o.forEach((g,k) => { r[g] = k; }); return r; })();
+    function show(s){
+      clearInterval(timer); late.splice(0).forEach(clearTimeout);
+      strip.querySelectorAll("button").forEach((b,i) => { b.classList.toggle("on", i === s); b.classList.toggle("past", i < s); });
+      dials.hidden = s !== 5;
+      if(s === 0){
+        let n = 0; onChart({n:0});
+        timer = setInterval(() => { n += 2; onChart({n}); st.innerHTML = '<span><b>'+Math.min(n,40)+'</b> glasses measured</span>'; if(n >= 40) clearInterval(timer); }, 70);
+        return;
+      }
+      if(s === 1){
+        const say = (t, x) => { st.innerHTML = '<span><b>'+t+'</b></span>'+(x || ""); };
+        onShelf(sorted); say("As they came in: beers first, then wines");
+        later(1700, () => { onShelf(data.map((p,i) => i)); say("Shuffled", '<span>Wine: <b>'+data.filter(p=>p.w).length+'</b> · Beer: <b>'+data.filter(p=>!p.w).length+'</b></span>'); });
+        later(3700, () => { onShelf(data.map((p,i) => i), true); say("Split", '<span>Training: <b>30</b> · Evaluation: <b>10</b></span>'); });
+        return;
+      }
+      if(s === 2){ onChart({fade:1, model:init}); st.innerHTML = '<span>A straight line, <b>random start</b></span>'; return; }
+      if(s === 3){
+        let k = 0; onChart({fade:1, model:path[0]});
+        timer = setInterval(() => { k = Math.min(100, k + Math.max(1, Math.round(k*.1))); T.back(axes+line(path[k])); st.innerHTML = '<span>Training step <b>'+k+'</b></span><span>Right on training glasses: <b>'+right(path[k], trainSet)+' of 30</b></span>'; if(k >= 100) clearInterval(timer); }, 90);
+        return;
+      }
+      if(s === 4){ onChart({ring:1, model:path[100]}); st.innerHTML = '<span>Evaluation: <b>'+right(path[100], evalSet)+' of 10</b> right</span><span>Ringed: the glasses it never saw</span>'; return; }
+      if(s === 5){ onChart({model:tuned}); st.innerHTML = '<span>After tuning: <b>'+right(tuned, evalSet)+' of 10</b> evaluation glasses right</span>'; return; }
+      if(s === 6){ const np = {x:.82, y:.8, w:true}; onChart({model:tuned, front:'<g transform="translate('+sx(np.x)+' '+sy(np.y)+')" class="newg"><circle r="17" class="dot-new"/><g transform="scale(1.300)">'+glassArt({w:isWine(tuned, np), x:np.x})+'</g><text x="15" y="-9" font-size="15" font-weight="800" fill="var(--ink)">?</text></g>'}); st.innerHTML = '<span>Prediction: <b>'+(isWine(tuned, np) ? "wine" : "beer")+'</b></span>'; }
+    }
+    MS.stepper(v.querySelector(".stp"), {caps:CAPS, lastLabel:"Done", show:s => show(s)}, () => {
+      ended = true; done();
+      v.querySelector(".st-cap").innerHTML = "Tap any step in the strip to see it again.";
+      go = i => { show(i); v.querySelector(".st-cap").innerHTML = CAPS[i]; };
+    });
+    v.scrollIntoView({behavior:"smooth", block:"start"});
+  });
+}
+
+/* Unit 5: shuffle and imbalance */
+function u5(el, done){
+  el.innerHTML = MS.card("Play", "Shuffle and imbalance",
+    sayBox("Two things can quietly ruin your data before training even starts. Try them both.")+
+    '<div class="two">'+
+      '<div class="panel"><h4>Order</h4><p class="small" style="margin:0 0 6px">The glasses arrive sorted: all the beers first, then all the wines. The model tastes them one by one, in that order.</p><div class="wb shf"></div>'+
+        '<span class="seg" role="group" aria-label="Order"><button class="so" aria-pressed="false">Train sorted</button><button class="sh" aria-pressed="false">Train shuffled</button></span>'+
+        '<div class="wb ch5"></div><div class="stat s5a"></div><p class="note n5a"></p></div>'+
+      '<div class="panel"><h4>Balance</h4><p class="small" style="margin:0 0 6px">Drag to change how many of 100 glasses are wine.</p>'+
+        '<label class="fcctrl" style="margin:0"><span>Wines</span><input type="range" min="10" max="50" step="5" value="50" class="bal" aria-label="Number of wines out of 100"><b class="bv">50</b></label>'+
+        '<div class="wb bar5"></div><div class="stat s5b"></div><p class="note n5b"></p><p class="small"><span class="kr5"></span>wine found &nbsp; <span class="kr5 mi"></span>wine missed</p></div>'+
+    '</div><p class="small">Made-up numbers.</p><div class="after"></div>');
+  const data = glasses(40, 7), beersFirst = data.filter(p=>!p.w).concat(data.filter(p=>p.w));
+  const good = train({a:-1, b:-1, c:1}, data, 3, 400).pop();
+  const allBeer = {a:0.001, b:1, c:-.97}, allWine = {a:0.001, b:1, c:-.04}, start = {a:-1, b:-2, c:2.4};
+  const ch = el.querySelector(".ch5"); let used = new Set(), timer = 0, wait5 = 0;
+  const bar5 = el.querySelector(".bar5");
+  const lerp = (m1,m2,t) => ({a:m1.a+(m2.a-m1.a)*t, b:m1.b+(m2.b-m1.b)*t, c:m1.c+(m2.c-m1.c)*t});
+  /* the shelf: 40 glasses in the order the model meets them */
+  const shelf = troupe(el.querySelector(".shf"), beersFirst, [300, 78], "Forty glasses on a shelf, in the order the model learns them"), mixed = shuffled(beersFirst.map((p,i) => i), 5), place = []; mixed.forEach((g,k) => { place[g] = k; });
+  shelf.back(plank(4, 33, 292)+plank(4, 70, 292));
+  const line5 = (mix, now) => shelf.move(i => { const k = mix ? place[i] : i, on = k === now; return [12+(k%20)*14.500, (k < 20 ? 24 : 61)-(on ? 5 : 0), on ? 1.500 : 1, now !== undefined && k > now ? "g-wait" : ""]; });
+  line5(false);
+  function play(frames, final, note, mix){
+    clearInterval(timer); let f = 0; const last = (frames.length-1)*12, slow = Math.max(1, Math.round(40/last));
+    timer = setInterval(() => {
+      line5(mix, Math.min(39, Math.floor(f/last*40)));
+      const seg = Math.min(frames.length-2, Math.floor(f/12)), t = f/12-Math.floor(f/12);
+      const m = f >= (frames.length-1)*12 ? frames[frames.length-1] : lerp(frames[seg], frames[seg+1], t);
+      ch.innerHTML = chart({pts:data, model:m});
+      if(f >= (frames.length-1)*12){ clearInterval(timer); line5(mix); el.querySelector(".s5a").innerHTML = '<span><b>Score: '+Math.round(right(final, data)/data.length*100)+'%</b></span>'; el.querySelector(".n5a").innerHTML = note; }
+      f += 1/slow;
+    }, 60);
+  }
+  ch.innerHTML = chart({pts:data, model:start});
+  el.querySelector(".so").onclick = () => { setSeg("so"); clearTimeout(wait5); el.querySelector(".n5a").textContent = "Learning the beers first…"; el.querySelector(".s5a").innerHTML = ""; line5(false); play([start, allBeer, allBeer, allWine], allWine, "First it learned \"everything is beer\". Then the wines arrived and it flipped to \"everything is wine\". <b>The model learned the order, not the drinks.</b>"); used.add("o"); check(); };
+  el.querySelector(".sh").onclick = () => { setSeg("sh"); el.querySelector(".n5a").textContent = "Mixing them first…"; el.querySelector(".s5a").innerHTML = ""; clearInterval(timer); line5(true); ch.innerHTML = chart({pts:data, model:start}); clearTimeout(wait5); wait5 = setTimeout(() => { el.querySelector(".n5a").textContent = "Learning a mix of both…"; play([start, good], good, "With the order shuffled, the line settles in the gap between wine and beer.", true); }, 1100); used.add("o"); check(); };
+  function setSeg(k){ el.querySelector(".so").setAttribute("aria-pressed", k==="so"); el.querySelector(".sh").setAttribute("aria-pressed", k==="sh"); }
+  function bal(){
+    const w = +el.querySelector(".bal").value; el.querySelector(".bv").textContent = w;
+    let score, found, note;
+    if(w <= 20){ score = 100 - w; found = 0; note = score+"% sounds great. But it calls everything beer and never finds a single wine."; }
+    else { found = Math.round(w*.94); score = 95; note = w === 50 ? "Balanced: it learns both drinks." : "Still enough wines to learn from, but keep an eye on it."; }
+    let g = ""; for(let i=0;i<100;i++){ const W5 = i < w, hit = i < found; g += '<g transform="translate('+(10+(i%20)*14.700)+' '+(13+Math.floor(i/20)*18)+')">'+(W5 ? '<circle r="7.600" class="'+(hit ? "g-ok" : "g-miss")+'"/>' : '')+'<g transform="scale(.86)">'+glassArt({w:W5, x:W5 ? .7 : .35})+'</g></g>'; }
+    bar5.innerHTML = '<svg viewBox="0 0 300 98" role="img" aria-label="'+w+' wines and '+(100-w)+' beers. Wines found: '+found+'">'+g+'</svg>';
+    el.querySelector(".s5b").innerHTML = '<span><b>Score: '+score+'%</b></span><span>Wines found: '+found+' of '+w+'</span>';
+    el.querySelector(".n5b").textContent = note;
+  }
+  el.querySelector(".bal").oninput = () => { bal(); if(+el.querySelector(".bal").value <= 20){ used.add("b"); check(); } };
+  bal();
+  function check(){
+    if(used.size === 2 && !el.dataset.done){
+      el.dataset.done = "1";
+      el.querySelector(".after").innerHTML = sayBox("Shuffle, so the order can't teach the model anything. Look at the balance, so a high score can't fool you. Both happen in step 2, prepare.");
+      MS.react(true, "Two traps spotted!", .03); done();
+    }
+  }
+}
+
+/* Unit 6: split the data */
+function u6(el, done){
+  el.innerHTML = MS.card("Play", "Split the data",
+    '<p>Drag to choose how many of 100 glasses go to training. The rest are kept back for evaluation. Then score the model both ways.</p>'+
+    '<div class="play"><label class="fcctrl" style="margin:0"><span>Training share</span><input type="range" min="50" max="95" step="5" value="80" class="sp" aria-label="Share of glasses used for training"><b class="spv"></b></label>'+
+    '<div class="wb tab6"></div>'+
+    '<div class="btnrow"><button class="btn small ghost btr">Score on the training data</button><button class="btn small ghost bev">Score on the evaluation data</button></div>'+
+    '<div class="stat s6"></div><p class="note n6"></p><p class="small">Made-up numbers.</p></div><div class="after"></div>');
+  const data = shuffled(glasses(100, 3, .5, .2), 6);
+  let model, k, used = new Set();
+  const T6 = troupe(el.querySelector(".tab6"), data, [320, 212], "One hundred glasses: some on the training table, the rest on the evaluation table");
+  /* everybody walks to a table; after scoring, the wrong guesses are ringed */
+  function seat(which){
+    T6.back('<rect x="2" y="2" width="316" height="112" rx="10" class="tb-tr"/><rect x="2" y="124" width="316" height="86" rx="10" class="tb-ev"/><text class="ax tbt" x="12" y="18">Training: '+k+'</text><text class="ax tbt" x="12" y="140">Kept back for evaluation: '+(100-k)+'</text>');
+    T6.move(i => { const tr = i < k, j = tr ? i : i-k; return [16+(j%20)*15.200, (tr ? 32 : 154)+Math.floor(j/20)*17.500, 1, which && (which === "t") === tr ? (isWine(model, data[i]) === data[i].w ? "" : "g-wrong") : which ? "g-wait" : ""]; });
+  }
+  function fit(){
+    k = +el.querySelector(".sp").value;
+    el.querySelector(".spv").textContent = k+"/"+(100-k);
+    seat();
+    model = train({a:-1, b:-1, c:1}, data.slice(0,k), 3, 300).pop();
+    el.querySelector(".s6").innerHTML = ""; el.querySelector(".n6").textContent = k >= 95 ? "Only 5 glasses left to test on. One lucky or unlucky glass moves the score by 20%." : "";
+  }
+  el.querySelector(".sp").oninput = fit; fit();
+  el.querySelector(".btr").onclick = () => {
+    const tr = data.slice(0,k); const pct = Math.round(right(model, tr)/tr.length*100);
+    el.querySelector(".s6").innerHTML = '<span><b>Training data: '+pct+'%</b></span>';
+    seat("t"); MS.say("That looks good, and no wonder: the line was fitted to these very glasses.", "", 4200); used.add("t"); check();
+  };
+  el.querySelector(".bev").onclick = () => {
+    const ev = data.slice(k); const n = right(model, ev);
+    el.querySelector(".s6").innerHTML = '<span><b>Evaluation data: '+Math.round(n/ev.length*100)+'%</b> ('+n+' of '+ev.length+')</span>';
+    seat("e"); MS.say("This is the honest number: glasses it has never seen.", "", 4200); used.add("e"); check();
+  };
+  function check(){ if(used.size === 2 && !el.dataset.done){ el.dataset.done = "1"; el.querySelector(".after").innerHTML = sayBox("Most for training, the rest kept back. A common choice is 80/20 or 70/30, and the summary in the exam material names both. Never judge a model by its score on the data it trained on."); MS.react(true, "Honest scores only!", .03); done(); } }
+}
+
+/* Unit 7: draw the line, then train */
+function u7(el, done){
+  el.innerHTML = MS.card("Play", "Draw the line, then train",
+    sayBox("Now you be the model. Drag the two gold handles to split wine from beer.")+
+    '<div class="l1viz wb"><div class="ch7"></div>'+LEGEND+'<div class="stat s7"></div>'+
+    '<div class="btnrow" style="justify-content:center"><button class="btn small trn">Train</button><button class="btn small ghost evb" disabled>Evaluate on new glasses</button></div><p class="note n7" style="text-align:center"></p></div><div class="after"></div>');
+  const data = glasses(40, 7), fresh = glasses(10, 21);
+  let H = [[.1,.85],[.9,.15]], model = null, phase = "draw";
+  const ch = el.querySelector(".ch7");
+  function fromHandles(){
+    const [p,q] = H; let a = -(q[1]-p[1]), b = q[0]-p[0]; const n = Math.hypot(a,b) || 1; a = a/n*5; b = b/n*5;
+    let m = {a, b, c:-(a*p[0]+b*p[1])};
+    const flip = {a:-m.a, b:-m.b, c:-m.c};
+    return right(flip, data) > right(m, data) ? flip : m;
+  }
+  function draw(){
+    if(phase === "draw") model = fromHandles();
+    ch.innerHTML = chart({pts: phase === "eval" ? data.concat(fresh) : data, model, handles: phase === "draw" ? H : null, ring: phase === "eval" ? new Set([...Array(10).keys()].map(i => 40+i)) : null});
+    el.querySelector(".s7").innerHTML = phase === "eval" ? '<span><b>New glasses: '+right(model, fresh)+' of 10 right</b></span><span>Training glasses: '+right(model, data)+' of 40</span>' : '<span>Right: '+right(model, data)+' of 40</span>';
+    if(phase === "draw") grips();
+  }
+  /* While you drag, the picture stays put and only the line and the handle move: redrawing would drop the handle. */
+  function nudge(i, x, y){
+    const o = H[1-i], q = [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))];
+    if(Math.hypot(q[0]-o[0], q[1]-o[1]) < .06) return;
+    H[i] = q; model = fromHandles();
+    const e = ends(model), ln = ch.querySelector(".wbline");
+    if(e && ln){ ln.setAttribute("x1", sx(e[0][0])); ln.setAttribute("y1", sy(e[0][1])); ln.setAttribute("x2", sx(e[1][0])); ln.setAttribute("y2", sy(e[1][1])); }
+    ch.querySelectorAll('[data-h="'+i+'"]').forEach(c => { c.setAttribute("cx", sx(q[0])); c.setAttribute("cy", sy(q[1])); });
+    el.querySelector(".s7").innerHTML = '<span>Right: '+right(model, data)+' of 40</span>';
+  }
+  function grips(){
+    const svg = ch.querySelector("svg"); svg.removeAttribute("role");
+    svg.querySelectorAll(".handle").forEach(hd => {
+      const i = +hd.dataset.h, hit = hd.cloneNode(); hit.setAttribute("class", "grip"); hit.setAttribute("r", "24"); hd.before(hit);
+      hd.setAttribute("tabindex", "0"); hd.setAttribute("role", "button"); hd.setAttribute("aria-label", (i ? "Right" : "Left")+" handle of the line. Drag it, or use the arrow keys.");
+      [hd, hit].forEach(t => {
+        let on = false;
+        t.addEventListener("pointerdown", e => { e.preventDefault(); on = true; try{ t.setPointerCapture(e.pointerId); }catch(_){} hd.classList.add("held"); });
+        t.addEventListener("pointermove", e => { if(!on || phase !== "draw") return;
+          const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); nudge(i, (p.x-X0)/(X1-X0), (Y0-p.y)/(Y0-Y1)); });
+        const off = () => { on = false; hd.classList.remove("held"); };
+        t.addEventListener("pointerup", off); t.addEventListener("pointercancel", off);
+      });
+      hd.addEventListener("keydown", e => { const d = {ArrowLeft:[-.03,0], ArrowRight:[.03,0], ArrowUp:[0,.03], ArrowDown:[0,-.03]}[e.key];
+        if(d && phase === "draw"){ e.preventDefault(); nudge(i, H[i][0]+d[0], H[i][1]+d[1]); } });
+    });
+  }
+  draw();
+  el.querySelector(".trn").onclick = () => {
+    const mine = right(model, data); phase = "train"; el.querySelector(".trn").disabled = true;
+    const path = train(model, data, 3, 60); let k = 0;
+    const t = setInterval(() => { k = Math.min(60, k+2); model = path[k]; draw(); el.querySelector(".s7").innerHTML = '<span>Training step '+k+'</span><span>Right: '+right(model, data)+' of 40</span>'; if(k >= 60){ clearInterval(t); el.querySelector(".evb").disabled = false; el.querySelector(".n7").innerHTML = "Your line: "+mine+" of 40. After training: "+right(model, data)+" of 40."; } }, 60);
+  };
+  el.querySelector(".evb").onclick = () => {
+    phase = "eval"; draw(); el.querySelector(".evb").disabled = true;
+    el.querySelector(".after").innerHTML = sayBox("You placed a line by eye. Training places it by maths, a little better with every step. And on glasses it has never seen, the ringed ones, it still holds up. That's the point.");
+    MS.react(true, "Trained and tested!", .03); done();
+  };
+}
+
+/* Unit 8: tune the learning rate */
+const RATES = [["tiny",.02],["small",.08],["medium",.35],["big",1.8],["huge",2.15]];
+const STEPSV = [10,25,50,100,250,500];
+function u8(el, done){
+  el.innerHTML = MS.card("Play", "Tune the learning rate",
+    '<p>Here the model is a flat line: "above it is wine". Set the learning rate and the number of training steps, then press Train and watch.</p>'+
+    '<div class="play"><label class="fcctrl" style="margin:0"><span>Learning rate</span><input type="range" min="0" max="4" step="1" value="0" class="lr" aria-label="Learning rate"><b class="lrv"></b></label>'+
+    '<label class="fcctrl" style="margin:0"><span>Training steps</span><input type="range" min="0" max="5" step="1" value="0" class="ns" aria-label="Number of training steps"><b class="nsv"></b></label>'+
+    '<div class="wb ch8"></div><div class="btnrow" style="justify-content:center"><button class="btn small tr8">Train</button></div><div class="stat s8"></div><p class="note n8" style="text-align:center"></p><p class="small">Made-up numbers.</p></div><div class="after"></div>');
+  const data = glasses(40, 7), target = .5, t0 = .95;
+  const ch = el.querySelector(".ch8"), tries = new Set(); let timer = 0;
+  const flat = t => ({a:0, b:1, c:-t});
+  const lab = () => { el.querySelector(".lrv").textContent = RATES[+el.querySelector(".lr").value][0]; el.querySelector(".nsv").textContent = STEPSV[+el.querySelector(".ns").value]; };
+  el.querySelectorAll("input").forEach(i => i.oninput = lab); lab();
+  ch.innerHTML = chart({pts:data, model:flat(t0)});
+  el.querySelector(".tr8").onclick = () => {
+    clearInterval(timer);
+    const [rn, f] = RATES[+el.querySelector(".lr").value], n = STEPSV[+el.querySelector(".ns").value];
+    const path = [t0]; let t = t0; for(let i=0;i<n;i++){ t = t - f*(t - target); path.push(Math.max(-.4, Math.min(1.4, t))); }
+    const shown = path.filter((v,i) => n <= 60 || i % Math.ceil(n/60) === 0 || i === n);
+    let k = 0; el.querySelector(".n8").textContent = "";
+    timer = setInterval(() => {
+      const v = shown[k]; ch.innerHTML = chart({pts:data, model:flat(Math.max(0.001, Math.min(.999, v)))});
+      el.querySelector(".s8").innerHTML = '<span>Training steps done: '+Math.round(k/(shown.length-1)*n)+'</span>';
+      if(++k >= shown.length){
+        clearInterval(timer);
+        const end = path[path.length-1], miss = Math.abs(end - target);
+        let note;
+        if(rn === "huge") note = "<b>Too big.</b> Every nudge overshoots further than the last: it never settles.";
+        else if(rn === "big") note = miss > .03 ? "<b>Too big.</b> It keeps jumping past the gap and swings from side to side." : "It swung from side to side a lot before it settled. A smaller rate would get there more smoothly.";
+        else if(miss > .03) note = "<b>Too slow.</b> It ran out of steps before it reached the gap. Try more steps, or a bigger rate.";
+        else note = "<b>Just right.</b> It settled in the gap.";
+        el.querySelector(".n8").innerHTML = note;
+        tries.add(rn+n);
+        if(tries.size >= 3 && !el.dataset.done){
+          el.dataset.done = "1";
+          el.querySelector(".after").innerHTML = sayBox("The learning rate is how big each nudge is. The number of training steps is how many nudges you get. You set both before training: they're "+gl("hyperparameter","hyperparameters")+". Tuning them is step 6.");
+          MS.react(true, "That's tuning!", .03); done();
+        }
+      }
+    }, 50);
+  };
+}
+
+/* Unit 9: order */
+function u9(el, done){
+  el.innerHTML = MS.card("Order", "Put the steps in order", '<p>Put step 0 and Google\'s seven steps in order. Drag a step by its ⋮⋮ handle, or use the arrows.</p><div class="o"></div>');
+  MS.order(el.querySelector(".o"), {
+    items:[
+      ["Define the problem","Know the question and the job."],
+      ["Gather data","Measure, collect, label."],
+      ["Prepare the data","Shuffle, look, split."],
+      ["Choose a model","Fit the model to the problem."],
+      ["Train","Training steps nudge the weights."],
+      ["Evaluate","Score on data the model hasn't seen."],
+      ["Tune hyperparameters","Learning rate, number of steps."],
+      ["Predict","Answer new questions."]
+    ],
+    allRight:"Step 0 and all seven in order.",
+    feedback:"Step 0, then Google's seven.",
+    after: MS.trap({
+      title:"Which seven? And which comes first?",
+      says:"Three different lists. Google's video: gather, prepare, choose, train, evaluate, tune, predict. The topic summary: define the problem, gather and preprocess, split the data, select an algorithm, train, evaluate, deploy and monitor. The overview's model answer: data collection and preparation, preprocessing and feature engineering, model selection and training, evaluation, optimisation, deployment, monitoring. For \"the first step\", the video says <i>gather data</i>; the summary and a model answer say <i>define the problem</i> (and gather data).",
+      right:"They describe the same journey, cut up differently. The video's seven are the ones the course is named after.",
+      exam:"Read the wording. If the options use the video's words (gather, prepare, choose, train, evaluate, tune, predict), go with Google's seven. If an option says \"define the problem and gather data\" is the first step, that matches the material too. Tick every option that matches one of the material's versions, and don't tick steps that appear in none of them."
+    })
+  }, done);
+}
+
+/* Unit 10: the zoo */
+const ZOO = [
+  {title:"The data", code:"Gather and prepare", body:"<p>Each animal is a row of numbers, such as has feathers, lays eggs, number of legs. The last column is the <b>label</b>: which of 7 classes it belongs to.</p>"},
+  {title:"Labels 1–7 become 0–6", code:"Prepare", body:"<p>The classes were numbered 1 to 7, but the model expects 0 to 6. The fix is simple: subtract one from every label.</p>"},
+  {title:"17 numeric columns", code:"Prepare", body:"<p>Every column is described to the model as a numeric <b>feature column</b>.</p><p class=\"hint\">The material says \"all 17 columns\" and doesn't say clearly whether that includes the label. If a question gives 17 as the number of numeric feature columns, that's the material's figure.</p>"},
+  {title:"A linear classifier, 7 classes", code:"Choose and train", body:"<p>The model is a linear classifier, told there are 7 classes. Training and evaluating are one call each: <span class=\"cd\">train</span> and <span class=\"cd\">evaluate</span>.</p>"},
+  {title:"About 90% on 40 rows", code:"Evaluate", body:"<p>The evaluation set has 40 animals, and the model gets about 90% right. The material warns: with so few rows, that number isn't reliable.</p>"},
+  {title:"Switch to a deep neural network", code:"Choose again", body:"<p>Swap the linear classifier for a deep neural network by adding <b>hidden units</b>, here three layers of <b>30, 20 and 10</b>. The feature columns are wrapped in an <b>indicator column</b> so the network can use them. Little else changes.</p>"}
+];
+/* Our own little zoo, made up in the style of the dataset: [picture, name, feathers, eggs, milk, legs, class 1-7] */
+const CLS = ["Mammals","Birds","Reptiles","Fish","Amphibians","Insects","Other small animals"];
+const HERD = [["🐶","dog",0,0,1,4,1],["🐱","cat",0,0,1,4,1],["🐮","cow",0,0,1,4,1],["🐷","pig",0,0,1,4,1],["🐭","mouse",0,0,1,4,1],["🐰","rabbit",0,0,1,4,1],["🐻","bear",0,0,1,4,1],["🐼","panda",0,0,1,4,1],["🐯","tiger",0,0,1,4,1],["🦁","lion",0,0,1,4,1],["🐘","elephant",0,0,1,4,1],["🐴","horse",0,0,1,4,1],["🐑","sheep",0,0,1,4,1],["🐳","whale",0,0,1,0,1],["🐬","dolphin",0,0,1,0,1],["🦇","bat",0,0,1,2,1],
+  ["🐔","chicken",1,1,0,2,2],["🐧","penguin",1,1,0,2,2],["🦅","eagle",1,1,0,2,2],["🦆","duck",1,1,0,2,2],["🦉","owl",1,1,0,2,2],["🐦","sparrow",1,1,0,2,2],["🦃","turkey",1,1,0,2,2],
+  ["🐢","tortoise",0,1,0,4,3],["🐊","crocodile",0,1,0,4,3],["🦎","lizard",0,1,0,4,3],["🐍","snake",0,1,0,0,3],
+  ["🐟","herring",0,1,0,0,4],["🐠","angelfish",0,1,0,0,4],["🐡","pufferfish",0,1,0,0,4],
+  ["🐸","frog",0,1,0,4,5],
+  ["🐝","bee",0,1,0,6,6],["🐞","ladybird",0,1,0,6,6],["🐜","ant",0,1,0,6,6],["🦋","butterfly",0,1,0,6,6],
+  ["🐙","octopus",0,1,0,8,7],["🦀","crab",0,1,0,10,7],["🐌","snail",0,1,0,0,7],["🕷️","spider",0,1,0,8,7]];
+function u10(el, done){
+  el.innerHTML = MS.card("Play", "The seven steps in Google's code: the zoo",
+    '<p>In Google\'s overview video, the seven steps run on real code with a small zoo dataset: animals described by numbers, sorted into 7 classes. Here\'s a little zoo of our own in the same style. <b>Tap an animal</b> to see its row.</p>'+
+    '<div class="z"></div><div class="btnrow"><button class="btn small zgo">Sort the zoo into its 7 classes</button></div><div class="q" hidden></div><div class="tl" hidden><h3>Now the real one, step by step</h3><p>These details come up in the exam. Open all six.</p><div class="t"></div></div><div class="aft"></div>');
+  const herd = shuffled(HERD.map((a,i) => ({id:i, a})), 4);
+  const zoo = MS.crowd(el.querySelector(".z"), {items:herd, home:() => "The zoo", cell:[46, 38], kind:t => t.a[0],
+    draw:(c, t, z) => { c.font = Math.round(z*.72)+"px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(t.a[0], 0, z*.04); },
+    label:"A little zoo of 39 animals, which sort themselves into seven classes",
+    tip:t => '<div class="prk-r"><span style="font-size:2rem">'+t.a[0]+'</span><table><tr>'+["animal","feathers","eggs","milk","legs","class (label)"].map(x => '<th>'+x+'</th>').join("")+'</tr><tr>'+t.a.slice(1,6).concat(t.a[6]-(minus ? 1 : 0)).map(v => '<td>'+v+'</td>').join("")+'</tr></table></div>'});
+  let minus = false; const by = d => t => (t.a[6]-d)+" · "+CLS[t.a[6]-1], q = el.querySelector(".q");
+  const SORT = {sql:"class", by:by(0), cap:'Seven classes. The dataset numbers them <b>1 to 7</b>: that number is the label.'};
+  el.querySelector(".zgo").onclick = e => { e.target.parentElement.remove(); zoo.play([SORT]); q.hidden = false;
+    MS.mcq(q, {q:"The labels run from 1 to 7. The model starts counting at 0 and expects 0 to 6. What do you do?", options:[
+      {t:"Add an empty class 0", ok:false, e:"Then the model would have eight classes, and one of them has no animals."},
+      {t:"Subtract one from every label", ok:true, e:"1 becomes 0, 7 becomes 6. The animals stay in the same groups."},
+      {t:"Leave out class 7", ok:false, e:"Poor octopus. You'd throw data away, and class 0 would still be empty."}]},
+    () => { minus = true; zoo.play([SORT, {sql:"class − 1", by:by(1), cap:'One less for every label: now <b>0 to 6</b>. Same animals, same groups.'}]);
+      const tl = el.querySelector(".tl"); tl.hidden = false;
+      MS.tiles(tl.querySelector(".t"), {tiles:ZOO.map((z,i) => Object.assign({c:["var(--found)","var(--found)","var(--found)","var(--core)","var(--deep)","var(--adv)"][i]}, z))}, () => {
+        el.querySelector(".aft").innerHTML = sayBox("Same seven steps, now in code. Three numbers to remember: labels 0–6, 17 columns, hidden units 30, 20, 10. Lesson 3 opens up these models properly.");
+        done(); }); }); };
+}
+
+/* Unit 11: sort Molenwatt's tasks */
+function u11(el, done){
+  el.innerHTML = MS.card("Sort", "Wiekje's seven steps", MS.char("wiek","Here's my to-do list for the new forecast. Which step does each task belong to?")+'<div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[
+      {id:"pd", name:"Problem and data", hint:"steps 0–2", c:"var(--found)"},
+      {id:"mo", name:"Model", hint:"steps 3–4", c:"var(--core)"},
+      {id:"ck", name:"Check", hint:"steps 5–6", c:"var(--deep)"},
+      {id:"us", name:"Use", hint:"step 7", c:"var(--adv)"}
+    ],
+    items:[
+      {t:"Decide the forecast is a number per hour: a regression job", col:"pd"},
+      {t:"Collect three years of hourly demand and weather", col:"pd"},
+      {t:"Shuffle the records and hold back last winter", col:"pd"},
+      {t:"Pick a model that predicts a number from temperature and calendar", col:"mo"},
+      {t:"Let the model nudge its weights over thousands of training steps", col:"mo"},
+      {t:"Test the model on last winter, which it never trained on", col:"ck"},
+      {t:"Try a smaller learning rate and compare the scores", col:"ck"},
+      {t:"Run tomorrow's forecast every morning", col:"us"}
+    ],
+    allRight:"All eight in the right place.",
+    notesIntro:"The two cards people most often misplace:",
+    notes:[
+      "<b>Hold back last winter → Problem and data (prepare).</b> Splitting the data is part of preparing it, even though it's used later to evaluate.",
+      "<b>Try a smaller learning rate → Check (tune).</b> The learning rate is a hyperparameter, and tuning comes after a first evaluation."
+    ]
+  }, done);
+}
+
+/* Unit 12: which step went wrong */
+const SICK = [
+  {ic:"⚡", who:"Molenwatt's forecast", sym:["Scored <b>99%</b> in the test","Then got a cold week badly wrong","It was tested on the same data it trained on"], step:2,
+   near:{5:"Close. The test is where it went wrong, but the data for a fair test should have been set aside earlier.", 4:"Training for more steps on the same data won't make the score honest."},
+   cure:"<b>Step 2, prepare: hold data back.</b> The 99% was flattered, because the model had already seen those hours. That says how well it remembers, not how well it predicts. Step 5, evaluate, needs data the model has never seen."},
+  {ic:"💶", who:"Grachtenbank's payment model", sym:["Payments arrived sorted by date","It trained from January to December, in that order","It's good at December and poor at everything else"], step:2,
+   near:{1:"The data itself is fine. Look at what happened to it before training.", 4:"Training did its job. What was wrong with what it was given?"},
+   cure:"<b>Step 2, prepare: shuffle.</b> The order itself can teach the model something misleading. Shuffling doesn't change any labels: each payment keeps its own. (For this kind of model, the order should carry no meaning.)"},
+  {ic:"🎢", who:"The wine-or-beer line", sym:["The line jumps from one side to the other","It never settles, however long it trains","The data is shuffled, balanced and split"], step:6,
+   near:{4:"Close. You see it during training, but which setting makes the jumps so big?", 3:"A straight line is fine for this job. You saw it work."},
+   cure:"<b>Step 6, tune: a smaller learning rate.</b> The learning rate sets the size of each jump. Too big, and the line keeps leaping over the best place."},
+  {ic:"📞", who:"The helpdesk project", sym:["The model works perfectly","It predicts <b>which</b> customers will ring","The helpdesk wanted to know <b>how many</b> calls to expect"], step:0,
+   near:{3:"The model does what it was built for. Was it built for the right question?", 7:"The predictions are right. They answer a question nobody asked."},
+   cure:"<b>Step 0, define the problem.</b> \"Which customers?\" is a category for each one: classification. \"How many calls?\" is a number: regression. A different question needs different data and a different model."},
+  {ic:"🌞", who:"The solar forecast", sym:["Spot on in June and July","Hopeless in December","All its data came from one summer"], step:1,
+   near:{2:"You can't prepare data you haven't got.", 5:"Evaluating would have shown it, if there had been any winter data."},
+   cure:"<b>Step 1, gather data.</b> A model only knows what it has seen. The more data, and the more varied, the better it can be. This one needs winters too."}
+];
+function u12(el, done){
+  const NM = ["Define","Gather","Prepare","Choose","Train","Evaluate","Tune","Predict"];
+  el.innerHTML = MS.card("Clinic", "Which step went wrong?", '<p>Five sick projects are in the waiting room. Read the symptoms, then tap the step that needs treatment.</p><ol class="cl-w" aria-hidden="true">'+SICK.map(p => '<li>'+p.ic+'<i>🤒</i></li>').join("")+'</ol><div class="clin"></div><div class="aft"></div>');
+  const box = el.querySelector(".clin"), wait = el.querySelectorAll(".cl-w li"); let k = 0;
+  function next(){
+    const p = SICK[k]; wait.forEach((w,i) => w.classList.toggle("now", i === k));
+    box.innerHTML = '<div class="cl-c"><div class="cl-p" aria-hidden="true"><span>'+p.ic+'</span><i>🤒</i></div><div><h3>'+p.who+'</h3><ul>'+p.sym.map((s,i) => '<li style="animation-delay:'+(i*.35)+'s">'+s+'</li>').join("")+'</ul></div></div><div class="cl-s" role="group" aria-label="Which step?">'+NM.map((n,i) => '<button type="button" data-i="'+i+'"><b>'+i+'</b>'+n+'</button>').join("")+'</div><div class="cl-m" aria-live="polite"></div>';
+    const m = box.querySelector(".cl-m"); let miss = 0;
+    box.querySelectorAll(".cl-s button").forEach(b => b.onclick = () => { const i = +b.dataset.i;
+      if(i !== p.step){ miss++; b.disabled = true; b.classList.add("no"); m.innerHTML = '<p>'+(p.near[i] || "That step looks healthy. Read the symptoms again.")+(miss > 2 ? ' <b>Hint:</b> look at step '+p.step+'.' : '')+'</p>'; MS.react(false, "Not that one.", -.02); return; }
+      box.querySelectorAll(".cl-s button").forEach(x => x.disabled = true); b.classList.add("yes"); box.querySelector(".cl-c").classList.add("well"); box.querySelector(".cl-p i").textContent = "😀"; wait[k].querySelector("i").textContent = "😀"; wait[k].classList.add("well");
+      m.innerHTML = '<p>'+p.cure+'</p>'+(k < SICK.length-1 ? '<div class="btnrow"><button type="button" class="btn small cl-n">Next patient →</button></div>' : ''); MS.react(true, "Cured!");
+      if(k < SICK.length-1) m.querySelector(".cl-n").onclick = () => { k++; next(); };
+      else { el.querySelector(".aft").innerHTML = sayBox("Everyone's cured. Two of the five were step 2, prepare: <b>shuffle, look, split</b>. It's the least exciting step, and the one that goes wrong most easily."); done(); } });
+  }
+  next();
+}
+
+/* Unit 13: exam practice */
+const PRACTICE = MS_BANK["l2-seven-steps"]; /* the questions live in assets/bank.js */
+function u13(el, done){
+  el.innerHTML = MS.card("Exam practice", "Ten exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right, just like the real exam. Answer all ten, then check.</p>'+
+    '<p class="hint">The real exam\'s pass mark is 9 of 15 (60%), so aim for 6 or more here.</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {
+    id:"l2-seven-steps", questions:PRACTICE, passAt:6,
+    msgFull:"Full marks. Gewichtje is doing a little dance.",
+    msgPass:"A pass at exam pace. Read the explanations for the ones you missed.",
+    msgFail:"Not yet. Read the explanations, scroll back up if you need to, then press Try again."
+  }, done);
+}
+
+/* Unit 14: recap */
+function u14(el, done){
+  el.innerHTML = MS.card("Recap", "Say it, then flip it", '<p>Say each answer out loud, then turn the card over.</p><div class="f"></div>');
+  const AFTER = ''+
+    '<div class="casefile">'+MS.char("wiek","So that's where we start: say what we want to predict, gather years of demand and weather, shuffle and hold some back, train, test on last winter, tune, and forecast every morning. Seven steps, plus step 0. <b>Case closed.</b>")+'</div>'+
+    MS.char("gevel","My turn next. In Lesson 3 we open up the model itself: a function with weights.")+
+    '<div class="optcard"><b>Optional: try it yourself.</b> The '+gl("TensorFlow Playground")+' is a free browser sandbox from Google. Change the settings and watch a small model train on made-up data. <a href="https://playground.tensorflow.org/" target="_blank" rel="noopener">Open the TensorFlow Playground</a> (opens in a new tab). Not needed to finish the lesson.</div>';
+  MS.flipcards(el.querySelector(".f"), {cards:[
+    {q:"What comes before the seven steps?", a:"<b>Step 0, define the problem:</b> the question and the job. Some versions of the material call this step 1."},
+    {q:"What are Google's seven steps?", a:"<b>Gather, prepare, choose, train, evaluate, tune, predict.</b>"},
+    {q:"What three things happen in prepare?", a:"<b>Shuffle, look, split.</b> Look for relationships and imbalance. Split often 80/20 or 70/30."},
+    {q:"Train and evaluate: what's the difference?", a:"<b>Train</b> starts from random values and takes many training steps. <b>Evaluate</b> uses data the model has never seen."},
+    {q:"Weights or hyperparameters: who sets them?", a:"<b>Hyperparameters</b> (learning rate, number of steps) are set by you. <b>Weights</b> are learned."},
+    {q:"Which features and model for wine or beer?", a:"<b>Colour</b> (spectrometer) and <b>alcohol</b> (hydrometer), with a small linear model."},
+    {q:"Which numbers belong to the zoo?", a:"Labels <b>0–6</b>, <b>17</b> numeric columns, <b>7</b> classes, about <b>90%</b> on <b>40</b> rows. Then a DNN with hidden units <b>30/20/10</b> and an indicator column."}
+  ], after:AFTER}, done);
+}
+
+MS.lesson({
+  hold:{"shuffle":6}, id:"l2-seven-steps",
+  units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12,u13,u14],
+  tips:[
+    "Keep Wiekje's question in mind. You'll answer it in the recap.",
+    "Think about what really differs between wine and beer, and what you can measure the same way for every glass.",
+    "Try answering each question out loud. Did you say a name, or a number?",
+    "Watch where the line starts in step 4: not in a good place.",
+    "Try \"Train sorted\" first, then drag the balance slider all the way down.",
+    "Compare the two scores. Which one would you trust?",
+    "Get your line as good as you can, then press Train and see if training beats you.",
+    "Try \"huge\" first. Then \"tiny\" with 10 steps. Then find the middle.",
+    "Step 0 comes before gathering. Tuning comes after evaluating.",
+    "Tap a few animals first. Then remember three numbers: labels 0–6, 17 columns, hidden units 30/20/10.",
+    "Splitting the data belongs to preparing it, even though it's used later.",
+    "Which step would have stopped the trouble earliest?",
+    "Treat every option as its own true-or-false question.",
+    "Say it before you flip it. And try the TensorFlow Playground if you want to play some more."
+  ],
+  finishTitle:"Lesson 2 complete",
+  finishText:'Next: <a href="03-estimators.html">Lesson 3, Estimators</a>. Your practice score is saved on this device.',
+  finishSay:"Lesson 2 done. Seven steps, mastered!",
+  welcome:"Welcome to Lesson 2! Grab a glass: wine or beer?",
+  prev:{href:"01-what-is-ml.html", label:"Lesson 1: What is ML?"},
+  next:{href:"03-estimators.html", label:"Lesson 3: Estimators"}
+});
+})();
+</script>
+</body>
+</html>

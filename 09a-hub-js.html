@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<!-- unsafe-eval only on this page: TensorFlow.js needs it -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 9a · TensorFlow Hub and the browser · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 9a of Model School: reuse trained models with TensorFlow Hub, train a real model in your browser with TensorFlow.js, and bring a Keras model to the web.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+.bw-wid{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center}.bw-desk{text-align:center}.bw-desk svg{width:100%;height:auto}.bw-st{width:100%;height:auto;display:block}
+.bw-lab{font-weight:700;margin:12px 0 2px}
+.bw-piles{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:end;margin:8px 0}.bw-pile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border-bottom:10px solid #9a6b3f;border-radius:0 0 4px 4px;padding:8px 14px 0 8px}.bw-pile button{width:96%;min-height:42px;background:linear-gradient(90deg,var(--c) calc(100% - 12px),#fffdf5 calc(100% - 12px));color:#fff;border:0;border-left:9px solid #ffffff66;border-radius:5px 3px 3px 5px;padding:8px 20px 8px 12px;font:inherit;font-weight:700;font-size:.95rem;line-height:1.2;text-align:left;cursor:pointer;transition:transform .2s;box-shadow:0 1px 3px #0004}.bw-pile button:nth-last-child(even){width:95%;margin-left:9px}.bw-pile button.on{transform:translateX(9px);box-shadow:0 0 0 3px var(--gold)}.bw-pile button{display:flex;align-items:center;gap:9px}.bw-pile .ico{flex:none;width:30px;height:30px;margin:-3px 0;padding:3px;background:#fffdf5;border-radius:7px}.bw-open.on{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:start}.bw-ic{background:#fffdf5;border:1px solid var(--line);border-radius:14px;padding:8px}.bw-ic .ico-l{width:54px;height:54px;margin:0}.bw-rc{display:grid;gap:5px;text-align:left}.bw-rc>span{display:flex;align-items:center;gap:8px}.fc .bw-rc .ico{width:26px;height:26px;margin:0;flex:none}.bw-pile{padding-right:6px}.bw-pile button{width:100%;padding:8px 16px 8px 8px;gap:8px;font-size:.92rem;white-space:nowrap}.bw-pile .rd span::before{content:"✓ "}.bw-new{animation:bwin .6s}@keyframes bwin{from{transform:translateY(-90px);opacity:0}}
+.bw-open{border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin:12px 0;min-height:130px;background:var(--bg)}.bw-open p{margin:5px 0}
+.bw-why{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.bw-why div,.bw-can div{border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;font-size:.88rem;background:var(--card)}.bw-why b,.bw-can b{display:block}.bw-can{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}
+.bw-you{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:10px 0}.bw-you button{border:3px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:4px;font:inherit;font-size:.8rem;cursor:pointer}.bw-you canvas,.bw-res canvas{width:100%;height:auto;aspect-ratio:1;display:block;border-radius:7px;background:#5b6b86;image-rendering:auto}.bw-you .in{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand)}.bw-you .good{border-color:var(--ok)}.bw-you .bad{border-color:var(--bad);border-style:dashed}.bw-you.bw-3{grid-template-columns:repeat(3,minmax(0,120px))}
+.bw-res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}.bw-res>div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;border:1px solid var(--line);border-radius:12px;padding:6px;font-size:.8rem;line-height:1.5;align-items:center}
+.bw-map{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:14px;background:var(--bg);margin:8px 0}.bw-map text{font-size:12px;fill:var(--ink)}
+.bw-tab{border-collapse:collapse;width:100%;font-size:.88rem}.bw-tab th,.bw-tab td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}.bw-tab td+td{font-weight:700}
+.bw-h{font-size:1.02rem;margin:18px 0 4px}.bw-fold{border:2px solid #e0b04a;border-radius:4px 14px 14px 14px;background:color-mix(in srgb,#e9b44c 12%,var(--card));padding:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}.bw-fold button,.bw-fold span:not(.small){font:inherit;font-family:Consolas,"Courier New",monospace;font-size:.86rem;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%;overflow-wrap:anywhere;text-align:left}.bw-fold button{cursor:pointer;border-width:2px}.bw-fold .on{border-color:var(--brand)}.bw-fold .in{margin-left:22px;animation:bwpop .4s}@keyframes bwpop{from{transform:scale(.6);opacity:0}}.bw-see{margin-top:8px}.bw-see .term{white-space:pre-wrap}
+.bw-make{display:grid;grid-template-columns:minmax(0,1.500fr) minmax(0,1fr);gap:12px;align-items:start}.bw-make .term{min-height:120px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.bw-spy{display:grid;grid-template-columns:130px minmax(0,1fr);gap:14px;align-items:center;margin:8px 0}.bw-spy>svg{width:100%;height:auto}
+.bw-trip{display:flex;align-items:center;justify-content:space-between;max-width:340px;margin:12px auto}.bw-trip .ico-l{margin:0}.bw-trip i{animation:bwgo 2.400s ease-in-out 3 both}@keyframes bwgo{from{transform:translateX(-90px)}to{transform:translateX(90px)}}
+@media (max-width:640px){.bw-wid,.bw-make,.bw-spy{grid-template-columns:minmax(0,1fr)}.bw-desk svg{width:110px}.bw-spy>svg{width:120px}.bw-you{grid-template-columns:repeat(3,minmax(0,1fr))}.bw-res,.bw-can{grid-template-columns:repeat(2,minmax(0,1fr))}.bw-res>div{grid-template-columns:minmax(0,1fr)}.bw-res canvas{max-width:80px}.bw-why{grid-template-columns:minmax(0,1fr)}.bw-piles{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media (prefers-reduced-motion: reduce){.bw-new,.bw-fold .in,.bw-trip i{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 3 · The toolbox · Lesson 9a · about 28 minutes</div>
+    <h1>TensorFlow Hub and the browser</h1>
+    <p class="sub">Reuse what a big model has learned, and run a model on the customer's own computer.</p>
+  </div>
+</main>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script src="assets/icons.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox, $ = (e,q) => e.querySelector(q), $$ = (e,q) => [...e.querySelectorAll(q)], cd = t => '<span class="cd">'+t+'</span>';
+const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+MS.shell({note:"Facts checked 26 December 2026. Molenwatt's demand data and the blade pictures are made up. Parts 4, 6 and 7 run the real TensorFlow.js library in your browser."});
+
+/* ---------- TensorFlow.js and the blade model: all from our own folder, assets/tfjs/.
+   Safety: never let the page's address, or anything else a visitor can change, decide where these come from. */
+const HOME = new URL("assets/tfjs/", location.href).href;
+let tfP = null, blP = null;
+function loadTf(){
+  if(window.tf) return Promise.resolve(window.tf);
+  if(!tfP){ tfP = new Promise((res, rej) => { const s = document.createElement("script"); s.src = HOME+"tf.min.js"; s.onload = () => res(window.tf); s.onerror = () => { tfP = null; rej(new Error("Couldn't load TensorFlow.js. Check your internet connection and try again.")); }; document.head.appendChild(s); })
+    .then(async tf => { try { await tf.setBackend("cpu"); } catch(e){} return tf; }); }   /* small models: the CPU is quick, and gives the same result on every device */
+  return tfP;
+}
+const LABELS = "111000011110111000110110101000000100101101110110100000111010101101000001001101111100010001011110001101001010100000000101111000111011001001110101100101101111111001100111001110010110010011111100001000001100111110000100000111010011000101001011000001100011000101000010110000011000100011000001101010101011001010110101001110111001100000100011100000011110000110010010111100111111011110000111101111100011100111110000101001011101011011011110111000110101111001101101010101110001010101101100101110100001101001010001010110010101011101111000001011010001110111111000110010101001000101000010011111101000011011111101001010111001111000101000100111000110010010010111110001001111000101001000100001000111101111011010001000010000110101101100100010011100100011011110111110110101001111001100010000011100100000110110100111011100100001001000101101010100111101111100101011111101000010111101110011101001100101101001010111011011011010111111000100000100111110001100011000100010110110100111001010011011100011001011000001000010001111100001011010101001000111011010101000111110111001101101000111111010011010110100101110111101010110000101011111001110000010000000100000111001011100001101000001101010011001101000010001010110011110011110", REC = {"60":{"curve":[0.5,0.5,0.5,0.495,0.585,0.585,0.63,0.595,0.515,0.49,0.49,0.495,0.515,0.59,0.585,0.575,0.57,0.535,0.55,0.535,0.57,0.56,0.57,0.575,0.57,0.545,0.555,0.56,0.525,0.565],"pred":[1,1,1,0,0,1,0,0]},"200":{"curve":[0.495,0.5,0.5,0.5,0.49,0.5,0.635,0.5,0.61,0.605,0.615,0.635,0.625,0.605,0.63,0.62,0.57,0.63,0.65,0.645,0.63,0.64,0.63,0.64,0.665,0.645,0.625,0.69,0.645,0.66],"pred":[1,1,0,0,0,1,0,0]},"1000":{"curve":[0.59,0.52,0.71,0.695,0.755,0.86,0.885,0.865,0.91,0.885,0.915,0.905,0.925,0.905,0.86,0.93,0.93,0.85,0.905,0.95,0.95,0.955,0.925,0.95,0.955,0.95,0.93,0.925,0.955,0.935],"pred":[1,1,1,0,1,0,0,1]}};
+const grab = (f, how) => fetch(HOME+"blades/"+f).then(r => { if(!r.ok) throw 0; return r[how](); }).catch(() => { throw new Error("Couldn't load the pictures. Check your internet connection and try again."); });
+/* 1,200 drawn pictures of 24 x 24 squares, 16 greys. The last 200 are the test pictures. */
+function blades(){
+  if(!blP){ blP = grab("pictures.bin", "arrayBuffer").then(b => { const u = new Uint8Array(b), x = new Float32Array(u.length*2); for(let i=0;i<u.length;i++){ x[2*i] = (u[i]>>4)/15; x[2*i+1] = (u[i]&15)/15; } return {x, y:Float32Array.from(LABELS, Number)}; }); blP.catch(() => { blP = null; }); }
+  return blP;
+}
+function photo(c, B, i){ const g = c.getContext("2d"), m = g.createImageData(24, 24); for(let k=0;k<576;k++){ const v = B.x[i*576+k]; m.data[k*4] = 40+v*200; m.data[k*4+1] = 62+v*190; m.data[k*4+2] = 92+v*163; m.data[k*4+3] = 255; } g.putImageData(m, 0, 0); }
+const pic = i => '<canvas width="24" height="24" data-p="'+i+'" role="img" aria-label="A drawn turbine blade"></canvas>';
+const fill = (el, B) => $$(el, "canvas[data-p]").forEach(c => photo(c, B, +c.dataset.p));
+let ckP = null, feats = null;
+const checker = tf => { if(!ckP){ ckP = tf.loadLayersModel(HOME+"blades/model.json"); ckP.catch(() => { ckP = null; }); } return ckP; };
+
+/* ---------- 1 ---------- */
+const KW = t => Math.round(883 - 17.5*t);
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Can it run on their computer?",
+    '<div class="casefile">'+MS.char("wiek","Our customers want to know how much power their street will use tomorrow. <b>I don\'t want every click to hit our servers.</b> And our image team keeps training models from scratch. <b>Isn\'t there a shortcut?</b>")+'</div>'+
+    '<p><b>Let\'s start at the end.</b> This is the widget you\'ll have by the end of the lesson. Drag tomorrow\'s temperature.</p><div class="play bw-wid"><div class="bw-desk"><svg viewBox="0 0 74 44" aria-hidden="true"><g transform="translate(18 24)">'+MS_PERSON(1, "ok")+'</g><g transform="translate(38 10) scale(1.350)">'+MS.icon("laptop").replace(/<\/?svg[^>]*>/g, "")+'</g></svg><span class="small">Sanne, at home</span></div><div><svg class="bw-st" viewBox="0 0 300 74" role="img" aria-label="A street"></svg><label class="fcctrl" style="margin:0"><span>Tomorrow</span><input type="range" min="-5" max="30" value="10" aria-label="Tomorrow\'s temperature"><b class="dv"></b></label><p class="k-f" style="margin:4px 0"></p></div></div><div class="a"></div>');
+  const r = $(el, "input"); let n = 0;
+  const go = () => { const t = +r.value, k = KW(t), on = Math.round((k-340)/(980-340)*18); $(el, ".dv").textContent = String(t).replace("-","−")+" °C";
+    let s = '<path d="M0 72h300" stroke="var(--line)" stroke-width="3"/>', w = 0; for(let h=0;h<6;h++){ const x = 6+h*49; s += '<path d="M'+x+' 72V30l20-16 20 16v42z" fill="'+["#b56d12","#8a5cc2","#1f7a6f","#b23a62","#4453c4","#7a5a3c"][h]+'"/>'; for(let j=0;j<3;j++){ const lit = (h*7+j*5)%18 < on; s += '<rect x="'+(x+[7,23,15][j])+'" y="'+[36,36,53][j]+'" width="10" height="11" fill="'+(lit ? "#ffd34d" : "#2b2f45")+'"/>'; } }
+    $(el, ".bw-st").innerHTML = s+(t < 3 ? [30,90,150,210,270,60,120,180,240].map((x,i) => '<circle cx="'+x+'" cy="'+(6+i*7%20)+'" r="1.800" fill="#9db7d6"/>').join("") : "");
+    $(el, ".k-f").innerHTML = 'The street will use about <b class="bigval">'+k+' kW</b>. Questions sent to our servers: <b>0</b>.'; };
+  r.oninput = () => { go(); if(++n >= 2 && !el.dataset.d){ el.dataset.d = 1; $(el, ".a").innerHTML = sayBox("Zero! The model lives in Sanne's own browser. You'll train it yourself in Part 6. Two tools do the work in this lesson: <b>TensorFlow Hub</b> is the shortcut, and <b>TensorFlow.js</b> runs a model in the browser."); done(); } };
+  go();
+}
+/* ---------- 2 ---------- */
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "What's TF Hub for?", '<div class="q"></div>');
+  MS.mcq($(el, ".q"), {
+    q:"TensorFlow Hub is a library of ready-made model parts. What is its main use?",
+    options:[
+      {t:"Transfer learning: building your model on top of one already trained on a big dataset", ok:true, e:"You reuse what the big model learned and train only a little on your own data."},
+      {t:"Storing your datasets", ok:false, e:"That's Cloud Storage or BigQuery."},
+      {t:"Running notebooks in the browser", ok:false, e:"That's Colab or Kaggle."}
+    ]
+  }, done);
+}
+/* ---------- 3 ---------- */
+const BOOKS = [
+  ["Inception","V1, V2, V3","i","#4453c4","over a million photos in 1,000 classes","It looks at small and large details at the same time.","Sorting your own photos: broken meters, icy blades.","inception"],
+  ["MobileNet","","i","#1f7a6f","over a million photos in 1,000 classes","Small and quick, made for phones.","Recognising things on a phone or in a browser.","mobilenet"],
+  ["NASNet","","i","#b56d12","over a million photos in 1,000 classes","A computer searched for its design.","High accuracy, if you have a fast machine.","nasnet"],
+  ["PNASNet","","i","#c25e14","over a million photos in 1,000 classes","Like NASNet, found by a quicker, step-by-step search.","The same jobs as NASNet.","pnasnet"],
+  ["ResNet","","i","#8a5cc2","over a million photos in 1,000 classes","Very deep, with short cuts that skip layers.","A strong all-round start for photos.","resnet"],
+  ["Universal Sentence Encoder","","t","#b23a62","a lot of text from the web","It turns a whole sentence into numbers.","Finding questions that mean the same.","usent"],
+  ["ELMo","","t","#2b7bbd","the 1 billion word benchmark","The numbers for a word depend on its sentence, so a river bank isn't a money bank.","Texts where the same word can mean two things.","elmo"],
+  ["NNLM","","t","#54402f","Google News","It turns each word into numbers.","Sorting film reviews into good and bad: that's the example in the guides.","nnlm"]
+];
+function u3(el, done){
+  const pile = (k, ic, t) => '<div><p class="bw-lab">'+MS.icon(ic)+t+'</p><div class="bw-pile">'+BOOKS.map((b,i) => b[2] === k ? '<button type="button" data-i="'+i+'" style="--c:'+b[3]+'">'+MS.icon(b[7])+'<span>'+b[0]+'</span></button>' : "").join("")+'</div></div>';
+  el.innerHTML = MS.card("Explore", "A library of trained models", '<p>Programmers don\'t write everything themselves: they reuse code. '+gl("TensorFlow Hub")+' does the same for models. Walk in, and <b>open two books from each pile</b>.</p><div class="bw-piles">'+pile("i", "picture", "Pictures")+pile("t", "inbox", "Text")+'</div><div class="bw-open" aria-live="polite">Tap a book to open it.</div><div class="p" hidden><p><b>One more thing.</b> The image team has made a good model of its own. What now?</p><div class="btnrow"><button type="button" class="btn small pb">Put it on the pile for others</button></div></div><div class="a"></div>');
+  const seen = {i:new Set(), t:new Set()};
+  $$(el, ".bw-pile button").forEach(b => b.onclick = () => { const i = +b.dataset.i, B = BOOKS[i]; $$(el, ".bw-pile button").forEach(x => x.classList.toggle("on", x === b)); b.classList.add("rd");
+    $(el, ".bw-open").innerHTML = '<div class="bw-ic">'+MS.icon(B[7], true)+'</div><div><b style="color:'+B[3]+'">'+B[0]+(B[1] ? ' <span class="small">('+B[1]+')</span>' : '')+'</b><p>'+B[5]+'</p><p><b>Learned from:</b> '+B[4]+'.</p><p><b>Good for:</b> '+B[6].charAt(0).toLowerCase()+B[6].slice(1)+'</p></div>'; $(el, ".bw-open").classList.add("on");
+    seen[B[2]].add(i); if(seen.i.size >= 2 && seen.t.size >= 2) $(el, ".p").hidden = false; });
+  $(el, ".pb").onclick = e => { e.target.disabled = true; $(el, ".bw-pile").insertAdjacentHTML("afterbegin", '<button type="button" class="rd bw-new" disabled style="--c:var(--ok)">'+MS.icon("icenet")+'<span>Our IceNet</span></button>');
+    $(el, ".a").innerHTML = '<div class="bw-why"><div>'+MS.icon("picture", true)+'<b>Less data</b>It has already seen a million pictures.</div><div>'+MS.icon("bolt", true)+'<b>Less time</b>Only the last bit still has to learn.</div><div>'+MS.icon("flask", true)+'<b>Better on new examples</b>It '+gl("generalise","generalises")+' better.</div></div>'+
+      sayBox("Why teach a model to see edges and shapes again, when it's been done already? Building on a trained model is called <b>"+gl("transfer learning")+"</b>. The parts you borrow are called <b>"+gl("module","modules")+"</b>.")+
+      MS.exam("TF Hub is for <b>publishing, discovering and using</b> reusable parts of models. You make a <b>module object</b> from a <b>URL</b> or a <b>file-system path</b>. Learn the names in both piles.")+
+      MS.today("TF Hub moved to <b>Kaggle Models</b> in November 2023. The "+cd("tensorflow_hub")+" library still works. You now write "+cd("hub.load(…)")+" or "+cd("hub.KerasLayer(…)")+"."); MS.react(true, "Thank you for sharing!"); done(); };
+}
+/* ---------- 4 ---------- */
+function u4(el, done){
+  const T0 = 1000, YOU = [2,5,7,13,16,19].map(k => T0+k);
+  el.innerHTML = MS.card("Live TensorFlow.js", "Reuse, don't retrain",
+    '<p>Ice on a turbine blade is dangerous: it can fly off. Molenwatt\'s cameras take a small picture of each blade. <b>You go first.</b> Tap the blades with ice on them: bright lumps along one edge.</p><div class="bw-you">'+YOU.map(i => '<button type="button" aria-pressed="false" data-i="'+i+'">'+pic(i)+'</button>').join("")+'</div><div class="btnrow"><button type="button" class="btn small yk" disabled>Check</button></div><p class="k-f" aria-live="polite">Fetching the pictures…</p>'+
+    '<div class="z" hidden><p><b>Now two models.</b> The second one has a head start: its base has already learned to see lines, circles and rough edges from 30,000 other drawings.</p>'+
+    '<div class="cmp"><div><h4>From scratch</h4><div class="netpic"><span class="trn">layer 1</span><span class="trn">layer 2</span><span class="trn">last layer</span></div><p class="small">Every layer starts from nothing, and trains.</p><div class="bar2"><i class="bs"></i></div><p class="tfstat ss">Not trained yet</p></div>'+
+    '<div><h4>Reusing a trained base</h4><div class="netpic"><span class="frz">'+MS.icon("lock")+'layer 1</span><span class="frz">'+MS.icon("lock")+'layer 2</span><span class="trn">last layer</span></div><p class="small">The base is '+gl("frozen layer","frozen")+'. Only the last layer trains.</p><div class="bar2 b"><i class="bh"></i></div><p class="tfstat sh">Not trained yet</p></div></div>'+
+    '<p class="bw-ask"><b>Your guess first.</b> With only 200 pictures to learn from, which one spots ice better?</p><div class="btnrow gs"><button type="button" class="btn small ghost" data-g="0">From scratch</button><button type="button" class="btn small ghost" data-g="1">Reusing a base</button></div>'+
+    '<div class="tr" hidden><p class="bw-lab">How many pictures may they learn from?</p><div class="btnrow ns">'+[60,200,1000].map(n => '<button type="button" class="btn small ghost" data-n="'+n+'">'+n.toLocaleString("en-GB")+'</button>').join("")+'</div><p class="cue" aria-live="polite"></p></div><div class="g"></div></div><div class="a"></div>'+
+    '<p class="small">Our own drawings and our own small base, not a real Hub module. "Reusing" trains live, on your device. "From scratch" is a recording of a real run on the same pictures, because it\'s slow in a browser. The score is for 200 pictures that neither model has seen.</p>', "blades");
+  let B = null, busy = false, bet = -1; const ran = new Set(), f = $(el, ".k-f"), cue = $(el, ".cue");
+  const tap = $$(el, ".bw-you button"), yk = $(el, ".yk");
+  blades().then(b => { B = b; fill(el, B); yk.disabled = false; f.textContent = ""; }, e => { f.textContent = e.message; $(el, ".z").hidden = false; });
+  tap.forEach(b => b.onclick = () => { const on = b.classList.toggle("in"); b.setAttribute("aria-pressed", on); });
+  yk.onclick = () => { let n = 0; yk.disabled = true; tap.forEach(b => { const ice = B.y[+b.dataset.i] === 1, ok = ice === b.classList.contains("in"); n += ok; b.disabled = true; b.classList.add(ok ? "good" : "bad"); b.insertAdjacentHTML("beforeend", '<span>'+MS.tick(ok)+(ice ? "ice" : "no ice")+'</span>'); });
+    f.innerHTML = "<b>"+n+" of 6 right.</b> "+(n === 6 ? "Sharp eyes!" : "Not easy, is it?")+" You knew what an edge is before you started. That's your head start."; $(el, ".z").hidden = false; };
+  $$(el, ".gs button").forEach(b => b.onclick = () => { bet = +b.dataset.g; $$(el, ".gs button").forEach(x => { x.disabled = true; }); b.classList.remove("ghost"); $(el, ".tr").hidden = false; cue.innerHTML = "Press <b>200</b> to find out."; });
+  async function run(n){
+    if(busy) return; busy = true; const btn = $$(el, ".ns button"); btn.forEach(b => { b.disabled = true; b.classList.toggle("ghost", +b.dataset.n !== n); });
+    const bar = (q, s, a, e) => { $(el, q).style.width = a*100+"%"; $(el, s).textContent = "Round "+e+" of 30 · "+Math.round(a*100)+"% right"; };
+    try {
+      cue.textContent = window.tf ? "Training…" : "Fetching TensorFlow.js… (first time only)"; const tf = await loadTf(); if(!B){ B = await blades(); fill(el, B); } const m = await checker(tf);
+      if(!feats){ cue.textContent = "The base looks at every picture once…"; await tf.nextFrame(); const cut = tf.model({inputs:m.inputs, outputs:m.layers[m.layers.length-2].output}), parts = []; for(let i=0;i<1200;i+=100){ parts.push(tf.tidy(() => cut.predict(tf.tensor4d(B.x.subarray(i*576, (i+100)*576), [100,24,24,1])))); await tf.nextFrame(); } feats = tf.concat(parts); parts.forEach(p => p.dispose()); }
+      cue.textContent = "Training…"; const h = tf.sequential(); h.add(tf.layers.dense({units:1, activation:"sigmoid", inputShape:[384], kernelInitializer:tf.initializers.glorotUniform({seed:3})})); h.compile({optimizer:tf.train.adam(.001), loss:"binaryCrossentropy"});
+      const xs = feats.slice(0, n), ys = tf.tensor2d(B.y.subarray(0, n), [n,1]), te = feats.slice(T0); let p, acc = 0;
+      await h.fit(xs, ys, {epochs:30, batchSize:16, shuffle:false, callbacks:{onEpochEnd:async e => { p = tf.tidy(() => h.predict(te).dataSync()); acc = p.reduce((s,v,i) => s+((v > .5) === (B.y[T0+i] === 1)), 0)/200; bar(".bh", ".sh", acc, e+1); bar(".bs", ".ss", REC[n].curve[e], e+1); if(!still) await new Promise(r => setTimeout(r, 45)); }}});
+      [xs, ys, te, h].forEach(x => x.dispose());
+      const S = REC[n].curve[29]; ran.add(n);
+      $(el, ".g").innerHTML = '<p class="bw-lab">Eight blades they had never seen, after '+n.toLocaleString("en-GB")+' pictures:</p><div class="bw-res">'+[...Array(8).keys()].map(k => { const y = B.y[T0+k] === 1; return '<div>'+pic(T0+k)+'<span><b>'+(y ? "ice" : "no ice")+'</b><br>scratch '+MS.tick((REC[n].pred[k] === 1) === y)+'<br>reuse '+MS.tick((p[k] > .5) === y)+'</span></div>'; }).join("")+'</div>'; fill($(el, ".g"), B);
+      cue.innerHTML = n === 200 ? (bet ? "<b>Good guess.</b> " : "<b>Surprise!</b> ")+"With 200 pictures, reusing wins: "+Math.round(acc*100)+"% against "+Math.round(S*100)+"%."+(ran.has(1000) ? "" : " Now give them both <b>1,000</b>.") : n === 1000 ? "With 1,000 pictures, from scratch has nearly caught up: "+Math.round(S*100)+"% against "+Math.round(acc*100)+"%."+(ran.has(200) ? "" : " Now try <b>200</b>.") : "60 pictures is very little, even with a head start: "+Math.round(acc*100)+"% against "+Math.round(S*100)+"%. Guessing gives 50%."+(ran.has(200) ? "" : " Try <b>200</b>.");
+      if(ran.has(200) && ran.has(1000) && !el.dataset.d){ el.dataset.d = 1; $(el, ".a").innerHTML = sayBox("Transfer learning helps most when you have <b>some</b> pictures, but not many. That's most of us! With plenty of pictures, starting from scratch catches up. It just needs much more computing.")+MS.exam("Transfer learning: a <b>smaller</b> dataset, <b>faster</b> training, and a model that <b>generalises better</b>."); MS.react(true, "Head start!"); done(); }
+    } catch(e){ cue.textContent = e.message || "Something went wrong. Try again."; }
+    busy = false; btn.forEach(b => { b.disabled = false; });
+  }
+  $$(el, ".ns button").forEach(b => b.onclick = () => run(+b.dataset.n));
+}
+/* ---------- 5 ---------- */
+function u5(el, done){
+  const N = 10, PX = i => 30+(i%5)*44, PY = i => 34+Math.floor(i/5)*74;
+  el.innerHTML = MS.card("Play", "Where does the sum happen?", '<p>Ten customers want an answer. Try it both ways. <b>Let everybody click twice, each way.</b></p><div class="btnrow md"><button type="button" class="btn small" data-m="s">The model is on our server</button><button type="button" class="btn small ghost" data-m="b">The model is in their browser</button></div><svg class="bw-map" viewBox="0 0 420 150" role="img" aria-label="Ten customers on the left, our server on the right"></svg><div class="btnrow"><button type="button" class="btn small go">Everybody clicks</button></div><table class="bw-tab"><thead><tr><th></th><th>Clicks</th><th>Trips over the internet</th><th>Sums on our server</th></tr></thead><tbody><tr data-m="s"><td>Server</td><td>0</td><td>0</td><td>0</td></tr><tr data-m="b"><td>Browser</td><td>0</td><td>0</td><td>0</td></tr></tbody></table><p class="k-f" aria-live="polite" style="min-height:3em"></p><div class="a"></div>');
+  const sv = $(el, ".bw-map"), go = $(el, ".go"), f = $(el, ".k-f"), md = $$(el, ".md button"); let m = "s", busy = false; const C = {s:[0,0,0,0], b:[0,0,0,0]};
+  function draw(st){ st = st || {}; let s = '<rect x="318" y="28" width="86" height="96" rx="12" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><g transform="translate(337 '+(m === "s" ? 34 : 40)+') scale(2)"'+(m === "b" ? ' opacity=".45"' : '')+'>'+MS.icon("server").replace(/<\/?svg[^>]*>/g, "")+'</g><text x="361" y="98" text-anchor="middle">our server</text><text x="361" y="114" text-anchor="middle" style="font-weight:700">'+(st.q ? st.q+" waiting" : st.q === 0 ? "done" : "")+'</text>';
+    for(let i=0;i<N;i++){ const ok = st.ok && st.ok[i]; s += '<g transform="translate('+PX(i)+' '+PY(i)+')">'+MS_PERSON(i, st.wait && !ok ? "worry" : "ok")+(m === "b" && (C.b[0] || (st.got && st.got[i])) ? '<g transform="translate(6 2) scale(.650)">'+MS.icon("brain").replace(/<\/?svg[^>]*>/g, "")+'</g>' : '')+(ok ? '<circle cx="11" cy="-10" r="7" fill="#2e8b57"/><path d="M7.500-10l2.500 3 5-6" stroke="#fff" stroke-width="2" fill="none"/>' : '')+'</g>'; }
+    (st.fly || []).forEach(p => { s += '<g transform="translate('+p[0].toFixed(1)+' '+p[1].toFixed(1)+')"><rect x="-8" y="-6" width="16" height="12" rx="3" fill="'+p[2]+'"/><text y="4" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:10px">'+p[3]+'</text></g>'; }); sv.innerHTML = s; }
+  const row = () => ["s","b"].forEach(k => $$(el, 'tr[data-m="'+k+'"] td').slice(1).forEach((t,j) => { t.textContent = C[k][j]; }));
+  function finish(){ busy = false; go.disabled = false; md.forEach(b => { b.disabled = false; }); row(); const c = C[m][3];
+    f.innerHTML = m === "s" ? (c === 1 ? "Every click made a trip there and a trip back, and people had to wait. <b>Let them click again.</b>" : "<b>The same again:</b> 20 trips for 10 clicks, and 10 sums for our server."+(C.b[3] < 2 ? " Now try the browser way." : "")) : (c === 1 ? "The model travelled once to each customer. After that, every answer was made at home. <b>Let them click again.</b>" : "<b>No trips at all this time.</b> And nobody waited."+(C.s[3] < 2 ? " Now try the server way." : ""));
+    if(C.s[3] >= 2 && C.b[3] >= 2 && !el.dataset.d){ el.dataset.d = 1; $(el, ".a").innerHTML = sayBox("That's why Wiekje wants the browser. "+gl("TensorFlow.js")+" is <b>TensorFlow in JavaScript</b>, the language every browser speaks. And what a customer types never leaves the house.")+
+      '<p><b>What can you do with it?</b></p><div class="bw-can">'+[["picture","Train a network","in the browser, even one that looks at pictures"],["game","Make a game","Pac-Man, steered with your webcam"],["globe","Import a model","from TensorFlow or Keras, trained on big data"],["loop","Keep training it","with your own data, such as webcam pictures"]].map(x => '<div>'+MS.icon(x[0], true)+'<b>'+x[1]+'</b><span class="small">'+x[2]+'</span></div>').join("")+'</div>'+
+      MS.exam("Start at <b>js.tensorflow.org</b> and work from the top down. TensorFlow.js grew out of <b>"+gl("deeplearn.js")+"</b>. With "+gl("WebGL")+", predictions were <b>1.5 to 2 times slower</b> than Python (with "+gl("AVX")+"), and training large models <b>10 to 15 times slower</b>. The material calls JavaScript the most widely used programming language in the world.")+
+      MS.exam("It also runs outside the browser, in <b>Node.js</b>. Training a network goes: prepare the data, build the model (for pictures, a "+gl("convolutional neural network")+"), <b>compile</b>, <b>fit</b>, then <b>evaluate</b> and predict.")+
+      MS.today("TensorFlow.js works well, but it's hardly being developed any more: the last full version is from October 2024. The speeds above are from the time of the video."); MS.react(true, "Nobody waits!"); done(); } }
+  go.onclick = () => { if(busy) return; busy = true; go.disabled = true; md.forEach(b => { b.disabled = true; }); f.textContent = ""; const c = C[m], first = c[3] === 0; const all = Array(N).fill(true);
+    const add = () => { c[0] += N; c[3]++; if(m === "s"){ c[1] += 2*N; c[2] += N; } else if(first) c[1] += N; };
+    if(still){ add(); draw({ok:all, q:m === "s" ? 0 : undefined}); finish(); return; }
+    const t0 = performance.now(), out = 900, each = 260, SX = 330, SY = 76;
+    if(m === "b" && !first){ draw({ok:all}); setTimeout(() => { add(); finish(); }, 350); return; }
+    const step = now => { const t = now-t0, fly = [], ok = Array(N).fill(false), got = Array(N).fill(false); let q = 0, left = 0;
+      for(let i=0;i<N;i++){ const a = m === "s" ? out+(i+1)*each : i*70, x0 = PX(i)+10, y0 = PY(i);
+        if(m === "s"){ if(t < out){ const k = t/out; fly.push([x0+(SX-x0)*k, y0+(SY-y0)*k, "#4453c4", "?"]); left++; } else if(t < a){ q++; left++; } else if(t < a+out){ const k = (t-a)/out; fly.push([SX+(x0-SX)*k, SY+(y0-SY)*k, "#1f7a6f", "!"]); left++; } else ok[i] = true; }
+        else { const k = (t-a)/out; if(k < 0){ left++; } else if(k < 1){ fly.push([SX+(x0-SX)*k, SY+(y0-SY)*k, "#b23a62", "M"]); left++; } else { got[i] = true; if(t > a+out+400) ok[i] = true; else left++; } } }
+      if(!document.body.contains(sv)) return;
+      if(left){ draw({fly, ok, got, q:m === "s" && t > out ? q : undefined, wait:m === "s"}); requestAnimationFrame(step); } else { add(); draw({ok:all, q:m === "s" ? 0 : undefined}); finish(); } };
+    requestAnimationFrame(step); };
+  md.forEach(b => b.onclick = () => { m = b.dataset.m; md.forEach(x => x.classList.toggle("ghost", x !== b)); f.textContent = m === "b" && !C.b[3] ? "The model (M) is still on our server. Watch where it goes." : ""; draw(); });
+  draw();
+}
+/* ---------- 6: real TensorFlow.js. 60 made-up days: colder days, more demand (kW for one street) ---------- */
+const DAYS = (function(){ let s = 9; const r = () => { s = (s*1664525 + 1013904223) % 4294967296; return s/4294967296; }; const out = []; for(let i=0;i<60;i++){ const t = -5 + r()*35; out.push([+t.toFixed(1), Math.round(880 - 17*t + (r()-.5)*90)]); } return out; })();
+function u6(el, done){
+  el.innerHTML = MS.card("Live TensorFlow.js", "Train it in your browser",
+    '<p>Now you make Wiekje\'s widget. Here are 60 days: how warm it was, and how much power one street used. Press <b>Train</b>. A one-layer model ('+cd("tf.sequential")+' with one '+cd("tf.layers.dense")+') looks for the line through them, 100 rounds long.</p>'+
+    '<div class="tfplay"><div><svg class="tfdata" viewBox="0 0 320 210" role="img" aria-label="Chart of temperature against demand, with the model\'s line"></svg><p class="small">Snowflake: a cold day. Sun: a warm one. The line is the model.</p></div>'+
+    '<div><svg class="tfloss" viewBox="0 0 320 210" role="img" aria-label="Loss falling during training"></svg><p class="tfstat tfst" aria-live="polite">Not trained yet.</p></div></div>'+
+    '<div class="btnrow"><button class="btn tftrain">▶ Train</button></div>'+
+    '<div class="tfpred" hidden><div class="slidrow"><label for="tft"><b>Tomorrow:</b></label><input type="range" id="tft" min="-5" max="30" step="1" value="10"><span class="bigval tftv">10 °C</span></div><p>The model predicts <span class="bigval tfout">–</span> for this street.</p></div>'+
+    '<div class="aft"></div><p class="small">This is real TensorFlow.js (about 1.5 MB). The data is made up.</p>', "train");
+  const dataSvg = $(el, ".tfdata"), lossSvg = $(el, ".tfloss"), st = $(el, ".tfst"), X0 = 40, X1 = 310, Y0 = 190, Y1 = 12;
+  const sx = t => X0 + (t+5)/35*(X1-X0), sy = d => Y0 - (d-250)/(1050-250)*(Y0-Y1);
+  const day = d => '<g transform="translate('+(sx(d[0])-7).toFixed(1)+' '+(sy(d[1])-7).toFixed(1)+') scale(.580)">'+MS.icon(d[0] < 5 ? "snow" : d[0] > 17 ? "sun" : "cloud").replace(/<\/?svg[^>]*>/g, "")+'</g>';
+  const ax = (a, b, w) => '<path d="M'+X0+' '+Y1+'V'+Y0+'H'+X1+'" stroke="currentColor" opacity=".3" fill="none"/><text x="'+X0+'" y="205">'+a+'</text><text x="'+X1+'" y="205" text-anchor="end">'+b+'</text>';
+  function drawData(line){ dataSvg.innerHTML = ax("−5 °C", "30 °C")+'<text x="2" y="'+(Y1+8)+'">1,050</text><text x="10" y="'+Y0+'">250</text>'+DAYS.map(day).join("")+(line ? '<line x1="'+sx(-5)+'" y1="'+sy(line[0])+'" x2="'+sx(30)+'" y2="'+sy(line[1])+'" stroke="var(--gold-dark)" stroke-width="4"/>' : ''); }
+  function drawLoss(ls){ const mx = Math.max(...ls, .0001); lossSvg.innerHTML = ax("round 1", "round 100")+'<text x="4" y="'+(Y1+8)+'">loss</text>'+(ls.length > 1 ? '<polyline points="'+ls.map((l,i) => (X0 + i/99*(X1-X0)).toFixed(1)+","+(Y0 - l/mx*(Y0-Y1)).toFixed(1)).join(" ")+'" fill="none" stroke="var(--adv)" stroke-width="2.5"/>' : ''); }
+  drawData(null); drawLoss([]);
+  let model = null, preds = 0; const btn = $(el, ".tftrain"), tsl = $(el, "#tft");
+  btn.onclick = async () => {
+    btn.disabled = true; st.textContent = "Loading TensorFlow.js… (first time only)"; let tf;
+    try { tf = await loadTf(); } catch(e){ st.textContent = e.message; btn.disabled = false; return; }
+    st.textContent = "Training…"; if(model) model.dispose();
+    model = tf.sequential();
+    model.add(tf.layers.dense({units:1, inputShape:[1], kernelInitializer:tf.initializers.glorotUniform({seed:1})}));
+    model.compile({optimizer:tf.train.adam(0.1), loss:"meanSquaredError"});
+    const xs = tf.tensor2d(DAYS.map(d => [d[0]/30]), [60,1]), ys = tf.tensor2d(DAYS.map(d => [d[1]/1000]), [60,1]), losses = [];
+    const lineNow = () => tf.tidy(() => { const p = model.predict(tf.tensor2d([[-5/30],[1]], [2,1])).dataSync(); return [p[0]*1000, p[1]*1000]; });
+    await model.fit(xs, ys, {epochs:100, batchSize:60, shuffle:false, callbacks:{onEpochEnd:async (ep, logs) => {
+      losses.push(logs.loss); drawLoss(losses);
+      if(ep % 2 === 1){ drawData(lineNow()); st.textContent = "Round "+(ep+1)+" of 100 · loss "+logs.loss.toFixed(4); await tf.nextFrame(); }
+    }}});
+    xs.dispose(); ys.dispose(); st.textContent = "Trained: 100 rounds, final loss "+losses[losses.length-1].toFixed(4)+".";
+    btn.disabled = false; btn.textContent = "▶ Train again"; $(el, ".tfpred").hidden = false; predict(); MS.react(true, "Trained on your own device!");
+  };
+  function predict(){ if(!model) return; const t = +tsl.value; $(el, ".tftv").textContent = String(t).replace("-","−")+" °C"; $(el, ".tfout").textContent = Math.round(window.tf.tidy(() => model.predict(window.tf.tensor2d([[t/30]], [1,1])).dataSync()[0]*1000))+" kW"; }
+  tsl.oninput = () => { predict(); preds++; if(preds >= 2 && !el.dataset.d){ el.dataset.d = 1; $(el, ".aft").innerHTML = MS.char("wiek","That\'s my widget! The customer\'s own laptop does the sum. Our servers don\'t even notice.")+sayBox("Both the training and the predictions happened in your browser. No server was asked."); done(); } };
+}
+/* ---------- 7: backwards. First it runs, then what's in the folder, then how the folder was made ---------- */
+function u7(el, done){
+  const T = [1003,1014,1017]; 
+  el.innerHTML = MS.card("Live TensorFlow.js", "From Keras to the browser", '<p>The image team trained their blade checker in Python, with Keras. Yet here it is, <b>running in your browser</b>. Tap a blade.</p><div class="bw-you bw-3">'+T.map(i => '<button type="button" data-i="'+i+'">'+pic(i)+'</button>').join("")+'</div><p class="k-f" aria-live="polite">Fetching the model…</p>'+
+    '<div class="z1" hidden><h3 class="bw-h">1. What did your browser need for that?</h3><p>One folder. Open both files.</p><div class="bw-fold"><b>'+MS.icon("folder")+'tfjs_files</b><button type="button" data-f="m">'+MS.icon("code")+'model.json</button><button type="button" data-f="w">'+MS.icon("puzzle")+'group1-shard1of1.bin</button></div><div class="bw-see"></div></div>'+
+    '<div class="z2" hidden><h3 class="bw-h">2. Where did the folder come from?</h3><p>From Python. Keras saves a model in its own format, and a browser can\'t read that. So something has to translate it. Do it step by step, and watch the folder.</p><div class="bw-make"><pre class="term"></pre><div class="bw-fold ff"></div></div><p class="kk" aria-live="polite"></p><div class="btnrow"><button type="button" class="btn small nx">First step</button></div></div><div class="a"></div>', "blades7");
+  const f = $(el, ".k-f"); let tf, m, B, raw; const seen = new Set();
+  const go = async () => { try { [tf, B] = await Promise.all([loadTf(), blades()]); fill(el, B); m = await checker(tf); raw = await Promise.all([grab("model.json", "json"), grab("group1-shard1of1.bin", "arrayBuffer")]); f.textContent = "The model is here. Tap a blade."; $$(el, ".bw-3 button").forEach(b => { b.disabled = false; }); } catch(e){ f.innerHTML = (e.message || "Couldn't load the model.")+' <button type="button" class="btn small ghost ag">Try again</button>'; $(f, ".ag").onclick = () => { f.textContent = "Fetching the model…"; go(); }; } };
+  $$(el, ".bw-3 button").forEach(b => { b.disabled = true; b.onclick = () => { const i = +b.dataset.i, p = tf.tidy(() => m.predict(tf.tensor4d(B.x.slice(i*576, (i+1)*576), [1,24,24,1])).dataSync()[0]), ice = p > .5; $$(el, ".bw-3 button").forEach(x => x.classList.toggle("in", x === b)); f.innerHTML = '<b>The model says: '+(ice ? "ice" : "no ice")+'</b> ('+Math.round((ice ? p : 1-p)*100)+'% sure). Really: '+(B.y[i] ? "ice" : "no ice")+'. '+MS.tick(ice === (B.y[i] === 1)); $(el, ".z1").hidden = false; }; });
+  $$(el, ".z1 [data-f]").forEach(b => b.onclick = () => { const k = b.dataset.f, see = $(el, ".bw-see"); $$(el, ".z1 [data-f]").forEach(x => x.classList.toggle("on", x === b)); seen.add(k);
+    if(k === "m"){ const L = raw[0].modelTopology.model_config.config.layers.slice(1).map(l => l.class_name === "Conv2D" ? ["Conv2D", l.config.filters+" filters, "+l.config.activation] : l.class_name === "Dense" ? ["Dense", l.config.units+" output, "+l.config.activation] : [l.class_name, ""]);
+      see.innerHTML = '<p><b>The plan.</b> A text file with the layers, and a list that says where the weights are.</p><pre class="term">'+L.map(x => x[0]+(x[1] ? "   "+x[1] : "")).join("\n")+'\n\nweights: '+raw[0].weightsManifest[0].paths[0]+'</pre>'; }
+    else { const w = new Float32Array(raw[1]); see.innerHTML = '<p><b>The knowledge.</b> '+w.length.toLocaleString("en-GB")+' numbers, and nothing else. This is everything the model learned. The first six:</p><pre class="term">'+[...w.slice(0,6)].map(x => x.toFixed(3)).join("  ")+'  …</pre><p class="small">A large model is cut into several pieces, called '+gl("shard","shards")+'. Small pieces load faster, and the browser can keep them in its '+gl("cache")+' for next time.</p>'; }
+    if(seen.size === 2) $(el, ".z2").hidden = false; });
+  const S = [["model.save('my_model.h5')", ["my_model.h5"], [], "In Python: Keras saves the model as one <b>"+gl("HDF5")+"</b> file. TensorFlow.js can't read it."],
+    ["$ pip install tensorflowjs", ["my_model.h5"], [], "This installs the <b>"+gl("TensorFlow.js converter")+"</b>. Careful with the names: you install <b>tensorflowjs</b>, and the command is <b>tensorflowjs_converter</b>."],
+    ["$ mkdir tfjs_files", ["my_model.h5","tfjs_files/"], [], "An empty folder for the result."],
+    ["$ tensorflowjs_converter --input_format keras \\\n      my_model.h5 tfjs_files", ["my_model.h5","tfjs_files/"], ["model.json","group1-shard1of1.bin"], "The translation. The flag says it's a <b>Keras</b> model. Then: from which file, to which folder. There they are!"],
+    ["const model = await\n  tf.loadLayersModel('https://…/model.json')", ["my_model.h5","tfjs_files/"], ["model.json","group1-shard1of1.bin"], "Put the folder on a web server. Then <b>one line of JavaScript</b> loads the model from its "+gl("URL")+". That's what your browser did just now."]];
+  let at = 0; const nx = $(el, ".nx"), tm = $(el, ".z2 .term");
+  const show = () => { const s = S[Math.max(0, at-1)]; $(el, ".ff").innerHTML = '<b>'+MS.icon("laptop")+'on disk</b>'+(at ? s[1].map(x => '<span>'+MS.icon(x.slice(-1) === "/" ? "folder" : "brain")+x+'</span>').join("")+s[2].map(x => '<span class="in">'+MS.icon(x === "model.json" ? "code" : "puzzle")+x+'</span>').join("") : '<span class="small">nothing yet</span>'); };
+  nx.onclick = () => { if(at >= S.length) return; tm.textContent += (at ? "\n" : "")+S[at][0]; $(el, ".kk").innerHTML = S[at][3]; at++; show(); nx.textContent = "Next step"; if(at === S.length){ nx.hidden = true; el.dataset.d = 1;
+    $(el, ".a").innerHTML = sayBox("Python for the training, JavaScript for the customer. The converter is the bridge.")+MS.exam("Keras saves <b>HDF5</b>; the converter makes a folder with <b>model.json</b>. The material also finds three weight files there: <b>group1-shard1of1</b>, <b>group2-shard1of1</b> and <b>group3-shard1of1</b>.")+
+      MS.today("The converter hasn't kept up with Keras. We tried it: a model from the newest Keras gives an error in the browser. With the older Keras ("+cd("tf_keras")+") it works, and that's how we made this one. Keras itself now prefers "+cd(".keras")+" files."); MS.react(true, "Python to browser!"); done(); } };
+  show(); if("IntersectionObserver" in window){ const io = new IntersectionObserver(es => { if(es.some(e => e.isIntersecting)){ io.disconnect(); go(); } }, {rootMargin:"300px"}); io.observe(el); } else go();
+}
+/* ---------- 8 ---------- */
+function u8(el, done){
+  el.innerHTML = MS.card("Order", "Keras to the browser", '<p>Your turn. Put the steps in order.</p><div class="o"></div>');
+  MS.order($(el, ".o"), {items:[
+    ["Save the Keras model", "model.save('my_model.h5')"],
+    ["pip install tensorflowjs", ""],
+    ["Make an output folder", "tfjs_files"],
+    ["Run tensorflowjs_converter", "with the Keras flag"],
+    ["Host model.json and its shard files", "on a web server"],
+    ["Load the model in JavaScript", "from its URL"]
+  ], feedback:"Convert in Python, load in JavaScript.", after:'<div class="bw-trip" aria-hidden="true">'+MS.icon("python", true)+'<i>'+MS.icon("brain")+'</i>'+MS.icon("globe", true)+'</div>'}, done);
+}
+/* ---------- 9 ---------- */
+const X = [
+  ["What's the final step for a Keras model?","Load it in JavaScript, from the URL where the files are","Convert it with the converter (and then load it)","Loading, if it's one of the options. If only converting is there, tick that."],
+  ["What were TF Hub's text models trained on?","The 1 billion word benchmark and Google News","Common Crawl, BooksCorpus, WikiHow, and texts in several languages","Usually only one of the two lists is there: tick that one. If both are, take the video's."],
+  ["Which image models are on TF Hub?","Inception V1 to V3, MobileNet, NASNet, PNASNet, ResNet","Inception V3, MobileNet, ResNet, NASNet, EfficientNet","All of these are right."],
+  ["What is TF Hub mainly for?","Transfer learning","Sharing and using trained models. Transfer learning is \"another important use\"","Transfer learning."],
+  ["What are the limits of a model in the browser?","You can't keep it secret","The customer's device may be slow or short of memory, the browser has limits, the model must be downloaded first, and there are no big server machines","All of these are right."],
+  ["Which function loads the model?","tf.modelload","tf.loadLayersModel","<b>tf.loadLayersModel</b> is the real name. (At the time of the video it was tf.loadModel. For a model straight from TensorFlow it's tf.loadGraphModel.)"]
+];
+function u9(el, done){
+  el.innerHTML = MS.card("Exam trap", "Could you stop them?", '<p>The image team is proud of its blade checker. A competitor visits the page.</p><div class="bw-spy"><svg viewBox="0 0 64 44" aria-hidden="true"><g transform="translate(20 24) scale(1.050)">'+MS_PERSON(3, "ok")+'</g><g transform="translate(36 12) scale(1.150)">'+MS.icon("laptop").replace(/<\/?svg[^>]*>/g, "")+'</g></svg><div class="bw-fold"><b>'+MS.icon("folder")+'the competitor\'s laptop</b><span class="small">empty</span></div></div><p><b>Can he take the model home?</b></p><div class="btnrow gs"><button type="button" class="btn small ghost" data-g="0">No, it\'s ours</button><button type="button" class="btn small ghost" data-g="1">Yes, he can</button></div><p class="k-f" aria-live="polite"></p><div class="a"></div>');
+  $$(el, ".gs button").forEach(b => b.onclick = () => { $$(el, ".gs button").forEach(x => { x.disabled = true; }); const ok = b.dataset.g === "1"; b.classList.remove("ghost");
+    $(el, ".bw-fold").innerHTML = '<b>'+MS.icon("folder")+'the competitor\'s laptop</b><span class="in">'+MS.icon("code")+'model.json</span><span class="in">'+MS.icon("puzzle")+'group1-shard1of1.bin</span>';
+    $(el, ".k-f").innerHTML = MS.tick(ok)+"<b>He already has it.</b> To run the model, his browser had to download it. One click on \"Save\", and he keeps it."; MS.react(ok, ok ? "Well spotted." : "Look at his laptop!");
+    $(el, ".a").innerHTML = MS.trap({title:"are client-side models secret?",
+      says:"Since the model runs on the customer's side, it may not suit cases that need model security. And then: \"client-side models are recommended\".",
+      right:"The second half contradicts the first. A model in the browser is <b>downloaded by every visitor</b>. If it must stay secret, keep it on a <b>server</b> and send only the answers.",
+      exam:"\"Client-side models are a poor fit when the model itself must be kept secure\" is true."})+
+      '<h3 class="bw-h">Six questions with two answers</h3><p>EITCI\'s material has a text based on the videos, and longer model answers after it. Here they don\'t say the same. Tap each question. <b>First ask yourself what you\'d answer.</b></p><div class="dsg">'+X.map(x => '<details><summary>'+x[0]+'</summary><dl><dt>The video text</dt><dd>'+x[1]+'</dd><dt>The longer model answer</dt><dd>'+x[2]+'</dd><dt>Our advice</dt><dd>'+x[3]+'</dd></dl></details>').join("")+'</div><p class="small dsg-n">0 of 6 opened.</p>';
+    const seen = new Set(); $$(el, "details").forEach((d,i) => d.addEventListener("toggle", () => { if(d.open){ seen.add(i); $(el, ".dsg-n").textContent = seen.size+" of 6 opened."; if(seen.size === 6 && !el.dataset.d){ el.dataset.d = 1; done(); } } })); });
+}
+/* ---------- 10 ---------- */
+function u10(el, done){
+  el.innerHTML = MS.card("Sort", "TF Hub or TensorFlow.js?", '<div class="s"></div>');
+  const i = (n, t, col) => ({t:MS.icon(n)+t, col});
+  MS.sort($(el, ".s"), {
+    columns:[{id:"h", name:"TensorFlow Hub", hint:"reuse a model", c:"var(--found)"},{id:"j", name:"TensorFlow.js", hint:"run it in the browser", c:"var(--core)"}],
+    items:[i("globe","Modules loaded from a URL","h"),i("laptop","Runs in the browser","j"),{t:["inception","mobilenet","resnet"].map(n => MS.icon(n)).join("")+"Inception, MobileNet, ResNet", col:"h"},i("tree","Grew out of deeplearn.js","j"),
+      i("usent","Universal Sentence Encoder","h"),i("puzzle","model.json and shard files","j"),i("loop","Main use: transfer learning","h"),i("game","Pac-Man with your webcam","j")],
+    allRight:"All eight right: Hub for reusing models, TensorFlow.js for running them in the browser."
+  }, done);
+}
+const PRACTICE = MS_BANK["l9a-hub-js"]; /* the questions live in assets/bank.js */
+function u11(el, done){
+  el.innerHTML = MS.card("Exam practice", "Twelve exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 8 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice($(el, ".p"), {id:"l9a-hub-js", questions:PRACTICE, passAt:8,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+/* the models of Part 3 again, with their icons */
+const books = k => '<span class="bw-rc">'+BOOKS.filter(b => b[2] === k).map(b => '<span>'+MS.icon(b[7])+b[0]+'</span>').join("")+'</span>';
+function u12(el, done){
+  el.innerHTML = MS.card("Recap", "Say it, then flip it", '<p>Say each answer out loud, then turn the card.</p><div class="f"></div><div class="casefile">'+MS.char("wiek","The widget runs in the customer\'s own browser, and the image team starts from a trained model instead of from zero. <b>Case closed.</b>")+'</div>');
+  MS.flipcards($(el, ".f"), {cards:[
+    {q:"What is TF Hub mainly for?", a:"Transfer learning: build on a trained model, with less data and less time."},
+    {q:"How do you load a module?", a:"Make a module object from a URL or a file-system path."},
+    {q:"Name the five image models on TF Hub.", a:books("i")},
+    {q:"Name the three text models.", a:books("t")},
+    {q:"Where did TensorFlow.js come from, and where do you learn it?", a:"It grew out of deeplearn.js. Start at js.tensorflow.org."},
+    {q:"How much slower was the browser?", a:"Predictions 1.5 to 2 times, training large models 10 to 15 times."},
+    {q:"How does a Keras model get to the browser?", a:"Save as HDF5, convert to model.json and shards, host the folder, load it from its URL."},
+    {q:"When is a model in the browser a bad idea?", a:"When the model must stay secret: every visitor downloads it."}
+  ], after:sayBox("Next: a phone app that finds things in photos, and a library that makes NumPy fly.")}, done);
+}
+MS.lesson({
+  hold:{"TensorFlow Hub":3, "transfer learning":3, "client-side":9}, id:"l9a-hub-js", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12],
+  tips:["Make it cold. What do the windows do?","Reuse, then a little training.","Two books from each pile, then give one back.","Look for bright lumps along the edge.","Count the trips.","Watch the loss fall, then drag the slider.","First the result, then the folder, then the commands.","Convert first, load last.","Who can download a model that runs in their browser?","Reuse, or run in the browser?","Each option on its own.","Answer out loud before you turn the card."],
+  finishTitle:"Lesson 9a complete", finishText:'Next: <a href="09b-ios-jax.html">Lesson 9b, On the phone, and faster</a>. Or back to the <a href="index.html">course home</a>.',
+  finishSay:"Trained in your browser!", welcome:"Welcome! Today the TensorFlow family comes to the browser.",
+  prev:{href:"08b-keras-pytorch.html", label:"Lesson 8b: Keras and PyTorch"}, next:{href:"09b-ios-jax.html", label:"Lesson 9b: On the phone, and faster"}
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 15a · Pipelines: from one laptop to production · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 15a of Model School: Kubernetes, Kubeflow and AI Platform Pipelines. Pack a container, run a busy harbour, build a pipeline and read its dashboard.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+.k-bag{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.k-bag button{border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--card);color:var(--ink);padding:10px 6px;font:inherit;font-size:.88rem;min-height:74px}.k-bag button span{display:block;font-size:1.5rem}.k-bag .in{border-color:var(--brand);background:var(--brand-soft)}.k-bag .good{border-color:var(--ok);background:var(--ok-soft)}.k-bag .bad{border-color:var(--bad);background:var(--bad-soft)}
+.k-run{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}.k-run div{border:2px dashed var(--line);border-radius:14px;text-align:center;padding:12px 6px;font-size:.88rem}.k-run div b{display:block;font-size:1.9rem}.k-run .on{border:2px solid var(--ok);background:var(--ok-soft)}
+.k-sea{background:linear-gradient(#d9edf7,#d9edf7 58%,#4a93bd 58%);border-radius:16px;min-height:170px;padding:14px;display:flex;align-items:flex-end;gap:14px;overflow:hidden}.k-ship{flex:1;background:#54402f;border-radius:4px 4px 40px 40px;min-height:46px;display:flex;flex-wrap:wrap-reverse;gap:4px;padding:0 26px;align-content:flex-start;position:relative;margin-top:60px}.k-ship i{width:34px;height:22px;border-radius:3px;margin-bottom:0;transform:translateY(-22px);animation:kin .4s}.k-q{min-width:92px;text-align:center;font-weight:700;color:#12324a;font-size:.86rem;background:#ffffffc9;border-radius:10px;padding:6px}
+@keyframes kin{from{transform:translateY(-70px)}}
+.k-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin:12px 0}.k-slots button{position:relative;border:2px dashed var(--line);border-radius:14px;min-height:88px;background:var(--bg);color:var(--ink);font:inherit;font-size:.86rem;padding:8px 4px}.k-slots button span{display:block;font-size:1.6rem}.k-slots button.full{border-style:solid;background:var(--card)}.k-slots button+button::before{content:"→";position:absolute;left:-17px;top:34px;color:var(--muted);font-weight:700}.k-slots .go{border-color:var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 30%,transparent)}.k-slots .ok{border-color:var(--ok);background:var(--ok-soft)}.k-slots .stop{border-color:var(--bad);background:var(--bad-soft)}.k-slots .off{opacity:.45}
+.k-pal{display:flex;flex-wrap:wrap;gap:8px;min-height:46px}.k-pal button{border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;font-size:.9rem;padding:8px 12px}
+.k-db{display:grid;grid-template-columns:150px 1fr;border:2px solid var(--line);border-radius:14px;overflow:hidden;margin:10px 0}.k-nav{background:#24305e;color:#fff;padding:10px 0}.k-nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:.88rem;padding:9px 14px}.k-nav .on{background:#ffffff2b;font-weight:700}.k-main{padding:12px 14px;min-height:230px;background:var(--card);overflow-x:auto}.k-main table{border-collapse:collapse;width:100%;font-size:.86rem}.k-main td,.k-main th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}.k-main button.k-r{font:inherit;color:var(--brand);background:none;border:0;text-decoration:underline;padding:4px 0;text-align:left}
+.k-task{border-left:4px solid var(--gold);padding:6px 12px;background:var(--bg);border-radius:0 10px 10px 0;font-weight:600}
+.k-roc{display:grid;grid-template-columns:repeat(3,auto);gap:4px;width:max-content;font-size:.84rem;text-align:center}.k-roc span{padding:8px 12px;background:var(--bg);border-radius:6px}.k-roc .d{background:var(--ok-soft);font-weight:700}
+@media (max-width:640px){.k-bag{grid-template-columns:repeat(2,1fr)}.k-slots{grid-template-columns:1fr;gap:22px}.k-slots button{min-height:54px}.k-slots button span{display:inline;font-size:1.2rem;margin-right:6px}.k-slots button+button::before{content:"↓";left:50%;top:-23px}.k-db{grid-template-columns:1fr}.k-nav{display:flex;flex-wrap:wrap;padding:4px}.k-nav button{width:auto;padding:8px 10px}.k-ship{padding:0 12px}.k-ship i{width:26px;height:18px;transform:translateY(-18px)}}
+@media (prefers-reduced-motion: reduce){.k-ship i{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 5 · Notebook to production · Lesson 15a · about 30 minutes</div>
+    <h1>Pipelines: from one laptop to production</h1>
+    <p class="sub">How a model that works on one laptop becomes something a whole company can rely on.</p>
+  </div>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script src="assets/icons.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox, $ = (el, s) => el.querySelector(s), $$ = (el, s) => [...el.querySelectorAll(s)];
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const caseFile = (who, text) => '<div class="casefile">'+MS.char(who, text)+'</div>';
+function practice(id, set, el, done){
+  const Q = [].concat(...set.split("+").map(k => MS_BANK[k])), pass = Math.ceil(Q.length*.6);
+  el.innerHTML = MS.card("Exam practice", Q.length+" questions, exam style", '<p>Tick all that apply. A question only counts if every tick is right. Aim for '+pass+' or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice($(el, ".p"), {id, questions:Q, passAt:pass, msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+
+/* ---------- 1 ---------- */
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "It works on my laptop", caseFile("wiek", "Our forecast is good now. But it lives on one laptop. Last week that laptop went on holiday with its owner, and so did our forecast. We bought power by guessing. <b>How do we make it run every morning, without anyone's laptop?</b>")+
+    '<p>You\'ll solve this in three moves: pack it, let something run it, and turn it into a pipeline.</p><div class="bp"></div>');
+  MS.bigPicture($(el, ".bp"), {stations:[
+    {svg:'<rect x="6" y="14" width="36" height="22" rx="3" fill="#4453c4"/><path d="M14 14v22M22 14v22M30 14v22" stroke="#fff" stroke-width="2"/>', col:"#4453c4", t:"Pack it", p:"Part 2", c:"Put the program and everything it needs in one box: a container."},
+    {svg:'<path d="M5 28h38l-6 12H12z" fill="#1f7a6f"/><rect x="12" y="19" width="8" height="8" fill="#e9b44c"/><rect x="21" y="19" width="8" height="8" fill="#b23a62"/><rect x="16" y="10" width="8" height="8" fill="#4453c4"/>', col:"#1f7a6f", t:"Run it", p:"Part 3", c:"Kubernetes looks after the containers, busy or quiet."},
+    {svg:'<circle cx="24" cy="24" r="17" fill="#b56d12"/><path d="M16 14v20M16 24l12-10M16 24l14 10" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>', col:"#b56d12", t:"Kubeflow", p:"Parts 4–6", c:"Machine learning on Kubernetes, made easy."},
+    {svg:'<circle cx="9" cy="24" r="6" fill="#8a5cc2"/><circle cx="24" cy="24" r="6" fill="#8a5cc2"/><circle cx="39" cy="24" r="6" fill="#8a5cc2"/><path d="M15 24h3M30 24h3" stroke="#8a5cc2" stroke-width="4"/>', col:"#8a5cc2", t:"Pipeline", p:"Parts 7–9", c:"Every step in a fixed order, the same way each time."},
+    {svg:'<rect x="6" y="9" width="36" height="29" rx="4" fill="#c25e14"/><path d="M12 31l7-8 6 5 10-12" stroke="#fff" stroke-width="4" fill="none"/>', col:"#c25e14", t:"Watch it", p:"Part 10", c:"See every run on one dashboard."}
+  ], grad:"linear-gradient(90deg,#4453c4,#1f7a6f,#b56d12,#8a5cc2,#c25e14)", end:"Then the exam questions."});
+  MS.onVisible(el, done);
+}
+/* ---------- 2 ---------- */
+function u2(el, done){
+  const T = [["python","Python 3.7",1,"The program is written in it."],["table","pandas",1,"It reads the weather table."],["brain","TensorFlow",1,"The model needs it."],["code","The training code",1,"Without it, nothing happens."],["laptop","The laptop",0,"The container brings its own set-up. The machine underneath can be any machine."],["chair","The desk chair",0,"Comfortable, but not needed."],["music","A music app",0,"The program never uses it. Extra weight."],["picture","The wallpaper",0,"Pretty, but the model doesn't care."]];
+  el.innerHTML = MS.card("Try it", "Pack the box", '<p>The forecast must run on <b>any</b> machine. Tap everything it needs. Leave the rest behind.</p><div class="k-bag">'+T.map((t,i) => '<button type="button" aria-pressed="false" data-i="'+i+'">'+MS.icon(t[0], true)+t[1]+'</button>').join("")+'</div><div class="btnrow"><button type="button" class="btn small k-ship1">Close the box and ship it</button></div><p class="k-f" aria-live="polite"></p><div class="k-run">'+[["laptop","A colleague's laptop"],["server","Molenwatt's own server"],["cloud","The cloud"]].map(x => '<div>'+MS.icon(x[0], true)+x[1]+'<br><span class="small">waiting</span></div>').join("")+'</div><div class="a"></div>');
+  const B = $$(el, ".k-bag button"), f = $(el, ".k-f");
+  B.forEach(b => b.onclick = () => { const on = b.classList.toggle("in"); b.setAttribute("aria-pressed", on); b.classList.remove("bad"); });
+  $(el, ".k-ship1").onclick = e => {
+    const miss = T.filter((t,i) => t[2] && !B[i].classList.contains("in")), extra = T.map((t,i) => i).filter(i => !T[i][2] && B[i].classList.contains("in"));
+    if(miss.length){ f.innerHTML = "<b>It crashes.</b> Something's missing: <b>"+miss[0][1]+"</b>. "+miss[0][3]; MS.react(false, "Something's missing.", -.02); return; }
+    if(extra.length){ extra.forEach(i => B[i].classList.add("bad")); f.innerHTML = "It runs, but it's too heavy. <b>"+T[extra[0]][1]+"</b>: "+T[extra[0]][3]+" Take it out."; return; }
+    e.target.disabled = true; B.forEach((b,i) => { b.disabled = true; if(T[i][2]) b.classList.add("good"); }); f.innerHTML = "<b>Packed.</b> Now the same box goes everywhere:";
+    $$(el, ".k-run div").forEach((d,i) => setTimeout(() => { d.classList.add("on"); $(d, ".small").textContent = "✓ runs"; }, still ? 0 : 500*(i+1)));
+    setTimeout(() => { $(el, ".a").innerHTML = sayBox("That box is a "+gl("container")+": a program with everything it needs. The same box runs on a laptop, a server or in the cloud."); MS.react(true, "Runs everywhere!"); done(); }, still ? 0 : 1900);
+  };
+}
+/* ---------- 3 ---------- */
+const crew = (n, mood) => '<svg viewBox="0 0 '+n*20+' 38" style="height:30px;display:block;margin:0 auto 2px;max-width:100%" aria-hidden="true">'+[...Array(n).keys()].map(i => '<g transform="translate('+(i*20+10)+' 18) scale(.8)">'+MS_PERSON(i, mood)+'</g>').join("")+'</svg>';
+function u3(el, done){
+  el.innerHTML = MS.card("Play", "Run the harbour", '<p>Each container can answer <b>10 questions a second</b>. It\'s Monday morning and everyone wants the forecast. <b>You</b> decide how many containers run.</p><div class="play"><label class="fcctrl" style="margin:0"><span>Questions a second</span><input type="range" min="0" max="100" step="5" value="20" aria-label="Questions a second"><b class="dv">20</b></label><div class="k-sea"><div class="k-ship" role="img"></div><div class="k-q"></div></div><p class="k-s" aria-live="polite" style="min-height:3em"></p><div class="btnrow"><button type="button" class="btn small ghost mi">− Container</button><button type="button" class="btn small ghost k-pl">+ Container</button><button type="button" class="btn small au" hidden>Let Kubernetes do it</button></div></div><div class="a"></div>');
+  let n = 2, auto = false, moved = 0, peak = false; const r = $(el, "input"), col = ["#e9b44c","#b23a62","#4453c4","#1f7a6f","#8a5cc2"];
+  function draw(){
+    const d = +r.value; if(auto) n = Math.max(1, Math.ceil(d/10));
+    $(el, ".dv").textContent = d; const sh = $(el, ".k-ship"); while(sh.children.length > n) sh.lastChild.remove(); while(sh.children.length < n){ const i = document.createElement("i"); i.style.background = col[sh.children.length%5]; sh.appendChild(i); }
+    sh.setAttribute("aria-label", n+" containers running"); const wait = Math.max(0, d - n*10), idle = Math.max(0, n - Math.ceil(d/10) - (d ? 0 : 0));
+    $(el, ".k-q").innerHTML = wait ? crew(Math.min(6, Math.ceil(wait/10)), "worry")+wait+" waiting" : crew(1, "ok")+"no queue";
+    $(el, ".k-s").innerHTML = auto ? '<b>Kubernetes keeps '+n+' running.</b> Just enough, all day long.' : wait ? '<b>'+n+' containers</b>, and a queue. Add some.' : idle ? '<b>'+n+' containers</b>, but '+idle+' '+(idle === 1 ? "is" : "are")+' doing nothing, and you\'re paying.' : '<b>'+n+' containers.</b> Exactly right.'+(d < 70 ? " Now drag the questions up to 80." : "");
+    if(!auto && d >= 70 && !wait && !peak){ peak = true; $(el, ".au").hidden = false; $(el, ".k-s").innerHTML = "<b>You kept up!</b> Now imagine doing this every minute, day and night. Press the button."; }
+  }
+  r.oninput = () => { if(auto && ++moved === 6){ $(el, ".a").innerHTML = sayBox("That's "+gl("Kubernetes")+". It runs and looks after containers on many machines, adds more when it's busy, and restarts any that fall over. It knows nothing about machine learning, though. That's where Kubeflow comes in.")+MS.exam("Kubernetes runs and scales <b>containers</b> on a <b>"+gl("cluster")+"</b> of machines."); MS.react(true, "Autopilot on!"); done(); } draw(); };
+  $(el, ".k-pl").onclick = () => { n = Math.min(12, n+1); draw(); }; $(el, ".mi").onclick = () => { n = Math.max(1, n-1); draw(); };
+  $(el, ".au").onclick = e => { auto = true; e.target.disabled = true; $(el, ".k-pl").disabled = $(el, ".mi").disabled = true; draw(); $(el, ".k-s").innerHTML += " <b>Now drag the questions up and down.</b>"; };
+  draw();
+}
+/* ---------- 4 ---------- */
+function u4(el, done){
+  el.innerHTML = MS.card("Match", "What Kubeflow promises", '<p>'+gl("Kubeflow")+' is an open-source project for running machine learning on Kubernetes. It promises three things. Match each promise to what it means.</p><div class="m"></div><div class="q" hidden></div><div class="a"></div>');
+  MS.match($(el, ".m"), {pairs:[["Easy","You don't have to be a Kubernetes expert"],["Portable","The same work runs on a laptop, your own servers or any cloud"],["Scalable","It grows when there's more work"]]}, () => { const q = $(el, ".q"); q.hidden = false;
+    MS.mcq(q, {q:"Kubeflow began as a way for Google to share something it used inside the company. What?", options:[
+      {t:"TensorFlow Extended (TFX): how Google runs TensorFlow", ok:true, e:"Yes. Since then it has grown into a framework for many libraries and many clouds."},
+      {t:"Gmail", ok:false, e:"No, it's about machine learning."},
+      {t:"The search engine", ok:false, e:"No. It's about how Google runs TensorFlow."}]}, () => {
+      $(el, ".a").innerHTML = MS.trap({title:"What was Kubeflow made for?", says:"The video text says it was first made to open-source TFX. The longer model answer never mentions TFX, and talks about simplifying machine learning on Kubernetes.", right:"Both are true: TFX is where it began, and simplifying is its goal.", exam:"\"Originally created to open-source…\": tick TensorFlow Extended (TFX). \"The goal of Kubeflow\": tick easy, portable and scalable."}); done(); }); });
+}
+/* ---------- 5 ---------- */
+function u5(el, done){
+  el.innerHTML = MS.card("Do it", "Put Kubeflow in the cloud", '<p>Molenwatt picks '+gl("GKE","Google Kubernetes Engine (GKE)")+', where Google runs Kubernetes for you. There\'s a click-to-deploy page. Fill it in with Wiekje.</p><div class="c"></div>');
+  MS.chooser($(el, ".c"), {steps:[
+    {q:"1. Which project pays for it?", opts:[{t:"Molenwatt's project ID", ok:true, e:"Everything in Google Cloud belongs to a project."},{t:"Wiekje's home address", ok:false, e:"The page asks for a project ID, not an address."}]},
+    {q:"2. What do we call it?", opts:[{t:"A deployment name: <b>forecast-kubeflow</b>", ok:true, e:"Any name you'll recognise later."},{t:"Nothing: leave it empty", ok:false, e:"It needs a name, or you'll never find it again."}]},
+    {q:"3. Where should it run?", opts:[{t:"A zone, close to our data", ok:true, e:"A zone is one data centre area. Close to the data is faster."},{t:"\"Somewhere warm\"", ok:false, e:"You pick a zone from the list."}]},
+    {q:"4. And now the hard work: who installs the machines and software?", opts:[{t:"Kubeflow does it by itself. Click Deploy", ok:true, e:"It creates what it needs. That's the point of click-to-deploy."},{t:"We do, one machine at a time", ok:false, e:"That's what the page saves you from."}]}
+  ], end:sayBox("Project, name, zone, Deploy. Afterwards you can train, look at TensorBoard, serve models, build pipelines and work in JupyterHub, all from one page.")+MS.exam("Click-to-deploy on GKE asks for a <b>project ID</b>, a <b>deployment name</b> and a <b>"+gl("zone")+"</b>. Then: Deploy.")+MS.today("The guide for Kubeflow on Google Cloud now uses the command line, in several steps. If you don't want to run a cluster yourself, Google points you to its own pipelines service.")}, done);
+}
+/* ---------- 6 ---------- */
+function u6(el, done){
+  el.innerHTML = MS.card("Sort", "Where should the trained model go?", '<p>Your training code stays almost the same as on the laptop. You add a few Kubeflow configuration files. When training ends, the model is exported. Where to?</p><div class="s"></div><div class="a"></div>');
+  MS.sort($(el, ".s"), {columns:[{id:"d", name:"A disk in the cluster", hint:"stays inside", c:"var(--core)"},{id:"b", name:"A Cloud Storage bucket", hint:"easy to share", c:"var(--found)"}], items:[
+    {t:MS.icon("loop")+"The next step in the same cluster needs it, and nobody else does", col:"d"},{t:MS.icon("globe")+"A website outside the cluster will use it", col:"b"},{t:MS.icon("hands")+"We want to share it with a partner", col:"b"},{t:MS.icon("flask")+"A quick test that never leaves the cluster", col:"d"}], allRight:"Inside for inside, a bucket for the rest of the world."}, () => { $(el, ".a").innerHTML = sayBox("Kubeflow lets you choose. A bucket is what makes a model easy to share and deploy outside the cluster.")+MS.exam("The exported model goes to a <b>disk in the cluster</b> or to a <b>Cloud Storage bucket</b>. You choose."); done(); });
+}
+/* ---------- 7 ---------- */
+function u7(el, done){
+  el.innerHTML = MS.card("Predict", "Two Mondays, two forecasts", '<p>Molenwatt trains the model by hand. Same data, same person, two Mondays. The forecasts are different. On Monday 2, <b>tap the two steps that came too early</b>, because something was skipped just before.</p><div class="two-v"><div style="--c:var(--core)"><b class="t">Monday 1</b><p>1. Download the weather<br>2. Remove broken meters<br>3. Train, 500 steps<br>4. Check on last winter<br>5. Put it live</p></div><div style="--c:var(--adv)"><b class="t">Monday 2</b><div class="k-pal" style="flex-direction:column;align-items:stretch;gap:5px;margin-top:6px"></div></div></div><p class="k-f" aria-live="polite"></p><div class="a"></div>');
+  const L = [["1. Download the weather",0],["2. Train, 500 steps",1,"The broken meters were never removed. She forgot."],["3. Put it live",1,"The check on last winter was skipped. No time."]]; let n = 0;
+  L.forEach(x => { const b = document.createElement("button"); b.type = "button"; b.textContent = x[0]; $(el, ".k-pal").appendChild(b);
+    b.onclick = () => { if(!x[1]){ $(el, ".k-f").textContent = "That step is the same on both days. Look at what's missing after it."; return; } b.disabled = true; b.style.borderColor = "var(--bad)"; $(el, ".k-f").innerHTML = "<b>Found one.</b> "+x[2]; if(++n === 2){ $(el, ".a").innerHTML = sayBox("People forget steps. A <b>pipeline</b> doesn't: the same steps, in the same order, every time. That makes your work <b>"+gl("reproducible")+"</b> and <b>reusable</b>. Doing this for machine learning is called "+gl("MLOps")+": machine learning plus operations, with the habits software teams call DevOps.")+MS.exam("Why pipelines? <b>Reproducible and reusable</b> workflows: <b>MLOps</b>, or DevOps for machine learning."); MS.react(true, "Two found!"); done(); } }; });
+}
+/* ---------- 8 ---------- */
+const ST = [["inbox","Ingest data","Loads yesterday's weather and demand."],["broom","Transform data","Removes broken meters and puts numbers on one scale."],["lift","Train","Trains a new model on the clean data."],["ruler","Evaluate","Scores it on data it has never seen."],["rocket","Deploy","Puts it live, if the score is good enough."]];
+function u8(el, done){
+  el.innerHTML = MS.card("Build it", "Build Molenwatt's pipeline", '<p>This pipeline trains a small model that says whether tomorrow will be a <b>busy</b> or a <b>quiet</b> day on the grid. Tap the pieces in the right order. They\'re ready-made: '+gl("TFX")+' has a '+gl("component")+' for each of these jobs, so you don\'t have to write them yourself.</p><div class="k-pal"></div><div class="k-slots">'+ST.map((s,i) => '<button type="button" data-i="'+i+'" aria-label="Step '+(i+1)+', empty">step '+(i+1)+'</button>').join("")+'</div><p class="k-f" aria-live="polite"></p><div class="btnrow r" hidden><button type="button" class="btn small r1">▶ Run it</button><button type="button" class="btn small ghost r2" disabled>▶ Run it with broken data</button></div><div class="a"></div>');
+  const pal = $(el, ".k-pal"), S = $$(el, ".k-slots button"), f = $(el, ".k-f"); let at = 0, ran = new Set(), busy = false;
+  MS.shuffle([0,1,2,3,4]).forEach(k => { const b = document.createElement("button"); b.type = "button"; b.dataset.k = k; b.innerHTML = MS.icon(ST[k][0])+ST[k][1]; pal.appendChild(b);
+    b.onclick = () => { if(k !== at){ f.innerHTML = k > at ? "<b>Not yet.</b> "+["First you need data.","The data still has broken meters in it.","There's no model to score or deploy yet.","Never put a model live before you've scored it."][at] : ""; MS.react(false, "Not yet.", -.02); return; }
+      S[at].innerHTML = MS.icon(ST[k][0], true)+ST[k][1]; S[at].classList.add("full"); S[at].setAttribute("aria-label", "Step "+(at+1)+": "+ST[k][1]); b.remove(); at++; f.textContent = ST[k][2]; if(at === 5){ $(el, ".r").hidden = false; f.innerHTML = "<b>Your pipeline is ready.</b> Run it."; } }; });
+  function run(bad){ if(busy) return; busy = true; S.forEach(s => s.classList.remove("ok","stop","off","go")); let i = 0; const btn = $$(el, ".r button"); btn.forEach(b => b.disabled = true);
+    const next = () => { if(i) S[i-1].classList.remove("go"), S[i-1].classList.add("ok");
+      if(bad && i === 4){ S[3].classList.replace("ok","stop"); S[4].classList.add("off"); f.innerHTML = "<b>Stopped at Evaluate.</b> The new model was right on 61% of the days, and we asked for at least 90%. So it never went live, and yesterday's model keeps working."; return end(); }
+      if(i === 5){ f.innerHTML = "<b>All five steps done.</b> The new model was right on 94% of the days and is live. Nobody opened a laptop."; return end(); }
+      S[i].classList.add("go"); f.innerHTML = "<b>"+ST[i][1]+"…</b> "+ST[i][2]; i++; setTimeout(next, still ? 60 : 800); };
+    const end = () => { busy = false; ran.add(bad); btn.forEach(b => b.disabled = false); if(ran.size === 2 && !el.dataset.d){ el.dataset.d = 1; $(el, ".a").innerHTML = sayBox("The pipeline caught the bad model before any customer saw it. And because every run works the same way, you can compare them. (Made-up scores.)")+MS.exam("The longer model answers call the TFX parts by their own names: <b>ExampleGen</b> (get the data), <b>Data Validation</b> (check it), <b>Transform</b>, <b>Trainer</b> and <b>Pusher</b> (put it live)."); MS.react(true, "Safe and sound!"); done(); } };
+    next(); }
+  $(el, ".r1").onclick = () => run(false); $(el, ".r2").onclick = () => run(true);
+}
+/* ---------- 9 ---------- */
+function u9(el, done){
+  el.innerHTML = MS.card("Order", "Set up AI Platform Pipelines", '<p>'+gl("AI Platform Pipelines")+' sets up <b>Kubeflow Pipelines</b> with <b>TFX</b> on <b>Google Kubernetes Engine</b> for you. Put the steps in order.</p><div class="o"></div>');
+  MS.order($(el, ".o"), {items:[["Open Pipelines","It's in the AI Platform menu of the Cloud Console."],["Start a new pipelines instance","The page takes you through it."],["Create a Kubernetes cluster, or choose one you have","That's where the work will run."],["Give the instance a name","So you can find it later."],["Click Deploy","The software is installed for you."],["Open the Pipelines dashboard","Demos are waiting under Getting Started."]], allRight:"Set up, without knowing much Kubernetes.", feedback:"The cluster comes first, then the name, then Deploy.", after:MS.exam("AI Platform Pipelines sets up <b>Kubeflow Pipelines</b> with <b>TFX</b> on <b>GKE</b>. Learn the old name and these steps.")+MS.today("AI Platform Pipelines closed on <b>31 January 2025</b>. Its successor is part of Google\'s Agent Platform (before April 2026: Vertex AI Pipelines), and you no longer create the cluster yourself.")+MS.trap({title:"How do you set up AI Platform Pipelines?", says:"The video text gives the steps you just ordered. The longer model answer gives others: prepare the project, define the pipeline, pack it in a container, upload it, then watch it run.", right:"They answer two questions. The video sets up the <b>service</b>. The longer answer makes and runs <b>your own pipeline</b> on it.", exam:"Cluster, name, <b>Deploy</b>: that's setting it up. If the options are about defining, packing and uploading, those are right too."})}, done);
+}
+/* ---------- 10 ---------- */
+function u10(el, done){
+  const RUN = [["forecast-mon","Winter tests","94%"],["forecast-tue","Winter tests","91%"],["forecast-more-steps","Winter tests","96%"],["fraud-demo","Winter tests","88%"]];
+  const TASK = ["Open the <b>Experiments</b> page.","Which run scored highest? Tap it.","A run leaves things behind: its "+gl("artifact","artifacts")+". Open the <b>Artifacts</b> page.","Start the pipeline again: go to <b>Pipelines</b> and press <b>Create run</b>."];
+  el.innerHTML = MS.card("Explore", "Read the dashboard", '<p>This is a small copy of the Pipelines dashboard. It shows the runs of Molenwatt\'s <b>busy or quiet</b> model. Do the four jobs.</p><p class="k-task" aria-live="polite"></p><div class="k-db"><div class="k-nav">'+["Getting Started","Pipelines","Experiments","Artifacts"].map(x => '<button type="button">'+x+'</button>').join("")+'</div><div class="k-main"></div></div><p class="k-f" aria-live="polite"></p><div class="a"></div>');
+  let t = 0, page = "Getting Started", extra = 0; const main = $(el, ".k-main"), f = $(el, ".k-f");
+  const say = () => { $(el, ".k-task").innerHTML = t < 4 ? "Job "+(t+1)+" of 4: "+TASK[t] : "All four jobs done."; };
+  const step = (k, m) => { if(t === k){ t++; f.innerHTML = MS.tick(true)+m; MS.mood("happy"); say(); if(t === 4){ $(el, ".a").innerHTML = sayBox("Each <b>run</b> gives a new set of outputs. Runs are grouped into <b>experiments</b> that you name, and one experiment can hold runs of <b>different pipelines</b>. Did you spot the fraud demo in there?")+MS.exam("A <b>run</b> gives new outputs. An <b>experiment</b> groups runs, also of different pipelines."); MS.react(true, "You run this place!"); done(); } } };
+  function draw(){ $$(el, ".k-nav button").forEach(b => b.classList.toggle("on", b.textContent === page));
+    main.innerHTML = page === "Getting Started" ? '<b>Welcome!</b><p class="small">Here you find demos and guides for TFX and Kubeflow Pipelines.</p>' :
+      page === "Pipelines" ? '<table><tr><th>Pipeline</th><th></th></tr><tr><td>Molenwatt forecast</td><td><button type="button" class="btn small cr">Create run</button></td></tr></table>' :
+      page === "Experiments" ? '<b>Experiment: Winter tests</b><table><tr><th>Run</th><th>Score</th><th>Status</th></tr>'+RUN.concat(extra ? [["forecast-new","","…"]] : []).map(r => '<tr><td><button type="button" class="k-r">'+r[0]+'</button></td><td>'+r[2]+'</td><td>'+(r[2] === "…" ? MS.icon("loop")+"running" : MS.tick(true)+"done")+'</td></tr>').join("")+'</table>' :
+      '<b>Artifacts of forecast-more-steps</b><p class="small">Kubeflow Pipelines can show a confusion matrix, markdown, a ROC curve, a table, TensorBoard, or even a small web app.</p><div class="k-roc"><span></span><span>said busy</span><span>said quiet</span><span>was busy</span><span class="d">48</span><span>2</span><span>was quiet</span><span>2</span><span class="d">48</span></div>';
+    $$(main, ".k-r").forEach(b => b.onclick = () => b.textContent === "forecast-more-steps" ? step(1, "96%, with more training steps.") : t === 1 && (f.textContent = "Not the highest. Compare the scores."));
+    const c = $(main, ".cr"); if(c) c.onclick = () => { extra = 1; if(t === 3){ step(3, "A new run has started, with new outputs."); page = "Experiments"; draw(); } else f.textContent = "Good, but that's a later job."; }; }
+  $$(el, ".k-nav button").forEach(b => b.onclick = () => { page = b.textContent; if(page === "Experiments") step(0, "Four runs, all in one experiment."); if(page === "Artifacts") step(2, "A confusion matrix, from the best run."); draw(); });
+  say(); draw();
+}
+/* ---------- 11 ---------- */
+function u11(el, done){
+  el.innerHTML = MS.card("Sort", "TFX or Kubeflow Pipelines?", '<p>To build your own pipeline, you choose one of two toolkits ('+gl("SDK","SDKs")+'). Which one fits?</p><div class="s"></div><div class="a"></div>');
+  MS.sort($(el, ".s"), {columns:[{id:"t", name:"TFX SDK", hint:"TensorFlow Extended", c:"var(--core)"},{id:"k", name:"Kubeflow Pipelines SDK", hint:"any library", c:"var(--found)"}], items:[
+    {t:MS.icon("bolt")+"Molenwatt's TensorFlow forecast", col:"t"},{t:MS.icon("euro")+"Grachtenbank's scikit-learn fraud model", col:"k"},{t:MS.icon("flame")+"A PyTorch model", col:"k"},{t:MS.icon("puzzle")+"I want as many ready-made parts as possible", col:"t"},{t:MS.icon("tools")+"I want to design every step myself", col:"k"},{t:MS.icon("compass")+"I like being told how to do it", col:"t"}], allRight:"TensorFlow: TFX. Anything else: Kubeflow Pipelines."}, () => { $(el, ".a").innerHTML = '<div class="two-v"><div style="--c:var(--core)"><b class="t">TFX</b><p>Made for TensorFlow. More ready-made parts, and more <b>opinionated</b>: it has a fixed idea of how a pipeline should look.</p></div><div style="--c:var(--found)"><b class="t">Kubeflow Pipelines</b><p>For any library. More <b>open-ended</b>: you design your own components.</p></div></div>'+MS.trap({title:"TFX or Kubeflow Pipelines?", dts:["Easy to mix up","What's right","In the exam"], says:"AI Platform Pipelines uses both, so the two names stand side by side.", right:"<b>TFX</b> is for TensorFlow, with more ready-made parts. <b>Kubeflow Pipelines</b> takes any library, and you design more yourself.", exam:"TensorFlow in the question? TFX. scikit-learn or PyTorch? Kubeflow Pipelines. \"More opinionated\"? TFX. Already on Kubernetes, or want more control? Kubeflow Pipelines."})+MS.today("Both still get new versions. The newest TFX is from June 2026."); done(); });
+}
+function u12(el, done){ practice("l15a-pipelines", "sprint-e", el, done); }
+function u13(el, done){
+  el.innerHTML = MS.card("Recap", "Say it, then flip it", '<p>Say each answer out loud, then turn the card.</p><div class="f"></div>');
+  MS.flipcards($(el, ".f"), {cards:[
+    {q:"What's a container?", a:"A program <b>with everything it needs</b>. Runs the same anywhere."},
+    {q:"What does Kubernetes do?", a:"<b>Runs and scales containers</b> on many machines."},
+    {q:"Kubeflow's three promises?", a:"<b>Easy, portable, scalable.</b> It began with TFX."},
+    {q:"What does AI Platform Pipelines set up?", a:"<b>Kubeflow Pipelines</b> with <b>TFX</b> on <b>GKE</b>."},
+    {q:"Why a pipeline?", a:"<b>Reproducible and reusable.</b> That's MLOps."},
+    {q:"TFX or Kubeflow Pipelines SDK?", a:"TensorFlow: <b>TFX</b>. Any other library: <b>Kubeflow Pipelines</b>."},
+    {q:"Run, experiment, artifact?", a:"A <b>run</b> gives outputs (<b>artifacts</b>). An <b>experiment</b> groups runs."}
+  ], after:'<div class="casefile">'+MS.char("wiek", "So: pack it in a container, let Kubernetes run it, and let a pipeline do the same steps every morning. If the new model is bad, it never goes live. The laptop can go on holiday. <b>Case closed.</b>")+'</div>'+MS.char("gevel", "I still have questions. Which way of training suits us, and where do we keep all that data? Lesson 15b.")}, done);
+}
+MS.shell({note:"Google Cloud names and steps are the ones the exam uses (2018 to 2020), with \"Today\" notes checked on 23 December 2026."});
+MS.lesson({id:"l15a-pipelines", hold:{"TFX":5}, units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12,u13],
+  tips:["Three moves: pack it, run it, repeat it.","Would the program crash without it? Then it goes in the box.","Ten questions a second for each container. Do the sum.","Portable means you can carry it.","Three boxes to fill in, then one button.","Who needs the model: someone inside, or someone outside?","Compare what comes after each step.","You can't score a model that doesn't exist yet.","The cluster has to exist before anything can be deployed on it.","The menu is on the left (on a phone: at the top).","Is it TensorFlow? Then you know enough.","Treat every option as its own true-or-false question.","Say it before you flip it."],
+  finishTitle:"Lesson 15a complete", finishText:'Next: <a href="15b-training-tools.html">Lesson 15b, Training tools and storage</a>.', finishSay:"Pipelines, done. Leave that laptop at home!", welcome:"Welcome to Lesson 15a! Mind the containers.",
+  prev:{href:"14b-eu-ai-act.html", label:"Lesson 14b: The EU AI Act"}, next:{href:"15b-training-tools.html", label:"Lesson 15b: Training tools and storage"}});
+})();
+</script>
+</body>
+</html>

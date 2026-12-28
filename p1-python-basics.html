@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P1 · Variables, lists and dictionaries · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Python refresher P1: variables, types, lists and dictionaries, with live Python in your browser.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 0 · Start here · Python refresher P1 · about 20 minutes</div>
+    <h1>Variables, lists and dictionaries</h1>
+    <p class="sub">How Python remembers numbers, text and whole collections of them.</p>
+  </div>
+</main>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/python.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Python runs in your browser (Pyodide). Examples are made up."});
+const DEMAND = "demand = [300, 285, 278, 275, 280, 300, 350, 410, 430, 415, 400, 390,\n          385, 380, 385, 400, 440, 500, 520, 505, 470, 420, 370, 330]";
+const DV = [300,285,278,275,280,300,350,410,430,415,400,390,385,380,385,400,440,500,520,505,470,420,370,330];
+const code = s => '<pre class="code">'+s.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</pre>';
+
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Write it down",
+    '<div class="casefile">'+MS.char("wiek","Yesterday our customers used power every hour of the day. Right now those numbers live on a whiteboard. <b>How do I write them down so a computer can work with them?</b>")+'</div>'+
+    sayBox("With Python. It's the language every certificate in the Academy uses. Let's start at the very beginning: giving a number a name."));
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Live Python", "Values and variables",
+    '<p>A <b>value</b> is a piece of data: <span class="cd">410</span>, <span class="cd">"Molenwatt"</span>, <span class="cd">True</span>.</p>'+
+    '<p>A '+gl("variable")+' is a name you give a value, so you can use it later. You make one with <span class="cd">=</span>.</p>'+
+    code("demand_8am = 410\nprint(demand_8am)")+
+    '<p>Read <span class="cd">=</span> as "store", not "equals". Python stores 410 under the name <span class="cd">demand_8am</span>. <span class="cd">print()</span> shows it.</p>'+
+    sayBox("Think of a variable as a label on a box. The box holds the value.")+
+    '<p><b>Your turn.</b> Finish the last-but-one line, then press Run.</p><div class="pb"></div>'+
+    '<p class="small">Python loads in your browser the first time you press Run: about 10 MB, so it can take a few seconds. It needs an internet connection.</p>');
+  MS.pybox(el.querySelector(".pb"), {
+    code:"demand_8am = 410\ndemand_9am = 395\n# Make a variable called total that adds the two together\ntotal = \nprint(total)",
+    goal:"total == 805", goalText:"<span class=\"cd\">total</span> should be 805.",
+    showMe:"demand_8am = 410\ndemand_9am = 395\n# Make a variable called total that adds the two together\ntotal = demand_8am + demand_9am\nprint(total)",
+    done:"805. You just did your first sum in Python."
+  }, done);
+}
+function u3(el, done){
+  el.innerHTML = MS.card("Predict", "Text or number?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:'What does Python print for <span class="cd">print("410" + "1")</span>?',
+    options:[
+      {t:"411", ok:false, e:"Only if they were numbers. The quotation marks make them text."},
+      {t:"4101", ok:true, e:"They're text (strings), and + glues text together."},
+      {t:"An error", ok:false, e:"Adding two strings is allowed. Adding a string to a number isn't: \"410\" + 1 would be an error."}
+    ],
+    after:"Quotation marks make text. No quotation marks: a number."
+  }, done);
+}
+function u4(el, done){
+  el.innerHTML = MS.card("Explore", "Four types to know", '<p>Open all four.</p><div class="t"></div><div class="aft"></div>');
+  MS.tiles(el.querySelector(".t"), {tiles:[
+    {title:"Whole numbers (int)", code:"410 · -3", c:"var(--core)", body:"<p>Hours, counts, euros without cents.</p>"},
+    {title:"Decimal numbers (float)", code:"3.5 · 0.55", c:"var(--core)", body:"<p>Temperatures, and the weights in a model.</p>"},
+    {title:"Text (str, a \"string\")", code:"\"Molenwatt\"", c:"var(--found)", body:"<p>Always in quotation marks, single or double.</p>"},
+    {title:"True or False (bool)", code:"True · False", c:"var(--adv)", body:"<p>Yes-or-no facts, such as \"new payee?\". Capital T and F.</p>"}
+  ]}, () => { el.querySelector(".aft").innerHTML = '<p><span class="cd">type(410)</span> tells you the type of anything.</p>'+sayBox("Most bugs in your first week come from mixing these up."); done(); });
+}
+function u5(el, done){
+  el.innerHTML = MS.card("Visual", "A list is a row of numbered boxes", '<div class="q"></div><div class="viz" hidden></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"In Python, what number does the first item in a list have?",
+    options:[
+      {t:"1", ok:false, e:"That's how people count. Python starts at 0."},
+      {t:"0", ok:true, e:"Python counts from 0. So the 24 hours of a day are numbered 0 to 23, which happens to match the clock."},
+      {t:"It depends", ok:false, e:"It's always 0 for lists."}
+    ]
+  }, () => {
+    const v = el.querySelector(".viz"); v.hidden = false;
+    v.innerHTML = '<div class="boxes"></div><pre class="code vcode"></pre><div class="stp"></div>';
+    const bx = v.querySelector(".boxes"), vc = v.querySelector(".vcode");
+    bx.innerHTML = DV.map((d,i) => '<span class="bx" data-i="'+i+'">'+d+'<small>'+i+'</small></span>').join("");
+    const S = [
+      {c:"demand = [300, 285, 278, …, 330]", h:[], cap:"Square brackets, values separated by commas: a "+gl("list")+". Each box has a position number underneath."},
+      {c:"demand[0]   →  300", h:[0], cap:"Position 0 is the first box: 300, at midnight."},
+      {c:"demand[8]   →  430", h:[8], cap:"Position 8 is 08:00: 430."},
+      {c:"demand[-1]  →  330", h:[23], cap:"Negative numbers count from the end. −1 is the last box: 330, at 23:00."},
+      {c:"demand[7:10]  →  [410, 430, 415]", h:[7,8,9], cap:"A "+gl("slice")+": positions 7, 8 and 9. The end number isn't included."},
+      {c:"len(demand) → 24    max(demand) → 520    sum(demand) → 9218", h:[18], cap:"len counts the boxes, max finds the biggest (at 18:00) and sum adds them all up."}
+    ];
+    MS.stepper(v.querySelector(".stp"), {caps:S.map(s => s.cap), lastLabel:"Done", show(s){
+      vc.textContent = S[s].c;
+      bx.querySelectorAll(".bx").forEach(b => { const on = S[s].h.indexOf(+b.dataset.i) >= 0; b.classList.toggle("hi", on); b.classList.toggle("dim", S[s].h.length > 0 && !on); });
+    }}, done);
+    v.scrollIntoView({behavior:"smooth", block:"start"});
+  });
+}
+function u6(el, done){
+  el.innerHTML = MS.card("Live Python", "The evening peak", '<p>Run the code as it is, then finish the line for <span class="cd">day_total</span>.</p><div class="pb"></div><p class="small">Extra: change hour 18 with <span class="cd">demand[18] = 560</span> and run again. What happens to the peak?</p>');
+  MS.pybox(el.querySelector(".pb"), {
+    code:DEMAND+"\npeak = max(demand)\npeak_hour = demand.index(peak)\nprint(\"Peak:\", peak, \"MWh at hour\", peak_hour)\n# Now make day_total the sum of the whole day\nday_total = \nprint(\"Day total:\", day_total)",
+    goal:"day_total == 9218", goalText:"<span class=\"cd\">day_total</span> should be the whole day: 9,218.",
+    showMe:DEMAND+"\npeak = max(demand)\npeak_hour = demand.index(peak)\nprint(\"Peak:\", peak, \"MWh at hour\", peak_hour)\n# Now make day_total the sum of the whole day\nday_total = sum(demand)\nprint(\"Day total:\", day_total)",
+    done:"Peak at hour 18, total 9,218 MWh. Wiekje now knows when to buy the most."
+  }, done);
+}
+function u7(el, done){
+  el.innerHTML = MS.card("Live Python", "Dictionaries: labelled boxes",
+    '<p>A list numbers its boxes. A '+gl("dictionary")+' names them. Each name is a '+gl("key")+'; each key points to a value.</p>'+
+    code('payment = {"amount": 3300, "new_payee": True, "hour": 23}\nprint(payment["amount"])     # 3300\npayment["night"] = True      # add a new key')+
+    MS.char("gevel","That's exactly how a payment looks to me: an amount, who it goes to, and when.")+
+    '<p><b>Your turn.</b></p><div class="pb"></div>');
+  MS.pybox(el.querySelector(".pb"), {
+    code:'payment = {"amount": 3300, "new_payee": True, "hour": 23}\n# Add a key "night" that is True if the hour is 22 or later\npayment["night"] = payment["hour"] >= 22\nprint(payment)\n# Now make flag True if the payment goes to a new payee AND it\'s at night\nflag = \nprint("Flag for a closer look:", flag)',
+    goal:"flag is True", goalText:"<span class=\"cd\">flag</span> should be True here, and work it out from the payment (it should be False for a 14:00 payment).",
+    variants:[{from:'"hour": 23', to:'"hour": 14', goal:"flag is False"}],
+    showMe:'payment = {"amount": 3300, "new_payee": True, "hour": 23}\n# Add a key "night" that is True if the hour is 22 or later\npayment["night"] = payment["hour"] >= 22\nprint(payment)\n# Now make flag True if the payment goes to a new payee AND it\'s at night\nflag = payment["new_payee"] and payment["night"]\nprint("Flag for a closer look:", flag)',
+    done:"<span class=\"cd\">and</span> means both must be true. I also tried it with a 14:00 payment behind the scenes: no flag. You'll use <span class=\"cd\">and</span> a lot in P2."
+  }, done);
+}
+function u8(el, done){
+  el.innerHTML = MS.card("Sort", "What type is it?", '<p>Drag or tap each card into a column.</p><div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"l", name:"List", c:"var(--found)"},{id:"d", name:"Dictionary", c:"var(--core)"},{id:"n", name:"Number", c:"var(--deep)"},{id:"t", name:"Text", c:"var(--adv)"},{id:"b", name:"True/False", c:"var(--brand)"}],
+    items:[{t:"[300, 285, 278]", col:"l"},{t:"[\"wine\", \"beer\"]", col:"l"},{t:"{\"amount\": 900}", col:"d"},{t:"{\"hour\": 8, \"MWh\": 430}", col:"d"},{t:"0.55", col:"n"},{t:"410", col:"n"},{t:"\"Grachtenbank\"", col:"t"},{t:"\"410\"", col:"t"},{t:"True", col:"b"}],
+    allRight:"All nine in the right place.",
+    notes:["<b>\"410\"</b> is text because of the quotation marks.","<b>[\"wine\", \"beer\"]</b> is a list, even though it holds text."]
+  }, done);
+}
+const Y = (t,e) => ({t, ok:true, e}), N = (t,e) => ({t, ok:false, e});
+function u9(el, done){
+  el.innerHTML = MS.card("Skills check", "Five quick questions", '<p>Tick all that apply. Aim for 3 or more.</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"p1-basics", passAt:3, questions:[
+    {q:'<span class="cd">demand = [300, 285, 278, 275]</span>. Which are true?', options:[Y("demand[0] is 300.","Lists count from 0."),Y("demand[-1] is 275.","−1 is the last item."),N("demand[4] is 275.","There is no position 4: they run 0 to 3. Python gives an IndexError."),Y("len(demand) is 4.","Four items.")]},
+    {q:"Which lines make a variable called rate holding 0.35?", options:[Y("rate = 0.35","The name goes on the left."),N("0.35 = rate","The name must be on the left."),N("rate == 0.35","== compares; it doesn't store."),Y("rate = 35 / 100","Python works out 0.35 and stores it.")]},
+    {q:'<span class="cd">payment = {"amount": 900, "new_payee": False}</span>. Which are true?', options:[Y("payment[\"amount\"] is 900.","Look it up by its key."),N("payment[0] is 900.","Dictionaries use keys, not positions. This gives a KeyError."),Y("payment[\"new_payee\"] = True changes the value.","Yes, keys can be given new values."),Y("\"amount\" in payment is True.","in checks whether a key exists.")]},
+    {q:"Which are text (strings)?", options:[Y("\"Molenwatt\"","In quotation marks."),Y("'08:00'","Single quotation marks work too."),N("430","A number."),N("True","A True/False value: no quotation marks.")]},
+    {q:'<span class="cd">demand = [300, 285, 278, 275, 280]</span>. What is <span class="cd">demand[1:3]</span>?', options:[Y("[285, 278]","Positions 1 and 2: the end number isn't included."),N("[300, 285, 278]","That would be demand[0:3]."),N("[285, 278, 275]","That would be demand[1:4]."),N("285","A slice gives a list, not one value.")]}
+  ], msgFull:"All five! Python basics: sorted.", msgPass:"Good. Read the explanations for any you missed.", msgFail:"Not yet. Scroll back up, then try again."}, done);
+}
+function u10(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got",
+    '<ul class="recap"><li>A <b>variable</b> is a name for a value: <span class="cd">demand_8am = 410</span>.</li>'+
+    '<li>Types: whole numbers, decimals, text (in quotation marks), True/False.</li>'+
+    '<li>A <b>list</b> keeps values in order, numbered from 0: <span class="cd">demand[0]</span>, <span class="cd">demand[-1]</span>, <span class="cd">demand[7:10]</span>, <span class="cd">len</span>, <span class="cd">max</span>, <span class="cd">sum</span>.</li>'+
+    '<li>A <b>dictionary</b> keeps values under names: <span class="cd">payment["amount"]</span>.</li></ul>'+
+    '<div class="casefile">'+MS.char("wiek","Yesterday's 24 hours, in one list. Off the whiteboard and into Python. <b>Case closed.</b>")+'</div>'+
+    MS.char("gevel","Next, P2: I have a thousand payments. You'll teach the computer to check them all."));
+  MS.onVisible(el, done);
+}
+MS.lesson({
+  id:"p1-basics", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10],
+  tips:["You'll answer Wiekje in the recap.","Read = as \"store\". total = demand_8am + demand_9am.","Look for the quotation marks.","type(x) tells you the type of anything.","Count from 0.","There's a function for adding up a list: sum(...).","and needs both sides to be True: payment[\"new_payee\"] and payment[\"night\"].","Quotation marks always mean text.","Check each option on its own.","Keep the Glossary handy."],
+  finishTitle:"P1 complete", finishText:'Next: <a href="p2-loops-functions.html">P2, Loops and functions</a>.',
+  finishSay:"P1 done. You're writing Python!", welcome:"Welcome to Python! Let's give a number a name.",
+  prev:{href:"00-the-map.html", label:"Lesson 0: The map"}, next:{href:"p2-loops-functions.html", label:"P2: Loops and functions"}
+});
+})();
+</script>
+</body>
+</html>

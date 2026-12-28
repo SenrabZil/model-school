@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 4 · Watching a model learn · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 4 of Model School: TensorBoard, printing in TensorFlow and eager mode, with a live loss chart and a Python teaching toy.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+.today.wl-ex{background:var(--brand-soft);color:var(--brand)}
+.wl-g{width:100%;height:auto;display:block;margin:0 auto}.wl-e{fill:none;stroke:var(--muted);stroke-width:1.6}.wl-e.on{stroke:var(--ok);stroke-width:2.6}
+.wl-n rect{fill:var(--bg);stroke:var(--muted);stroke-width:1.6;transition:fill .25s}.wl-n text{text-anchor:middle;fill:var(--ink)}.wl-n .a,.tk .a{font-size:14px;font-weight:700;text-anchor:middle}.wl-n .b{font-size:12px;fill:var(--muted)}
+.wl-n.pr rect{stroke:#b23a62;stroke-dasharray:5 3}.wl-n.on rect{fill:var(--ok-soft);stroke:var(--ok);stroke-width:2.4;stroke-dasharray:none}.wl-n.on .b{fill:var(--ink);font-weight:700}.wl-n.dk{opacity:.4}
+.wl-n.pk{cursor:pointer;outline:none}.wl-n.pk:focus-visible rect{stroke:var(--gold);stroke-width:4}.wl-n.sel rect{fill:var(--gold-soft);stroke:var(--gold);stroke-width:3;stroke-dasharray:none}.wl-n.good rect{stroke:var(--ok);stroke-width:3;stroke-dasharray:none}.wl-n.badd rect{stroke:var(--bad);stroke-width:3;stroke-dasharray:none}
+.wl-tk rect{fill:#e9b44c;stroke:#7a5510;stroke-width:1.5}.wl-tk text{text-anchor:middle;font-size:13px;font-weight:700;fill:#2b1d06}.wl-sp text{text-anchor:middle;font:700 10.5px Consolas,Menlo,monospace;fill:#2b1d06;white-space:pre}.wl-sp{animation:wlsl .45s ease-out both}.wl-sp.st{animation:none}@keyframes wlsl{from{transform:translateY(-16px);opacity:0}to{transform:none;opacity:1}}.wl-ag{display:block;margin:8px auto 0}
+.wl-pu{animation:wlpu .5s ease 2}@keyframes wlpu{50%{fill:var(--gold);stroke:var(--gold-dark)}}
+.wl-ab{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.wl-ab button{border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:10px;text-align:center;opacity:1}.wl-ab b,.wl-ab span,.wl-ab em{display:block}.wl-ab em{font-style:normal;min-height:3em;margin-top:4px}.wl-ab em b{font-size:1.05rem}.wl-ab span{color:var(--ok);font-weight:700;font-size:.9rem}.wl-ab .good{border-color:var(--ok)}.wl-ab .badd{border-color:var(--bad);background:var(--bad-soft)}
+.wl-key{border-left:5px solid var(--gold);background:var(--gold-soft);border-radius:0 10px 10px 0;padding:10px 14px}
+.wl-sg{fill:none;stroke:#b23a62;stroke-width:1.3;opacity:.75}
+.wl-bars{margin:10px 0}.wl-bars div{display:grid;grid-template-columns:5.6em 1fr 6.2em;gap:8px;align-items:center;margin:5px 0;font-size:.92rem}.wl-bars u{display:block;height:20px;border-radius:7px;background:var(--bg);border:1px solid var(--line);overflow:hidden}.wl-bars i{display:block;height:100%}.wl-bars b{text-align:right}
+.wl-pt{display:grid;grid-template-columns:240px 1fr;gap:16px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;align-items:start}.wl-pt p{margin:0 0 8px}.wl-pt .cv{width:100%;background:var(--bg);border-radius:8px}.wl-pt .cv text{font-size:8.5px;fill:var(--muted)}.wl-pt .dr{stroke-dasharray:1;animation:wldr 1.6s ease-out both}@keyframes wldr{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.wl-pi{border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow:hidden}.wl-pi svg{display:block;width:100%;height:auto;max-width:640px;margin:0 auto}.wl-pi .st{font-size:11px;font-weight:700;fill:var(--ink)}.wl-wb{animation:wlwb .5s ease-in-out infinite alternate}@keyframes wlwb{from{transform:translateY(-1.5px)}to{transform:translateY(1.5px)}}.wl-pl{min-height:7em}.wl-pl b{background:#c8323c;color:#fff;border-radius:4px;padding:0 4px}
+.wl-t{border-collapse:collapse;margin:10px 0}.wl-t th,.wl-t td{border:1px solid var(--line);padding:7px 12px;text-align:left}
+.wl-gh{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:5 4}.wl-c{font-size:19px;font-weight:700;text-anchor:middle;fill:var(--ink)}
+.wl-bd{border:1px solid var(--line);border-radius:12px;max-width:460px;margin:10px auto}.wl-bd svg{display:block;width:100%;height:auto}
+.fl{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}.wl-em{margin:0;text-align:center}
+.wl-ch{display:grid;gap:8px;margin-bottom:10px}.wl-ch button,.wl-op button,.wl-vs button,.wl-ar button{border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--card);color:var(--ink);padding:9px 12px;min-height:44px}.wl-ch button{text-align:left}
+.wl-vs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wl-ch .win,.wl-op .win,.wl-vs .win,.wl-ar .win{border-color:var(--ok);background:var(--ok-soft)}.wl-vs .lose{opacity:.55}.wl-ch .mine,.wl-op .mine,.wl-vs .mine,.wl-ar .bad{border-color:var(--bad);background:var(--bad-soft);opacity:1}
+.wl-day{margin:10px 0}.wl-k{width:18px!important;height:18px;display:inline-block!important;margin:0 1px!important;vertical-align:-4px}.wl-ho{fill:var(--card);stroke:var(--adv);stroke-width:1.5}
+.wl-tb .tbtop{padding:4px 6px}.wl-tb .tbtop button{background:none;border:0;border-bottom:3px solid transparent;color:#fff;font:inherit;padding:8px 7px;min-height:38px;border-radius:0}.wl-tb .tbtop [aria-selected=true]{border-bottom-color:#fff;background:rgba(0,0,0,.18)}
+.wl-tb .tbtop{background:#b84e00}.wl-tb .wl-n .a{font-size:11.5px;fill:var(--ink)}.wl-tb .wl-n .b{font-size:9.5px}
+.wl-sl{margin:12px 0}.wl-sl label{display:block;margin-bottom:4px}.wl-sl input{width:100%;height:32px;accent-color:var(--gold-dark)}.wl-tb{margin-top:12px}.wl-lk li{margin:6px 0}.ask5 .verdict,.fin>p:first-child,.ov .verdict{margin:12px 0}.wl-x{margin:0}.wl-x:empty{display:none}
+.wl-q{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}.wl-q svg{width:100%;background:var(--bg);border-radius:8px}.wl-q p{margin:0 0 8px}.wl-op{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:6px}.wl-op button{font-size:.92rem}
+.wl-two{display:grid;gap:10px}.wl-lst{background:var(--card);color:var(--ink);border:1px solid var(--line);margin:0}
+.wl-ar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font:15px Consolas,Menlo,monospace;margin:8px 0}.wl-ar button{font:inherit;font-weight:700;min-width:44px}.wl-lg{font-family:Consolas,Menlo,monospace;background:#14161c;color:#d8f5d0;border-radius:5px;padding:1px 6px;white-space:pre}
+.wl-gs{display:grid;gap:8px;margin:10px 0}.wl-gs>div{display:flex;gap:12px;align-items:center}.wl-gs>div>span:first-child{width:9em}
+.wl-tr{display:flex;gap:10px;font-size:1.5rem;margin:8px 0}.wl-tr span{opacity:.35;transition:transform .25s,opacity .25s}.wl-tr .now{opacity:1;transform:translateY(-4px) scale(1.15)}.wl-tr .past{opacity:.75}.wl-tr small{font-size:.7rem}.wl-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wl-2 pre{min-height:8.4em;margin:4px 0 0}
+.wl-br{height:22px;border-radius:8px;background:var(--bg);border:1px solid var(--line);overflow:hidden}.wl-br i{display:block;height:100%;background:var(--adv)}
+@media (max-width:560px){.wl-pt{grid-template-columns:1fr}.wl-pl{font-size:11px}.wl-pi .st{font-size:12.5px}.wl-t th,.wl-t td{padding:6px 8px;font-size:.88rem}.wl-q{grid-template-columns:78px 1fr;gap:10px;padding:10px}.wl-2{grid-template-columns:1fr}.wl-2 pre{min-height:0}.tb text{font-size:12px}.wl-tb .tbtop button{padding:8px 5px;font-size:.72rem}.wl-lst{font-size:11.5px}}
+@media (prefers-reduced-motion: reduce){.wl-n rect,.wl-tr span{transition:none}.wl-sp,.wl-pu,.wl-pt .dr,.wl-wb{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 1 · First steps · Lesson 4 · about 35 minutes</div>
+    <h1>Watching a model learn</h1>
+    <p class="sub">TensorBoard, printing inside TensorFlow, and eager mode.</p>
+  </div>
+</main>
+<script type="text/plain" id="minitf-src">
+"""minitf: a teaching toy for Model School. It behaves like TensorFlow 1 (graph, session, Print, eager mode). It is not TensorFlow."""
+_eager = False
+printed = []
+_names = {}
+_all = []    # every node, for the picture in the lesson
+_ran = []    # [node, value] in the order they ran
+class Tensor:
+    def __init__(self, op, inputs, fn, name=None):
+        base = name or op
+        n = _names.get(base, 0); _names[base] = n + 1
+        self.name = base if n == 0 else base + "_" + str(n)
+        self.op, self.inputs, self.fn = op, inputs, fn
+        _all.append(self)
+    def __repr__(self):
+        return "<minitf.Tensor '" + self.name + ":0' shape=() dtype=int32>"
+    __str__ = __repr__
+    def __mul__(self, o): return multiply(self, o)
+    def __add__(self, o): return add(self, o)
+    __rmul__ = __mul__
+    __radd__ = __add__
+def _node(x):
+    return x if isinstance(x, Tensor) else constant(x)
+def constant(value, name=None):
+    if _eager: return value
+    return Tensor("Const", [], lambda: value, name)
+def _now(op, sign, a, b, v):
+    _all.append((op + str(len(_all)), op, str(a) + " " + sign + " " + str(b), v))
+    return v
+def multiply(a, b, name=None):
+    if _eager: return _now("mul", "×", a, b, a * b)
+    return Tensor("mul", [_node(a), _node(b)], lambda x, y: x * y, name)
+def add(a, b, name=None):
+    if _eager: return _now("add", "+", a, b, a + b)
+    return Tensor("add", [_node(a), _node(b)], lambda x, y: x + y, name)
+def _say(message, values, summarize):
+    line = message + "".join("[" + str(v) + "]" for v in values[:summarize])
+    print(line); printed.append(line)
+def Print(input_, data, message="", summarize=3, name=None):
+    if _eager:
+        _say(message, list(data), summarize); return input_
+    def run(x, *vals):
+        _say(message, list(vals), summarize); return x
+    return Tensor("Print", [_node(input_)] + [_node(d) for d in data], run, name)
+class Session:
+    def run(self, fetch):
+        if not isinstance(fetch, Tensor): return fetch
+        done = {}
+        def ev(n):
+            if id(n) not in done:
+                done[id(n)] = n.fn(*[ev(i) for i in n.inputs])
+                _ran.append([n.name, done[id(n)]])
+            return done[id(n)]
+        return ev(fetch)
+def enable_eager_execution():
+    global _eager
+    _eager = True
+def executing_eagerly():
+    return _eager
+def _snap(space):
+    import json
+    known = {}
+    for k, v in space.items():
+        if isinstance(v, Tensor) and id(v) not in known and not k.startswith("_"): known[id(v)] = k
+    nodes, ran = [], [list(r) for r in _ran]
+    for n in _all:
+        if isinstance(n, tuple):
+            nodes.append({"id": n[0], "op": n[1], "name": n[2], "in": []}); ran.append([n[0], n[3]])
+        else:
+            label = known.get(id(n)) or (str(n.fn()) if n.op == "Const" else n.name)
+            nodes.append({"id": n.name, "op": n.op, "name": label, "in": [i.name for i in n.inputs]})
+    return json.dumps({"nodes": nodes, "ran": ran, "eager": _eager, "log": printed}, default=str)
+</script>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script src="assets/python.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.toy = {"Live Python":"minitf"};
+MS.shell({note:"Facts checked 18 December 2026; lesson reworked 25 December 2026. Molenwatt's numbers are made up. The Python boxes use minitf, a teaching toy, not TensorFlow."});
+
+/* ===== minitf: the teaching toy, loaded fresh before every run ===== */
+const MINI = document.getElementById("minitf-src").textContent;
+const SETUP = 'import sys as _sys, types as _types\n_m = _types.ModuleType("minitf")\nexec('+JSON.stringify(MINI)+', _m.__dict__)\n_sys.modules["minitf"] = _m\ndel _m';
+const TOY = '<p class="small"><span class="cd">minitf</span> is a teaching toy that behaves like TensorFlow 1. In real code you\'d write <span class="cd">import tensorflow as tf</span>.</p>';
+
+const still = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+/* ===== Molenwatt's made-up demand data and a model that can overfit ===== */
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const DATA = (function(){
+  const r = rng(4), truth = x => .55 - .35*x + .25*x*x, g = () => { let u = 0; for(let i=0;i<6;i++) u += r(); return u - 3; };
+  const tr = [...Array(12)].map((_,i) => { const x = -1 + 2*(i + .2 + r()*.6)/12; return {x, y:truth(x) + .12*g()}; });
+  const ev = [...Array(40)].map((_,i) => { const x = -1 + 2*(i + .5)/40; return {x, y:truth(x) + .12*g()}; });
+  return {tr, ev};
+})();
+const feats = (x, big) => { const v = [1, x, x*x]; if(big) for(let k=0;k<16;k++){ const c = -1.05 + 2.1*k/15; v.push(.5*Math.exp(-(((x-c)/.12)**2))); } return v; };
+/* one long run, with the weights kept every 10 steps, so the slider can replay it */
+const EVERY = 10, LAST = 2000;
+function longRun(big){
+  const F = DATA.tr.map(p => feats(p.x, big)), E = DATA.ev.map(p => feats(p.x, big)); let w = F[0].map(() => 0);
+  const mse = (X, D) => X.reduce((s,v,i) => s + (v.reduce((a,q,j) => a + q*w[j], 0) - D[i].y)**2, 0) / X.length, tl = [mse(F, DATA.tr)], el = [mse(E, DATA.ev)], ws = [w];
+  for(let s=1;s<=LAST;s++){
+    const g = w.map(() => 0);
+    F.forEach((v,i) => { const e = v.reduce((a,q,j) => a + q*w[j], 0) - DATA.tr[i].y; v.forEach((q,j) => g[j] += e*q); });
+    w = w.map((q,j) => q - .011*g[j]/F.length*2); tl.push(mse(F, DATA.tr)); el.push(mse(E, DATA.ev)); if(s % EVERY === 0) ws.push(w);
+  }
+  return {tl, el, ws, big};
+}
+const RUNS = {true:longRun(true), false:longRun(false)}, BIGRUN = RUNS[true];
+/* the fault: one of the 12 days stays in kWh, so its demand is 1,000 times too big */
+const BADDAY = 6, FAULT = (function(){
+  const D = DATA.tr.map((p,i) => i === BADDAY ? {x:p.x, y:p.y*1000} : p), F = D.map(p => feats(p.x, true)); let w = F[0].map(() => 0); const tl = [];
+  for(let k=0;k<=500;k++){ const e = F.map((v,i) => v.reduce((a,q,j) => a + q*w[j], 0) - D[i].y); tl.push(e.reduce((a,v) => a + v*v, 0)/12); if(k < 500) w = w.map((q,j) => q - .011*F.reduce((a,v,i) => a + e[i]*v[j], 0)/12*2); }
+  return {tl, w};
+})();
+const guess = (w, x, big) => feats(x, big).reduce((a,q,j) => a + q*w[j], 0);
+/* real runs with other learning rates, for the clinic: one random day at a time, or all 12 */
+function otherRun(big, lr, one){
+  const rr = rng(5), F = DATA.tr.map(p => feats(p.x, big)), E = DATA.ev.map(p => feats(p.x, big)); let w = F[0].map(() => 0); const m = (X, D) => X.reduce((a,v,i) => a + (v.reduce((q,z,j) => q + z*w[j], 0) - D[i].y)**2, 0)/X.length, tl = [], el = [];
+  for(let k=0;k<=LAST;k++){ if(k % 25 === 0){ tl.push(m(F, DATA.tr)); el.push(m(E, DATA.ev)); } const ids = one ? [Math.floor(rr()*12)] : F.map((_,i) => i), g = w.map(() => 0); ids.forEach(i => { const e = F[i].reduce((a,q,j) => a + q*w[j], 0) - DATA.tr[i].y; F[i].forEach((q,j) => g[j] += e*q); }); w = w.map((q,j) => q - lr*g[j]/ids.length*2); }
+  return {tl, el};
+}
+const BEST = BIGRUN.el.reduce((b,v,i) => v < BIGRUN.el[b] ? i : b, 0), BEST_R = Math.round(BEST/50)*50;
+
+/* ===== A graph drawn as boxes that light up in the order they run =====
+   d: {nodes:[{id, op, name, in:[ids]}], ran:[[id, value], ...], eager} */
+function flow(host, d, opt){
+  opt = opt || {}; clearTimeout(host._t);
+  if(!d || !d.nodes || !d.nodes.length){ host.innerHTML = '<p class="small wl-em">'+(opt.empty || "The picture appears when you press Run.")+'</p>'; return; }
+  if(d.nodes.length > 14){ host.innerHTML = '<p class="small wl-em">Your graph has '+d.nodes.length+' nodes: too many to draw here. The output above is still right.</p>'; return; }
+  const dep = {}, by = {}; d.nodes.forEach(n => by[n.id] = n);
+  const D = id => dep[id] !== undefined ? dep[id] : (dep[id] = by[id].in.length ? 1 + Math.max(...by[id].in.map(D)) : 0);
+  d.nodes.forEach(n => D(n.id));
+  /* a constant stands next to the node that uses it */
+  d.nodes.forEach(n => { if(!n.in.length){ const u = d.nodes.filter(m => m.in.includes(n.id)).map(m => dep[m.id]); if(u.length) dep[n.id] = Math.min(...u) - 1; } });
+  const rows = Math.max(...Object.values(dep)) + 1, lev = [...Array(rows)].map((_,k) => d.nodes.filter(n => dep[n.id] === k));
+  const tall = (host.clientWidth || 600) < 560, bw = 92, bh = 44, wide = Math.max(...lev.map(l => l.length));
+  /* an arrow that skips a level goes round the outside: extra room for it */
+  const far = d.nodes.some(n => n.in.some(i => dep[n.id]-dep[i] > 1)), pad = far ? 34 : 0;
+  const Wd = tall ? Math.max(310, wide*102 + 2*pad) : rows*126 + 8, Hd = tall ? rows*76 : Math.max(120, wide*62 + 8) + 2*pad, pos = {};
+  lev.forEach((l,k) => l.forEach((n,i) => { pos[n.id] = tall ? {x:Wd/2 + (i-(l.length-1)/2)*102, y:28 + k*76} : {x:56 + k*126, y:Hd/2 + (i-(l.length-1)/2)*62}; }));
+  let s = '<svg class="wl-g" viewBox="0 0 '+Wd+' '+Hd+'" style="max-width:'+Math.round(Wd*1.15)+'px" role="'+(opt.pick ? "group" : "img")+'" aria-label="Graph of '+d.nodes.length+' nodes: '+d.nodes.map(n => n.name).join(", ")+'"><defs><marker id="'+(host.id = host.id || "g"+Math.random().toString(36).slice(2,8))+'m" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>';
+  d.nodes.forEach(n => [...new Set(n.in)].forEach(i => { const a = pos[i], b = pos[n.id], far = dep[n.id]-dep[i] > 1, lo = tall ? a.x >= Wd/2 : a.y >= Hd/2;
+    const p = tall ? [a.x, a.y+bh/2, b.x, b.y-bh/2-3] : [a.x+bw/2, a.y, b.x-bw/2-3, b.y];
+    const c = far ? (tall ? 'C'+(a.x+(lo ? 84 : -84))+' '+(p[1]+30)+' '+(a.x+(lo ? 84 : -84))+' '+(p[3]-34)+' ' : 'C'+(p[0]+34)+' '+(a.y+(lo ? 62 : -62))+' '+(p[2]-34)+' '+(a.y+(lo ? 62 : -62))+' ') : 'L';
+    s += '<path class="wl-e" data-f="'+i+'" data-t="'+n.id+'" d="M'+p[0]+' '+p[1]+c+p[2]+' '+p[3]+'" marker-end="url(#'+host.id+'m)"/>'; }));
+  d.nodes.forEach(n => { const p = pos[n.id], pk = opt.pick && opt.pick.includes(n.name);
+    s += '<g class="wl-n'+(n.op === "Print" ? " pr" : "")+(pk ? " pk" : "")+'" data-id="'+n.id+'" data-n="'+n.name+'" transform="translate('+p.x+' '+p.y+')"'+(pk ? ' tabindex="0" role="checkbox" aria-checked="false" aria-label="'+n.name+', a print"' : '')+'><rect x="'+(-bw/2)+'" y="'+(-bh/2)+'" width="'+bw+'" height="'+bh+'" rx="10"/><text class="a" y="-4">'+esc(n.name)+'</text><text class="b" y="13">'+({Const:"number", mul:"multiply", add:"add", Print:"tf.Print"}[n.op] || n.op)+'</text></g>'; });
+  host.innerHTML = s + '</svg>';
+  const svg = host.querySelector("svg"), NS = "http://www.w3.org/2000/svg", ran = d.ran || [], val = {}, log = (d.log || []).slice();
+  const light = ([id, v], fast) => { const g = svg.querySelector('.wl-n[data-id="'+id+'"]'); if(!g) return; val[id] = v; g.classList.add("on"); g.querySelector(".b").textContent = v; svg.querySelectorAll('.wl-e[data-t="'+id+'"]').forEach(e => e.classList.add("on"));
+    if(g.classList.contains("pr") && log.length){ const t = log.shift(), wd = Math.max(54, t.length*6.4 + 12), p = pos[id], sl = document.createElementNS(NS, "g"); sl.setAttribute("transform", "translate("+Math.max(wd/2+2, Math.min(Wd-wd/2-2, p.x))+" "+(p.y+bh/2)+")");
+      sl.innerHTML = '<g class="wl-sp'+(fast ? " st" : "")+'"><path d="M'+(-wd/2)+' 0H'+(wd/2)+'V17l-5-3-5 3-5-3-5 3-5-3-5 3V17H'+(-wd/2)+'z" fill="#fffdf0" stroke="#b23a62"/><text y="12">'+esc(t)+'</text></g>'; svg.append(sl); } };
+  const travel = (id, then) => { /* the values roll along the arrows into this node */
+    const es = [...svg.querySelectorAll('.wl-e[data-t="'+id+'"]')].filter(e => val[e.dataset.f] !== undefined); if(!es.length){ then(); return; }
+    const tk = es.map(e => { const g = document.createElementNS(NS, "g"), t = String(val[e.dataset.f]); g.setAttribute("class", "wl-tk"); g.innerHTML = '<rect x="'+(-t.length*4-7)+'" y="-11" width="'+(t.length*8+14)+'" height="22" rx="11"/><text y="5">'+esc(t)+'</text>'; svg.append(g); return [g, e, e.getTotalLength()]; });
+    const t0 = performance.now(), mv = t => { if(!host.isConnected || !svg.isConnected){ return; } const k = Math.min(1, (t-t0)/650), q = k < .5 ? 2*k*k : 1-2*(1-k)*(1-k); tk.forEach(([g,e,l]) => { const p = e.getPointAtLength(l*q); g.setAttribute("transform", "translate("+p.x+" "+p.y+")"); }); if(k < 1) requestAnimationFrame(mv); else { tk.forEach(x => x[0].remove()); then(); } }; requestAnimationFrame(mv); };
+  let k = 0;
+  const end = () => { svg.querySelectorAll(".wl-n:not(.on)").forEach(g => { if(ran.length) g.classList.add("dk"); }); opt.after && opt.after();
+    if(ran.length > 1 && !still()){ const b = document.createElement("button"); b.type = "button"; b.className = "btn small ghost wl-ag"; b.textContent = "↻ Play it again"; b.onclick = () => flow(host, d, opt); host.append(b); } };
+  if(still() || !ran.length){ ran.forEach(x => light(x, true)); end(); return; }
+  const step = () => { if(!host.isConnected || !svg.isConnected) return; if(k < ran.length){ const x = ran[k++]; travel(x[0], () => { light(x); host._t = setTimeout(step, d.eager ? 120 : 260); }); } else end(); };
+  host._t = setTimeout(step, 250);
+}
+const PROBE = '__import__("minitf")._snap(globals())';
+
+/* ================= Units ================= */
+const PIC = {
+  graph:'<circle cx="10" cy="13" r="6" fill="#e9b44c"/><circle cx="10" cy="35" r="6" fill="#e9b44c"/><circle cx="37" cy="24" r="8" fill="#3f57c9"/><path d="M16 15l13 6M16 33l13-6" stroke="#8a8fa8" stroke-width="3" stroke-linecap="round"/>',
+  tb:'<rect x="4" y="7" width="40" height="34" rx="4" fill="#fff" stroke="#ef6c00" stroke-width="3"/><path d="M4 15h40" stroke="#ef6c00" stroke-width="7"/><path d="M10 23q5 11 13 12t15 1" fill="none" stroke="#3f57c9" stroke-width="3" stroke-linecap="round"/>',
+  flag:'<path d="M14 5v38" stroke="#5b3a1e" stroke-width="4" stroke-linecap="round"/><path d="M16 7h23l-6 8 6 8H16z" fill="#1f7a6f"/>',
+  pr:'<path d="M12 5h24v12H12z" fill="#cfd3ea"/><rect x="5" y="16" width="38" height="17" rx="4" fill="#b23a62"/><path d="M12 27h24v16H12z" fill="#fff" stroke="#b23a62" stroke-width="2"/><path d="M17 33h14M17 38h9" stroke="#b23a62" stroke-width="2.500" stroke-linecap="round"/>',
+  eager:'<path d="M28 3 9 27h12l-3 18 21-26H26z" fill="#e9b44c" stroke="#9a6a12" stroke-width="2" stroke-linejoin="round"/>'
+};
+const TAGE = '<span class="today wl-ex">In the exam</span> ', TAGT = '<span class="today">Today</span> ';
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Did it learn, or just get warm?",
+    '<div class="casefile">'+MS.char("wiek","I left Molenwatt's demand model training all night. This morning the laptop was hot and the folder was full of files. <b>Did it learn anything? And should I let it train for longer tonight?</b>")+'</div><p>Wiekje shows you two models. Both trained on the same 12 days, and for both the log says the same: <b>the loss is falling</b>.</p><div class="wl-ab">'+["A","B"].map(m => '<button type="button" data-m="'+m+'"><b>Model '+m+'</b><svg viewBox="0 0 120 54" aria-hidden="true"><path d="M10 4v42h104" fill="none" stroke="var(--muted)" stroke-width="1.500"/><path d="'+(a => a.map((v,i) => (i ? "L" : "M")+(12+i*100/(a.length-1)).toFixed(1)+" "+(44-38*(v-a[a.length-1])/(a[0]-a[a.length-1])).toFixed(1)).join(""))((m === "A" ? BIGRUN.tl.slice(60,501) : FAULT.tl).filter((_,i) => i % 20 === 0))+'" fill="none" stroke="#3f57c9" stroke-width="3"/></svg><span>✓ Loss is falling</span><em aria-live="polite"></em></button>').join("")+'</div><p><b>Which one would you send to work tomorrow?</b></p><div class="btnrow w1"><button class="btn small ghost" data-w="A">Model A</button><button class="btn small ghost" data-w="B">Model B</button><button class="btn small ghost" data-w="0">I can\'t tell from this</button></div><div class="o1" hidden><div class="v1"></div><div class="bp"></div>'+
+    sayBox("Let's look inside. TensorFlow comes with a window onto training called "+gl("TensorBoard")+", and for the numbers themselves there's "+gl("tf.Print","<span class=\"cd\">tf.Print</span>")+".")+'</div>');
+  el.querySelectorAll(".wl-ab button").forEach(b => { b.tabIndex = -1; b.disabled = true; });
+  el.querySelectorAll(".w1 button").forEach(b => b.onclick = () => {
+    const ok = b.dataset.w === "0", mw = v => Math.round(v*1000).toLocaleString("en-GB")+" MWh"; el.querySelectorAll(".w1 button").forEach(z => z.disabled = true); b.classList.add("rw-sel");
+    el.querySelector('[data-m="A"] em').innerHTML = "10 °C tomorrow: <b>"+mw(guess(BIGRUN.ws[50], 0, true))+"</b>"; el.querySelector('[data-m="B"] em').innerHTML = "10 °C tomorrow: <b>"+mw(guess(FAULT.w, 0, true))+"</b>"; el.querySelector('[data-m="A"]').classList.add("good"); el.querySelector('[data-m="B"]').classList.add("badd");
+    el.querySelector(".v1").innerHTML = '<p>'+(ok ? "<b>✓ Exactly.</b> " : b.dataset.w === "A" ? "<b>Lucky.</b> Nothing on the cards told you so. " : "<b>That would be an expensive day.</b> ")+'A normal day at 10 °C needs about 550 MWh. Model B is wildly wrong, yet it learned "nicely": its loss fell the whole time. In Part 10 you find out what went wrong.</p><p class="wl-key"><b>A model never tells you it\'s wrong. You have to look.</b> And you have to know what you\'re looking at. That takes four questions:</p>';
+    el.querySelector(".o1").hidden = false; MS.react(ok, ok ? "Good instinct!" : "You couldn't have known.", ok ? undefined : 0);
+  MS.bigPicture(el.querySelector(".bp"), {stations:[
+    {svg:PIC.graph, col:"#3f57c9", t:"Built right?", p:"Parts 3–4", c:"Is everything connected the way you meant? Look at the <b>graph</b>."},
+    {svg:PIC.tb, col:"#ef6c00", t:"Learning?", p:"Parts 5–7", c:"Is the <b>training loss</b> falling? TensorBoard draws it."},
+    {svg:PIC.flag, col:"#1f7a6f", t:"New days?", p:"Parts 5–7", c:"Does it also work on days it never saw? Look at the <b>evaluation loss</b>."},
+    {svg:PIC.pr, col:"#b23a62", t:"What goes in?", p:"Parts 8–10", c:"Which numbers really flow through it? <b>Print</b> them."},
+    {svg:PIC.eager, col:"#c98a1c", t:"Eager mode", p:"Parts 8, 11", c:"A way of running TensorFlow that makes looking much easier."}
+  ], grad:"linear-gradient(90deg,#3f57c9,#ef6c00,#1f7a6f,#b23a62,#c98a1c)", end:"Then ten exam questions, and an answer for Wiekje."});
+    done(); });
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "Keep training?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"The training loss has gone down all night and is still falling. What should Wiekje do?",
+    options:[
+      {t:"Train longer: falling loss means it's still improving", ok:false, e:"Partly. It's still improving <i>on the training data</i>. That's not the whole story."},
+      {t:"Check the loss on the evaluation data too before deciding", ok:true, e:"If the evaluation loss is falling too, train on. If it's rising, the model is memorising: stop."},
+      {t:"Stop now: a model should never train overnight", ok:false, e:"Long training is normal for big models."}
+    ],
+    after:"You'll see this happen in part 5."
+  }, done);
+}
+
+/* ---------- Part 3: build the graph, then run it ---------- */
+function u3(el, done){
+  el.innerHTML = MS.card("Build", "TensorFlow builds a graph",
+    '<p>Molenwatt wants <span class="cd">c = a * b</span>, with <span class="cd">a = 3</span> and <span class="cd">b = 4</span>. In TensorFlow 1 that line draws a picture first. <b>If you can read that picture, you can check that a model is built the way you meant.</b> So you draw one yourself.</p>'+
+    '<p class="wl-do" aria-live="polite"><b>1.</b> Tap the three pieces to put them on the board.</p>'+
+    '<div class="btnrow wl-bank"><button class="btn small ghost" data-p="a">a = 3</button><button class="btn small ghost" data-p="b">b = 4</button><button class="btn small ghost" data-p="m">multiply</button></div>'+
+    '<div class="wl-bd"><svg viewBox="0 0 330 190" role="group" aria-label="Board for your graph"></svg></div><div class="r"></div>');
+  const $ = q => el.querySelector(q), svg = $(".wl-bd svg"), P = {a:[58,50],b:[58,140],m:[185,95]}, on = new Set(), links = new Set(); let sel = null, phase = 1, val = {};
+  function draw(){
+    let s = '<defs><marker id="w3m" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>';
+    links.forEach(k => { s += '<path class="wl-e'+(val.m ? " on" : "")+'" d="M102 '+P[k][1]+'L138 '+(k === "a" ? 84 : 106)+'" marker-end="url(#w3m)"/>'; });
+    if(links.size === 2) s += '<path class="wl-e'+(val.m ? " on" : "")+'" d="M231 95H262" marker-end="url(#w3m)"/><text class="wl-c" x="290" y="'+(val.c ? 104 : 100)+'"'+(val.c ? ' style="font-size:27px"' : '')+'>'+(val.c || "c")+'</text>';
+    ["a","b","m"].forEach(k => { if(on.has(k)) s += '<g class="wl-n pk'+(sel === k ? " sel" : "")+(val[k] ? " on" : "")+'" data-k="'+k+'" tabindex="0" role="button" aria-label="'+(k === "m" ? "multiply" : k)+'" transform="translate('+P[k]+')"><rect x="-46" y="-24" width="92" height="48" rx="10"/><text class="a" y="-3">'+(k === "m" ? "multiply" : k)+'</text><text class="b" y="14">'+(k === "a" ? "3" : k === "b" ? "4" : (val.m ? "3 × 4" : "× "))+'</text></g>'; else s += '<rect class="wl-gh" x="'+(P[k][0]-46)+'" y="'+(P[k][1]-24)+'" width="92" height="48" rx="10"/>'; });
+    svg.innerHTML = s + '<g class="tk"></g>';
+  }
+  const say = h => { $(".wl-do").innerHTML = h; };
+  el.querySelectorAll(".wl-bank button").forEach(b => b.onclick = () => { on.add(b.dataset.p); b.disabled = true; draw(); MS.mood("happy"); if(on.size === 3){ phase = 2; $(".wl-bank").hidden = true; say("<b>2.</b> Now join them with arrows. Tap where a number comes <b>from</b>, then where it goes <b>to</b>."); } });
+  const tap = e => { const g = e.target.closest(".wl-n"); if(!g || phase !== 2 || (e.type === "keydown" && e.key !== "Enter" && e.key !== " ")) return; e.preventDefault(); const k = g.dataset.k;
+    if(!sel){ sel = k; draw(); if(k === "m"){ sel = null; draw(); MS.say("Multiply has nothing to send yet. Start from a number.", "", 2800); } }
+    else if(k === sel){ sel = null; draw(); }
+    else if(k !== "m"){ sel = null; draw(); MS.say("Those two don't feed each other. Both numbers go into multiply.", "", 2800); }
+    else { links.add(sel); sel = null; draw(); MS.mood("happy"); if(links.size === 2) ask(); }
+    if(e.type === "keydown"){ const f = svg.querySelector('.wl-n[data-k="'+k+'"]'); f && f.focus({preventScroll:true}); } };
+  svg.addEventListener("click", tap); svg.addEventListener("keydown", tap);
+  function ask(){
+    phase = 3; say("That's a "+gl("computational graph")+". Each box is a "+gl("node")+", and the numbers will flow along the arrows.");
+    const O = [["12","Nothing has been multiplied yet."],["Only a description of the sum",""],["The text \"3 * 4\"","Close: no sum has been done. But it isn't text either."]];
+    $(".r").innerHTML = '<p><b>3. You\'ve written <span class="cd">c = a * b</span>. What is in c now?</b></p><div class="wl-ch">'+O.map((o,i) => '<button type="button" data-i="'+i+'">'+o[0]+'</button>').join("")+'</div><p class="af" aria-live="polite"></p><div class="btnrow go" hidden><button class="btn small b-run">▶ Run the graph</button></div><div class="fin"></div>';
+    el.querySelectorAll(".wl-ch button").forEach(b => b.onclick = () => { const ok = b.dataset.i === "1"; el.querySelectorAll(".wl-ch button").forEach(z => { z.disabled = true; if(z.dataset.i === "1") z.classList.add("win"); }); if(!ok) b.classList.add("mine");
+      $(".af").innerHTML = (ok ? "<b>✓ Right.</b> " : "<b>✗ Not this one.</b> "+O[+b.dataset.i][1]+" ")+"<b>c</b> only describes the sum: \"multiply, fed by a and b\". You've <b>built</b> the graph. You haven't <b>run</b> it."; MS.react(ok); $(".go").hidden = false; });
+    $(".b-run").onclick = () => { $(".b-run").disabled = true; val = {a:1, b:1}; draw(); const tk = svg.querySelector(".tk");
+      const fin = () => { val.m = 1; val.c = "12"; draw(); svg.querySelector('[data-k="m"] rect').classList.add("wl-pu"); if(!still()){ $(".b-run").disabled = false; $(".b-run").textContent = "↻ Play it again"; $(".b-run").classList.add("ghost"); } $(".fin").innerHTML = '<p><b>12.</b> The data flowed through, and only now was anything multiplied.</p>'+sayBox("Like a recipe card: writing it down isn't cooking. You cook when you run it.")+
+        '<ul><li><b>Build:</b> describe the calculation as a graph of operations.</li><li><b>Run:</b> feed in the inputs and let the data flow through.</li></ul><p>A whole model is one big graph: the inputs, the layers, the loss and the optimizer.</p><p>'+TAGE+'TensorFlow 1: build first, run later.</p><p>'+TAGT+'TensorFlow runs each line straight away, unless you ask for a graph. More in Part 13.</p>'; done(); };
+      if(still()){ fin(); return; }
+      const t0 = performance.now(); const mv = t => { if(!el.isConnected) return; const k = Math.min(1, (t-t0)/1300), at = (p,q) => p+(q-p)*k; tk.innerHTML = [["3",50],["4",140]].map(([n,y]) => '<g transform="translate('+at(66,150)+' '+at(y,95)+')"><circle r="13" fill="#e9b44c" stroke="#7a5510" stroke-width="2"/><text class="a" y="5" style="fill:#2b1d06">'+n+'</text></g>').join(""); if(k < 1) requestAnimationFrame(mv); else setTimeout(fin, 200); }; requestAnimationFrame(mv); };
+  }
+  draw();
+}
+const BLOCKS = [
+  {n:"inputs", u:"Placeholder", ops:[["temperature","Placeholder"],["weekend","Placeholder_1"]]},
+  {n:"dense_layer", u:"add_3", ops:[["weights","Variable"],["bias","Variable_1"],["MatMul","MatMul_1"],["Add","add_3"]]},
+  {n:"loss", u:"Mean", ops:[["squared_error","SquaredDifference"],["mean","Mean"]]},
+  {n:"optimizer", u:"GradientDescent", ops:[["gradients","gradients"],["apply_gradients","GradientDescent"]]}
+];
+function u4(el, done){
+  el.innerHTML = MS.card("Play", "Graph explorer",
+    '<p>A model graph as TensorBoard\'s <b>Graphs</b> tab draws it. Tap a block to open it. Zoom with + and −, and drag to move around. Then a little hunt follows.</p>'+
+    '<div class="gtools"><button class="btn small ghost zi" aria-label="Zoom in">+</button><button class="btn small ghost zo" aria-label="Zoom out">−</button><button class="btn small ghost zr">Fit</button>'+
+    '<span class="seg" role="group" aria-label="Names"><button class="non" aria-pressed="true">Names on</button><button class="noff" aria-pressed="false">Names off</button></span></div>'+
+    '<div class="gexp"></div><p class="wl-hu" aria-live="polite"></p><p class="hint gleft"></p><div class="aft"></div>');
+  const host = el.querySelector(".gexp"), opened = new Set(); let hunt = 0, tries = 0, named = true, toggled = false, vb = null, view = {x:0, y:0, s:1};
+  function layout(){
+    const narrow = host.clientWidth < 520, pos = []; let H = 0, Wd;
+    if(narrow){ Wd = 340; let y = 16; BLOCKS.forEach((b,i) => { const h = 44 + (opened.has(i) ? b.ops.length*36 : 0); pos.push({x:40, y, w:260, h}); y += h + 34; }); H = y; }
+    else { Wd = 660; BLOCKS.forEach((b,i) => { const h = 44 + (opened.has(i) ? b.ops.length*36 : 0); pos.push({x:14 + i*162, y:30, w:136, h}); H = Math.max(H, 30 + h + 30); }); H = Math.max(H, 200); }
+    return {pos, W:Wd, H, narrow};
+  }
+  function draw(){
+    const L = layout(); vb = L;
+    let s = '<svg role="img" aria-label="Model graph with four blocks: inputs, dense layer, loss, optimizer"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>';
+    for(let i=0;i<3;i++){
+      const a = L.pos[i], b = L.pos[i+1];
+      s += L.narrow ? '<path class="edge" d="M'+(a.x+a.w/2)+' '+(a.y+a.h)+' L'+(b.x+b.w/2)+' '+(b.y-2)+'"/>' : '<path class="edge" d="M'+(a.x+a.w)+' '+(a.y+22)+' L'+(b.x-2)+' '+(b.y+22)+'"/>';
+    }
+    BLOCKS.forEach((b,i) => {
+      const p = L.pos[i], o = opened.has(i);
+      s += '<g class="gb'+(o ? " open" : "")+'" data-i="'+i+'" role="button" tabindex="0" aria-expanded="'+o+'" style="cursor:pointer"><rect x="'+p.x+'" y="'+p.y+'" width="'+p.w+'" height="'+p.h+'" rx="10"/><text x="'+(p.x+12)+'" y="'+(p.y+27)+'">'+(o ? "▾ " : "▸ ")+(named ? b.n : b.u)+'</text>';
+      if(o) b.ops.forEach((op,k) => { s += '<g class="op"'+(hunt ? ' tabindex="0" role="button"' : '')+' data-op="'+op[0]+'"><rect x="'+(p.x+12)+'" y="'+(p.y+40+k*36)+'" width="'+(p.w-24)+'" height="30" rx="6"/><text x="'+(p.x+20)+'" y="'+(p.y+59+k*36)+'">'+(named ? op[0] : op[1])+'</text></g>'; });
+      s += '</g>';
+    });
+    host.innerHTML = s + '</svg>';
+    host.style.height = Math.min(520, Math.max(220, L.H / L.W * host.clientWidth)) + "px";
+    setVB();
+    host.querySelectorAll(".gb").forEach(g => { const t = () => { const i = +g.dataset.i; opened.has(i) ? opened.delete(i) : (opened.add(i), seen.add(i)); draw(); check(); };
+      g.addEventListener("click", e => { if(moved) return; const op = e.target.closest(".op"); if(hunt && op){ found(op.dataset.op); return; } t(); }); g.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); const op = e.target.closest(".op"); if(hunt && op){ found(op.dataset.op); return; } t(); } }; });
+  }
+  const seen = new Set();
+  function setVB(){ const svg = host.querySelector("svg"); if(!svg) return; svg.setAttribute("viewBox", view.x+" "+view.y+" "+(vb.W/view.s)+" "+(vb.H/view.s)); }
+  el.querySelector(".zi").onclick = () => { view.s = Math.min(3, view.s*1.25); setVB(); };
+  el.querySelector(".zo").onclick = () => { view.s = Math.max(.6, view.s/1.25); setVB(); };
+  el.querySelector(".zr").onclick = () => { view = {x:0, y:0, s:1}; setVB(); };
+  let drag = null, moved = false;
+  host.addEventListener("pointerdown", e => { drag = {x:e.clientX, y:e.clientY, vx:view.x, vy:view.y}; moved = false; });
+  window.addEventListener("pointermove", e => { if(!drag) return; const k = vb.W/view.s/host.clientWidth, dx = e.clientX-drag.x, dy = e.clientY-drag.y; if(Math.abs(dx)+Math.abs(dy) > 4) moved = true; view.x = drag.vx - dx*k; view.y = drag.vy - dy*k; setVB(); });
+  window.addEventListener("pointerup", () => { drag = null; setTimeout(() => { moved = false; }, 0); });
+  el.querySelector(".non").onclick = () => { named = true; el.querySelector(".non").setAttribute("aria-pressed","true"); el.querySelector(".noff").setAttribute("aria-pressed","false"); draw(); };
+  el.querySelector(".noff").onclick = () => { named = false; toggled = true; el.querySelector(".noff").setAttribute("aria-pressed","true"); el.querySelector(".non").setAttribute("aria-pressed","false"); draw(); check();
+    MS.say("Names off: MatMul_1, add_3, Variable_1… Which part is which now?", "", 3500); };
+  const setNames = on => { named = on; el.querySelector(".non").setAttribute("aria-pressed", on); el.querySelector(".noff").setAttribute("aria-pressed", !on); draw(); };
+  function check(){
+    el.querySelector(".gleft").textContent = seen.size < 4 ? "Blocks opened: "+seen.size+" of 4." : "";
+    if(seen.size === 4 && !hunt && !el.dataset.d){ hunt = 1; [0,1,2,3].forEach(i => opened.add(i)); setNames(false); el.querySelector(".wl-hu").innerHTML = "<b>The hunt.</b> Somebody forgot to name the operations. Tap the "+gl("bias")+" of the dense layer."; }
+  }
+  function found(op){
+    const ok = op === "bias", h = el.querySelector(".wl-hu");
+    if(hunt === 1){ hunt = 2; setNames(true); h.innerHTML = (ok ? "You found it, but could you be sure? " : "That was <b>"+op+"</b>. ")+"Without names, the bias is only called <span class=\"cd\">Variable_1</span>. <b>The names are back on. Tap the bias again.</b>"; MS.react(ok, ok ? "Sharp eyes!" : "Hard to tell, isn't it?", ok ? undefined : 0); return; }
+    if(!ok){ MS.say("That's "+op+". Read the names in the dense layer.", "", 2500); return; }
+    hunt = 0; el.dataset.d = 1; h.innerHTML = "<b>✓ Found.</b> Easy, once it has a name."; draw(); el.querySelector(".aft").innerHTML = sayBox("Most operations can be given a name. Do it, and the graph tells you its own story."); done();
+  }
+  draw(); check();
+  window.addEventListener("resize", () => draw());
+}
+
+/* ---------- Part 5: the mini TensorBoard ---------- */
+const T0 = -5, T1 = 25, YA = .28, YB = 1.42; /* cold to warm in °C; demand in thousands of MWh */
+const WX = t => t < 3 ? '<path d="M0-6V6M-5.200-3l10.400 6M-5.200 3l10.400-6" stroke="#2f7fd1" stroke-width="1.900" stroke-linecap="round"/>' : t < 14 ? '<path d="M-6 4a3.300 3.300 0 0 1 .5-6.500 4.500 4.500 0 0 1 8.600-.5A3.500 3.500 0 0 1 4 4z" fill="#8a94a8" stroke="#5c667a" stroke-width=".9"/>' : '<circle r="3.700" fill="#f2b01e" stroke="#a87208" stroke-width=".9"/><path d="M0-7v1.600M0 5.400V7M-7 0h1.600M5.400 0H7M-5-5l1.100 1.100M3.900 3.900 5 5M-5 5l1.100-1.100M3.900-3.900 5-5" stroke="#a87208" stroke-width="1.500" stroke-linecap="round"/>';
+const zig = (x, a, b) => { const n = 8, d = (b-a)/n; let p = 'M'+x.toFixed(1)+' '+a.toFixed(1); for(let i=1;i<n;i++) p += 'L'+(x + (i % 2 ? 3 : -3)).toFixed(1)+' '+(a+d*i).toFixed(1); return p+'L'+x.toFixed(1)+' '+b.toFixed(1); };
+function dayChart(run, step, reveal, walk){
+  const W = 340, H = 196, x0 = 42, x1 = 330, y0 = 160, y1 = 8, X = x => x0 + (x+1)/2*(x1-x0), Y = y => y0 - (y-YA)/(YB-YA)*(y0-y1), w = run.ws[Math.round(step/EVERY)];
+  let s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Demand against temperature. Weather icons are the 12 training days. The line is the model\'s guess at step '+step+'."><defs><clipPath id="dcl"><rect x="'+x0+'" y="'+y1+'" width="'+(x1-x0)+'" height="'+(y0-y1)+'"/></clipPath></defs><g class="grid">';
+  [400,800,1200].forEach(v => { s += '<line x1="'+x0+'" x2="'+x1+'" y1="'+Y(v/1000)+'" y2="'+Y(v/1000)+'"/><text x="'+(x0-5)+'" y="'+(Y(v/1000)+3.500)+'" text-anchor="end">'+v.toLocaleString("en-GB")+'</text>'; });
+  [-5,5,15,25].forEach(t => { s += '<text x="'+X((t-T0)/(T1-T0)*2-1)+'" y="'+(y0+14)+'" text-anchor="'+(t < 0 ? "start" : t > 20 ? "end" : "middle")+'">'+t+' °C</text>'; });
+  s += '</g><text x="'+((x0+x1)/2)+'" y="'+(H-6)+'" text-anchor="middle">Temperature that day · demand in MWh</text>';
+  if(reveal) DATA.ev.forEach(p => { s += '<path class="wl-ho" transform="translate('+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)+')" d="M-4 4V-.500L0-4.500 4-.500V4z"/>'; });
+  let d = ""; for(let i=0;i<=190;i++){ const x = -1 + i/95, y = feats(x, run.big).reduce((a,q,j) => a + q*w[j], 0); d += (i ? "L" : "M")+X(x).toFixed(1)+" "+Y(y).toFixed(1); }
+  s += '<path clip-path="url(#dcl)" d="'+d+'" fill="none" stroke="var(--core)" stroke-width="2.600"/>';
+  /* a spring ties each training day to the line: the longer it is, the bigger the miss */
+  if(walk === undefined || walk >= 1) DATA.tr.forEach(p => { const a = Y(Math.max(YA, Math.min(YB, guess(w, p.x, run.big)))), b = Y(p.y); if(Math.abs(a-b) > 9) s += '<path class="wl-sg" d="'+zig(X(p.x), a, b)+'"/>'; });
+  DATA.tr.forEach((p,i) => { const q = walk === undefined ? 1 : Math.max(0, Math.min(1, walk*2.2 - i*.1)), z = 1-(1-q)*(1-q); s += '<g transform="translate('+(20+(X(p.x)-20)*z).toFixed(1)+' '+((y0-8)+(Y(p.y)-(y0-8))*z - (q < 1 ? Math.abs(Math.sin(q*14))*6 : 0)).toFixed(1)+')" opacity="'+(q ? 1 : 0)+'"><circle r="8.500" fill="var(--card)" stroke="var(--line)"/>'+WX(T0 + (p.x+1)/2*(T1-T0))+'</g>'; });
+  return s + '</svg>';
+}
+function curve(run, key, reveal, step, flag, best){
+  const W = 340, loss = key === "loss", H = loss ? 160 : 120, x0 = 42, x1 = 330, y0 = H-26, y1 = 8, M = loss ? .02 : 150, f = loss ? v => v : v => Math.sqrt(v)*1000, X = s => x0 + s/LAST*(x1-x0), Y = v => y0 - Math.min(f(v), M)/M*(y0-y1), n = loss ? 4 : 3;
+  let s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+(loss ? "Loss" : "Average error in MWh")+' for each training step, up to step '+step+'"><g class="grid">';
+  for(let k=0;k<=n;k++){ const y = y0 - k*(y0-y1)/n; s += '<line x1="'+x0+'" x2="'+x1+'" y1="'+y+'" y2="'+y+'"/><text x="'+(x0-5)+'" y="'+(y+3.500)+'" text-anchor="end">'+(loss ? (M*k/n).toFixed(3) : M*k/n)+'</text>'; }
+  [0,500,1000,1500,2000].forEach(v => { s += '<text x="'+X(v)+'" y="'+(y0+13)+'" text-anchor="'+(v === 0 ? "start" : v === 2000 ? "end" : "middle")+'">'+v.toLocaleString("en-GB")+'</text>'; });
+  s += '</g>'; const path = a => { let d = ""; for(let i=0;i<=step;i+=EVERY) d += (i ? "L" : "M")+X(i).toFixed(1)+" "+Y(a[i]).toFixed(1); return d; };
+  s += '<path class="lt" d="'+path(run.tl)+'"/>'; if(reveal) s += '<path class="le" d="'+path(run.el)+'"/>';
+  if(best && step >= best) s += '<line x1="'+X(best)+'" x2="'+X(best)+'" y1="'+y1+'" y2="'+y0+'" stroke="var(--ok)" stroke-width="1.500" stroke-dasharray="3 3"/>'+(loss ? '<text x="'+(X(best)+4)+'" y="'+(y0-6)+'" style="fill:var(--ok);font-weight:700">Best place to stop</text>' : '');
+  if(flag !== null) s += '<g transform="translate('+X(flag)+' '+y0+')"><path d="M0 0V'+(loss ? -118 : -78)+'" stroke="#1f7a6f" stroke-width="2"/><path d="M0 '+(loss ? -118 : -78)+'h22l-5 6 5 6H0z" fill="#1f7a6f"/></g>';
+  return s + '</svg>';
+}
+const NB = 14, WLO = -.7, WHI = .7;
+function histo(run, step){
+  const W = 340, H = 214, x0 = 20, x1 = 290, X = v => x0 + (Math.max(WLO, Math.min(WHI, v))-WLO)/(WHI-WLO)*(x1-x0), marks = []; for(let k=0;k<=step;k+=200) marks.push(k); if(marks[marks.length-1] !== step) marks.push(step);
+  let s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Histograms of the model\'s '+run.ws[0].length+' weights, one hill for each moment in training. At the start they are all zero; later they spread out.">';
+  marks.forEach(k => { const c = Array(NB).fill(0); run.ws[k/EVERY].forEach(v => c[Math.max(0, Math.min(NB-1, Math.floor((v-WLO)/(WHI-WLO)*NB)))]++); const y = 48 + k/LAST*130, cw = (x1-x0)/NB; let d = "M"+x0+" "+y; c.forEach((v,i) => { d += "L"+(x0+(i+.5)*cw).toFixed(1)+" "+(y - Math.sqrt(v)*9).toFixed(1); }); d += "L"+x1+" "+y+"Z";
+    s += '<path d="'+d+'" fill="#f29a4a" fill-opacity="'+(k === step ? 1 : .72)+'" stroke="var(--card)" stroke-width="1.200"/>'+(k % 400 === 0 ? '<text x="'+(x1+6)+'" y="'+(y+3)+'">'+k.toLocaleString("en-GB")+'</text>' : ''); });
+  [-.5,0,.5].forEach(v => { s += '<text x="'+X(v)+'" y="196" text-anchor="middle">'+v+'</text>'; });
+  return s + '<text x="'+((x0+x1)/2)+'" y="210" text-anchor="middle">Value of a weight · training step on the right</text></svg>';
+}
+function distro(run, step){
+  const W = 340, H = 180, x0 = 42, x1 = 330, y0 = 150, y1 = 8, X = s => x0 + s/LAST*(x1-x0), Y = v => (y0+y1)/2 - Math.max(WLO, Math.min(WHI, v))/WHI*(y0-y1)/2;
+  let s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="How the weights spread out during training: bands from the smallest to the largest weight"><g class="grid">'; [-.5,0,.5].forEach(v => { s += '<line x1="'+x0+'" x2="'+x1+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(x0-5)+'" y="'+(Y(v)+3.500)+'" text-anchor="end">'+v+'</text>'; });
+  s += '</g>'; const n = Math.round(step/EVERY), so = []; for(let i=0;i<=n;i+=2) so.push([i*EVERY, run.ws[i].slice().sort((a,b) => a-b)]); const q = (a,p) => a[Math.round(p*(a.length-1))];
+  [[0,1,.25],[.15,.85,.35],[.33,.67,.5]].forEach(([a,b,o]) => { s += '<path fill="#f29a4a" fill-opacity="'+o+'" d="M'+so.map(([k,w]) => X(k).toFixed(1)+" "+Y(q(w,b)).toFixed(1)).join("L")+"L"+so.slice().reverse().map(([k,w]) => X(k).toFixed(1)+" "+Y(q(w,a)).toFixed(1)).join("L")+'Z"/>'; });
+  s += '<path fill="none" stroke="#b85a10" stroke-width="1.800" d="M'+so.map(([k,w]) => X(k).toFixed(1)+" "+Y(q(w,.5)).toFixed(1)).join("L")+'"/>';
+  [0,500,1000,1500,2000].forEach(v => { s += '<text x="'+X(v)+'" y="'+(y0+13)+'" text-anchor="'+(v === 0 ? "start" : v === 2000 ? "end" : "middle")+'">'+v.toLocaleString("en-GB")+'</text>'; });
+  return s + '<text x="'+((x0+x1)/2)+'" y="'+(H-4)+'" text-anchor="middle">Training step</text></svg>';
+}
+function mgraph(run){
+  const n = run.ws[0].length, B = [[60,30,"temperature","input"],[170,30,"features",n+" numbers"],[280,30,"weights",n+" of them"],[225,92,"MatMul","multiply, add"],[90,92,"real demand","input"],[160,154,"loss","squared error"],[280,154,"optimizer","gradient descent"]], E = ["M106 30H121","M185 50L205 71","M268 50L247 71","M215 113L182 132","M105 113L140 132","M208 154H229","M293 134L285 53"];
+  return '<svg viewBox="0 0 340 184" role="img" aria-label="This model\'s graph: temperature becomes features, which are multiplied by the weights; the result and the real demand go into the loss; the optimizer changes the weights"><defs><marker id="mgm" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>'+E.map(e => '<path class="wl-e" d="'+e+'" marker-end="url(#mgm)"/>').join("")+B.map(b => '<g class="wl-n" transform="translate('+b[0]+' '+b[1]+')"><rect x="-47" y="-20" width="94" height="40" rx="8"/><text class="a" y="-3">'+b[2]+'</text><text class="b" y="12">'+b[3]+'</text></g>').join("")+'</svg>';
+}
+const TABS = ["SCALARS","GRAPHS","DISTRIBUTIONS","HISTOGRAMS","PROJECTOR","IMAGES","AUDIO","TEXT"];
+function u5(el, done){
+  el.innerHTML = MS.card("Play", "Live TensorBoard",
+    '<p>A model learns to guess Molenwatt\'s demand from the temperature. It really trains, here in your browser, on <b>12 made-up days</b>. Each weather icon is one of them. The blue line is the model\'s guess, and a <b>spring</b> ties each day to it. Long springs mean big misses. The '+gl("loss","loss")+' is one number for all the springs together.</p>'+
+    '<div class="tb wl-day"><div class="tbbody d5"></div></div>'+
+    '<div class="btnrow tight b5"><button class="btn small t1">Train 500 steps</button></div><div class="say5" aria-live="polite"></div>'+
+    '<div class="wl-sl" hidden><label for="wl-r">Go back and forth in training: <b class="sn"></b></label><input type="range" id="wl-r" min="0" max="2000" step="10" value="0"></div><div class="ask5"></div>'+
+    '<div class="tb wl-tb"><div class="tbtop" role="tablist" aria-label="Mini TensorBoard">'+TABS.map((t,i) => '<button type="button" role="tab" aria-selected="'+(i === 0)+'" data-t="'+t+'">'+t+'</button>').join("")+'</div><div class="tbbody p5" role="tabpanel"></div></div>'+
+    '<p class="small">A working mini version, made for this course. It isn\'t Google\'s TensorBoard, but the training and the charts are real.</p><div class="aft"></div>');
+  const $ = q => el.querySelector(q); let run = BIGRUN, step = 0, max = 0, tab = "SCALARS", reveal = false, flag = null, timer = 0, fin = false; const sl = $("#wl-r");
+  function panel(){
+    const p = $(".p5"), none = t => '<p>'+t+'</p>';
+    if(tab === "SCALARS") p.innerHTML = '<div class="small"><b>loss</b></div>'+curve(run,"loss",reveal,step,flag, fin && run.big ? BEST : 0)+'<div class="small"><b>average error (MWh)</b></div>'+curve(run,"err",reveal,step,flag, fin && run.big ? BEST : 0)+'<div class="legend2"><span><i style="background:var(--core)"></i>Training: '+run.tl[step].toFixed(4)+'</span>'+(reveal ? '<span><i style="background:var(--adv)"></i>Evaluation: '+run.el[step].toFixed(4)+'</span>' : '')+'</div>';
+    else if(tab === "GRAPHS") p.innerHTML = '<div class="small"><b>This model\'s graph</b></div>'+mgraph(run);
+    else if(tab === "HISTOGRAMS") p.innerHTML = '<div class="small"><b>weights</b>: one hill for each moment. All '+run.ws[0].length+' weights start at 0.</div>'+histo(run, step);
+    else if(tab === "DISTRIBUTIONS") p.innerHTML = '<div class="small"><b>weights</b>: the middle line is the middle weight; the bands show how far the rest spread.</div>'+distro(run, step);
+    else p.innerHTML = none({PROJECTOR:"Shows <b>embeddings</b>: your data as points in 2D or 3D. This little model has none.", IMAGES:"Shows <b>pictures</b> the model saw or made. This model only sees numbers.", AUDIO:"Plays <b>sounds</b> the model heard or made. This model only sees numbers.", TEXT:"Shows <b>text</b> saved during training. This model only sees numbers."}[tab]);
+  }
+  function draw(){ $(".d5").innerHTML = dayChart(run, step, reveal)+'<div class="legend2"><span>'+[0,8,20].map(t => '<svg class="wl-k" viewBox="-8 -8 16 16" aria-hidden="true">'+WX(t)+'</svg>').join("")+' Training days: cold, mild, warm</span>'+(reveal ? '<span><svg class="wl-k" viewBox="-6 -6 12 12" aria-hidden="true"><path class="wl-ho" d="M-4 4V-.500L0-4.500 4-.500V4z"/></svg> 40 other days it never saw</span>' : '')+'</div>'; $(".sn").textContent = "step "+step.toLocaleString("en-GB"); sl.value = step; panel(); }
+  el.querySelectorAll(".wl-tb [role=tab]").forEach(b => b.onclick = () => { tab = b.dataset.t; el.querySelectorAll(".wl-tb [role=tab]").forEach(z => z.setAttribute("aria-selected", z === b)); panel(); });
+  sl.oninput = () => { clearInterval(timer); step = Math.min(max, +sl.value); draw(); };
+  function walkIn(then){ if(still()){ then(); return; } const t0 = performance.now(), mv = t => { if(!el.isConnected) return; const k = Math.min(1, (t-t0)/1900); $(".d5 svg").outerHTML = dayChart(run, 0, false, k); if(k < 1) requestAnimationFrame(mv); else then(); }; requestAnimationFrame(mv); }
+  function train(to, then){ clearInterval(timer); if(still()){ step = max = to; draw(); then(); return; } const inc = to - step > 800 ? 20 : 10; timer = setInterval(() => { if(!el.isConnected){ clearInterval(timer); return; } step = Math.min(to, step + inc); max = Math.max(max, step); draw(); if(step >= to){ clearInterval(timer); then(); } }, 45); }
+  $(".t1").onclick = () => { $(".t1").disabled = true; walkIn(() => train(500, () => { $(".say5").innerHTML = MS.char("wiek","The line bends towards my days, and the loss is still falling. More training, then?"); $(".b5").innerHTML = '<button class="btn small t2">Train on to 2,000 steps</button>';
+    $(".t2").onclick = () => { $(".t2").disabled = true; train(LAST, () => { $(".b5").innerHTML = ""; $(".say5").innerHTML = MS.char("wiek","Lower still! It almost touches some of my days now. That must be the best one… right?"); $(".wl-sl").hidden = false; askFlag(); }); }; })); };
+  function askFlag(){
+    $(".ask5").innerHTML = '<p><b>Your turn.</b> Tomorrow is a new day, with its own weather. Slide back through the training and watch the line. <b>Which model would you send to work tomorrow?</b> Plant your flag there.</p><div class="btnrow"><button class="btn small b-fl">🚩 Plant my flag here</button></div>';
+    $(".b-fl").onclick = () => { flag = step; $(".ask5").innerHTML = '<p>Your flag is at <b>step '+flag.toLocaleString("en-GB")+'</b>. Now test every step on 40 other days that the model never saw: the '+gl("evaluation data")+'.</p><div class="btnrow"><button class="btn small b-ev">Show the evaluation loss</button></div>'; tab = "SCALARS"; el.querySelectorAll(".wl-tb [role=tab]").forEach(z => z.setAttribute("aria-selected", z.dataset.t === tab)); draw();
+      $(".b-ev").onclick = () => { reveal = true; fin = true; step = LAST; draw(); const near = Math.abs(flag - BEST) <= 200, late = flag > BEST;
+        $(".ask5").innerHTML = '<div class="verdict '+(near ? "ok" : "no")+'">'+(near ? "Good place for a flag." : late ? "Your flag is too late." : "Your flag is a bit early.")+'<span>On the other days, the loss was lowest at about step '+BEST_R+': '+BIGRUN.el[BEST].toFixed(4)+'. At your flag it was '+BIGRUN.el[flag].toFixed(4)+', and at step 2,000 it was '+BIGRUN.el[LAST].toFixed(4)+'.</span></div>';
+        $(".say5").innerHTML = "";
+        $(".aft").innerHTML = '<p><b>How to read it:</b> the training loss keeps falling, but the evaluation loss turns at about step '+BEST_R+' and rises. The gap between them is '+gl("overfitting")+': the model is learning the 12 training days by heart, noise and all. <b>Slide to 2,000 and look at the line:</b> it wriggles to reach its own days, and misses the others.</p>'+sayBox("TensorBoard draws the lines. You still have to read both.")+
+          '<h3>So what? Send both to work</h3><p>Forty new days are coming. One model stopped at step 500, the other went on to 2,000. Every day, each of them guesses. <b>Whose misses add up faster?</b></p><div class="tb wl-day"><div class="tbbody dd"></div></div><div class="wl-bars"></div><div class="btnrow"><button class="btn small b-wk">Send them to work</button></div><div class="wk" aria-live="polite"></div>'+
+          '<h3>Look around</h3><p>Open <b>Histograms</b> and slide from 0 to 2,000: the weights start together at 0 and spread out. Or try a model that\'s too simple to learn anything by heart:</p><div class="hb-ctrl"><span class="seg" role="group" aria-label="Model size"><button class="msm" aria-pressed="false">Small model (3 weights)</button><button class="mbg" aria-pressed="true">Big model (19 weights)</button></span></div>'+
+          '<h3>See the real thing</h3><ul class="wl-lk"><li><a href="https://www.tensorflow.org/tensorboard/tensorboard_in_notebooks" target="_blank" rel="noopener">Google\'s TensorBoard notebook ↗</a> Choose "Run in Google Colab" to train a model on Fashion-MNIST and open the real TensorBoard. You need a Google account.</li><li><a href="https://projector.tensorflow.org/" target="_blank" rel="noopener">The Embedding Projector ↗</a> The real Projector tab, as a website of its own.</li></ul>';
+        const size = b => { run = RUNS[b]; flag = b ? flag : null; $(".mbg").setAttribute("aria-pressed", b); $(".msm").setAttribute("aria-pressed", !b); draw(); }; $(".msm").onclick = () => size(false); $(".mbg").onclick = () => size(true);
+        duel(); MS.react(near, near ? "Well planted!" : "Now you know why we check."); }; };
+  /* both models on the 40 new days: the misses are really added up */
+  function duel(){
+    const A = BIGRUN.ws[50], B = BIGRUN.ws[200], days = DATA.ev.map((p,i) => ({p, k:(i*17)%40})).sort((a,b) => a.k-b.k).map(z => z.p), ma = days.map(p => Math.abs(guess(A,p.x,true)-p.y)*1000), mb = days.map(p => Math.abs(guess(B,p.x,true)-p.y)*1000);
+    const W2 = 340, X = x => 42 + (x+1)/2*288, Y = y => 160 - (y-YA)/(YB-YA)*152, ln = (w, c) => { let d = ""; for(let i=0;i<=190;i++){ const x = -1+i/95; d += (i ? "L" : "M")+X(x).toFixed(1)+" "+Y(guess(w,x,true)).toFixed(1); } return '<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="2.600"/>'; };
+    const show = (n, hop) => { let s = '<svg viewBox="0 0 '+W2+' 180" role="img" aria-label="Two models and '+n+' of 40 new days">'+ln(B,"#d9772b")+ln(A,"#1f7a6f"), sa = 0, sb = 0; for(let i=0;i<n;i++){ sa += ma[i]; sb += mb[i]; const p = days[i], a = ma[i] < mb[i], last = i === n-1 && hop; s += (last ? '<path class="wl-sg" d="'+zig(X(p.x), Y(guess(a ? B : A, p.x, true)), Y(p.y))+'"/>' : '')+'<path transform="translate('+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)+')'+(last ? ' scale(1.700)' : '')+'" d="M-4.500 5V-.500L0-5.500 4.500-.500V5z" fill="'+(a ? "#1f7a6f" : "#d9772b")+'" stroke="var(--card)"/>'; }
+      $(".dd").innerHTML = s+'<text x="186" y="174" text-anchor="middle">cold → warm · each house is a new day</text></svg><div class="legend2"><span><i style="background:#1f7a6f"></i>Step&nbsp;500</span><span><i style="background:#d9772b"></i>Step&nbsp;2,000</span><span>A house takes the colour of the model that came closer</span></div>';
+      $(".wl-bars").innerHTML = [["Step 500", sa, "#1f7a6f"],["Step 2,000", sb, "#d9772b"]].map(z => '<div><span>'+z[0]+'</span><u><i style="width:'+(z[1]/3300*100).toFixed(1)+'%;background:'+z[2]+'"></i></u><b>'+Math.round(z[1]).toLocaleString("en-GB")+' MWh</b></div>').join(""); return [sa, sb]; };
+    show(0);
+    const end = () => { const [a,b] = show(40), near = days.filter((_,i) => ma[i] < mb[i]).length, tr = w => DATA.tr.reduce((q,p) => q + Math.abs(guess(w,p.x,true)-p.y)*1000, 0)/12; $(".b-wk").disabled = false; $(".b-wk").textContent = "↻ Play it again"; $(".b-wk").classList.add("ghost");
+      $(".wk").innerHTML = '<p>Step 500 came closer on <b>'+near+' of the 40 days</b>. The other model missed <b>'+Math.round(b-a)+' MWh more</b> in total, and Molenwatt has to buy that electricity at the last minute. Yet on its own 12 days it had looked almost twice as good: '+Math.round(tr(B))+' MWh off per day, against '+Math.round(tr(A))+'.</p><p class="wl-key"><b>That\'s why you look at the evaluation loss.</b> The training loss would have made you choose the wrong model.</p>'; done(); };
+    $(".b-wk").onclick = () => { $(".b-wk").disabled = true; if(still()){ end(); return; } let n = 0; const t = setInterval(() => { if(!el.isConnected){ clearInterval(t); return; } if(++n > 40){ clearInterval(t); end(); return; } show(n, true); }, 170); };
+  }
+  }
+  draw();
+}
+
+/* ---------- Part 6: which tab? ---------- */
+const AX = '<path d="M12 6v58h92" fill="none" stroke="var(--muted)" stroke-width="1.500"/>';
+const KINDS = ["Scalars","Graphs","Histograms and distributions","Embeddings","Images, audio and text"];
+const WHICH = [
+  {k:1, q:"Is every part of my model connected the way I meant?", p:'<path d="M36 18h18M74 26v14M54 52H36" stroke="var(--muted)" stroke-width="2"/><rect x="10" y="9" width="28" height="18" rx="4" fill="#9fc3f5"/><rect x="56" y="9" width="36" height="18" rx="4" fill="#9fc3f5"/><rect x="56" y="42" width="36" height="18" rx="4" fill="#e9b44c"/><rect x="10" y="42" width="28" height="18" rx="4" fill="#9fc3f5"/>', e:"The model's structure. Expand, zoom and pan; check everything is connected as you meant."},
+  {k:0, q:"Did my accuracy still go up in the last hour?", p:AX+'<path d="M14 60q14-40 34-44t54-5" fill="none" stroke="#3f57c9" stroke-width="3"/>', e:"A number per training step, drawn as a line, such as loss, accuracy or cross-entropy. TensorFlow saves the common ones for you."},
+  {k:3, q:"Do similar customers end up close together?", p:'<g fill="#3f57c9"><path d="M20 20h7v7h-7zM30 28h7v7h-7zM18 33h7v7h-7z"/></g><g fill="#b23a62"><circle cx="80" cy="48" r="4"/><circle cx="90" cy="56" r="4"/><circle cx="74" cy="59" r="4"/></g><g fill="#1f7a6f"><path d="M74 12l5 8H69zM88 16l5 8H83zM80 25l5 8H75z"/></g>', e:"Your data as points in 2D or 3D, so that similar items sit close together."},
+  {k:2, q:"Are the weights spreading out, or stuck at zero?", p:'<path d="M10 28q30 0 42-20 12 20 42 20z" fill="#f7c08a"/><path d="M10 45q26 0 42-17 16 17 42 17z" fill="#f29a4a"/><path d="M10 62q18 0 42-13 24 13 42 13z" fill="#d9772b"/>', e:"How the values of the weights spread out, and how that changes during training."},
+  {k:4, q:"Which photos did the model actually get to see?", p:'<rect x="10" y="10" width="40" height="28" rx="3" fill="#cfe3f7"/><path d="M12 36l12-15 9 9 6-6 9 12z" fill="#4a7d2c"/><path d="M60 24h4v-8h4v16h4V12h4v24h4V18h4v12h4v-6h4" fill="none" stroke="#b23a62" stroke-width="2.500"/><path d="M10 48h84M10 56h60" stroke="var(--muted)" stroke-width="3" stroke-linecap="round"/>', e:"Examples the model saw or produced."}
+];
+function u6(el, done){
+  el.innerHTML = MS.card("Match", "What TensorBoard shows", '<p>Six questions somebody might ask. Which part of TensorBoard answers each one?</p><div class="wl-wh"></div>');
+  const host = el.querySelector(".wl-wh"); let at = 0;
+  function next(){
+    if(at < WHICH.length){
+      const w = WHICH[at]; host.insertAdjacentHTML("beforeend", '<div class="wl-q"><svg viewBox="0 0 108 70" aria-hidden="true">'+w.p+'</svg><div><p><b>'+(at+1)+'. "'+w.q+'"</b></p><div class="wl-op">'+KINDS.map((k,i) => '<button type="button" data-i="'+i+'">'+k+'</button>').join("")+'</div><p class="small wl-x" aria-live="polite"></p></div></div>');
+      const b = host.lastElementChild; b.querySelectorAll("button").forEach(z => z.onclick = () => { if(+z.dataset.i !== w.k){ z.disabled = true; z.classList.add("mine"); b.querySelector(".wl-x").textContent = "Not that one. Look at the picture."; MS.react(false, "Look at the picture.", -.02); return; }
+        b.querySelectorAll("button").forEach(y => { y.disabled = true; if(y !== z) y.hidden = true; }); z.classList.add("win"); b.querySelector(".wl-x").innerHTML = w.e; MS.react(true); at++; next(); });
+    } else {
+      host.insertAdjacentHTML("beforeend", '<div class="wl-q"><svg viewBox="0 0 108 70" aria-hidden="true"><path d="M14 16h28l7 8h45v36H14z" fill="#e9b44c" stroke="#9a6a12" stroke-width="2"/></svg><div><p><b>6. "How do I start it?" Point TensorBoard at a folder. Which one?</b></p><div class="wl-op">'+["The folder with the training data","The folder where the model saves its files","An empty new folder"].map((k,i) => '<button type="button" data-i="'+i+'">'+k+'</button>').join("")+'</div><p class="small wl-x" aria-live="polite"></p></div></div><div class="aft"></div>');
+      const b = host.querySelectorAll(".wl-q")[5]; b.querySelectorAll("button").forEach(z => z.onclick = () => { if(z.dataset.i !== "1"){ z.disabled = true; z.classList.add("mine"); b.querySelector(".wl-x").textContent = "Nothing about the training is saved there."; MS.react(false, "Where does the model write its progress?", -.02); return; }
+        b.querySelectorAll("button").forEach(y => { y.disabled = true; if(y !== z) y.hidden = true; }); z.classList.add("win"); b.querySelector(".wl-x").innerHTML = "The same folder you gave the estimator in Lesson 3 (<span class=\"cd\">model_dir</span>)."; MS.react(true); host.querySelector(".aft").innerHTML = sayBox("The material shows scalars and graphs; the rest it just names. Know the names for the exam."); done(); });
+    }
+  }
+  next();
+}
+const ILL = ["Healthy","Overfitting","Hardly learning","Jumping about"], CURE = ["Nothing. Keep going only while both lines fall","Stop earlier, or find more training data","Make the learning rate bigger","Make the learning rate smaller"];
+const CLINIC = [
+  {k:2, r:() => otherRun(true, .00002), max:.5, e:"Both lines creep down, so slowly that they look flat. After 2,000 steps the model has hardly moved. The nudges are too small."},
+  {k:1, r:() => ({tl:BIGRUN.tl.filter((_,i) => i % 25 === 0), el:BIGRUN.el.filter((_,i) => i % 25 === 0)}), max:.02, e:"The lines part. The blue one keeps falling, the red one turns and rises: the model is learning its own days by heart."},
+  {k:3, r:() => otherRun(false, .42, true), max:.2, e:"Up, down, up again. Every nudge is so big that the model jumps over the best place and has to come back."},
+  {k:0, r:() => ({tl:RUNS[false].tl.filter((_,i) => i % 25 === 0), el:RUNS[false].el.filter((_,i) => i % 25 === 0)}), max:.02, e:"Both lines fall, stay close together and level off. It works on new days too."}
+];
+function u7(el, done){
+  el.innerHTML = MS.card("Clinic", "Falling loss, train longer?", '<p>TensorBoard draws the lines. <b>Reading them is your job</b>, because each shape asks for a different cure. Four models come to your clinic. All four curves come from real training on Molenwatt\'s days.</p><div class="legend2"><span><i style="background:var(--core)"></i>Training loss</span><span><i style="background:var(--adv)"></i>Evaluation loss</span></div><div class="wl-cl"></div><div class="tr" hidden></div>');
+  const host = el.querySelector(".wl-cl");
+  const chart = c => { const d = c.r(), n = d.tl.length, Y = v => 84 - Math.min(v, c.max)/c.max*76, ph = a => a.map((v,i) => (i ? "L" : "M")+(34+i*142/(n-1)).toFixed(1)+" "+Y(v).toFixed(1)).join(""); return '<svg class="cv" viewBox="0 0 184 100" role="img" aria-label="Training and evaluation loss for this patient"><path d="M34 6v78h146" fill="none" stroke="var(--muted)"/><text x="30" y="12" text-anchor="end">'+c.max+'</text><text x="30" y="87" text-anchor="end">0</text><text x="34" y="96">step 0</text><text x="180" y="96" text-anchor="end">2,000</text><path class="dr" pathLength="1" d="'+ph(d.el)+'" fill="none" stroke="var(--adv)" stroke-width="2.200"/><path class="dr" pathLength="1" d="'+ph(d.tl)+'" fill="none" stroke="var(--core)" stroke-width="2.200"/></svg>'; };
+  function row(b, list, right, then){ b.innerHTML = '<div class="wl-op">'+list.map((t,i) => '<button type="button" data-i="'+i+'">'+t+'</button>').join("")+'</div><p class="small wl-x" aria-live="polite"></p>';
+    b.querySelectorAll("button").forEach(z => z.onclick = () => { if(+z.dataset.i !== right){ z.disabled = true; z.classList.add("mine"); b.querySelector(".wl-x").textContent = "Look at the shape of both lines again."; MS.react(false, "Look at both lines.", -.02); return; } b.querySelectorAll("button").forEach(y => { y.disabled = true; if(y !== z) y.hidden = true; }); z.classList.add("win"); b.querySelector(".wl-x").textContent = ""; then(b.querySelector(".wl-x")); }); }
+  function next(i){
+    if(i === CLINIC.length){ trap(); return; } const c = CLINIC[i];
+    host.insertAdjacentHTML("beforeend", '<div class="wl-pt">'+chart(c)+'<div><p><b>Patient '+(i+1)+'. What\'s going on?</b></p><div class="a"></div><div class="b"></div></div></div>'); const p = host.lastElementChild;
+    row(p.querySelector(".a"), ILL, c.k, x => { x.textContent = c.e; MS.mood("happy"); p.querySelector(".b").insertAdjacentHTML("beforebegin", '<p class="q2"><b>What do you do?</b></p>'); row(p.querySelector(".b"), CURE, c.k, () => { MS.react(true); next(i+1); }); });
+  }
+  function trap(){
+    const t = el.querySelector(".tr"); t.hidden = false; t.innerHTML = sayBox("The size of a nudge is the "+gl("learning rate")+". You tuned it yourself in Lesson 2.")+'<h3>Now the exam</h3><p>This statement comes up. True or false?</p><p><b>"TensorBoard showed a steadily falling loss, so training longer might improve the model."</b></p><div class="wl-vs"><button type="button" data-k="1">True</button><button type="button" data-k="0">False</button></div><div class="o"></div>';
+    t.querySelectorAll(".wl-vs button").forEach(b => b.onclick = () => { const ok = b.dataset.k === "1"; t.querySelectorAll(".wl-vs button").forEach(z => { z.disabled = true; z.classList.add(z.dataset.k === "1" ? "win" : "lose"); }); if(!ok) b.classList.add("mine");
+      t.querySelector(".o").innerHTML = '<p>'+(ok ? "<b>✓ True in the exam.</b>" : "<b>✗ In the exam it's true.</b> After Part 5, your doubt makes sense, though.")+'</p>'+MS.trap({title:"Falling loss, train longer?",
+        says:"In its example the loss keeps going down, which suggests longer training might give better results.",
+        right:"That's true of the training loss. Train longer only while the <b>evaluation</b> loss falls too; when it rises, the model is overfitting.",
+        exam:"\"TensorBoard showed a steadily falling loss, so training longer might improve the model\" matches the material: true. But you know the other half."}); MS.react(ok, ok ? "" : "The exam goes by the material."); done(); });
+  }
+  next(0);
+}
+/* ---------- Part 8: two boxes, each with its picture ---------- */
+const BOX1 = (r, note) => 'import minitf as tf\na = tf.constant(3)\nb = tf.constant(4)\nc = tf.multiply(a, b)\nprint(c)          # Run first and look: not 12!\n# Now run the graph to get the answer:\nresult = '+r+(note || "")+'\nprint(result)';
+function u8(el, done){
+  el.innerHTML = MS.card("Live Python", "Graph vs eager",
+    '<p>TensorBoard shows how training goes. But when something is wrong, you want to see <b>the numbers inside the model</b>. In ordinary Python you\'d just print them. Let\'s see what happens when you try that here.</p><p><b>Box 1: graph mode.</b> '+TAGE+'Press Run first and look at what <span class="cd">print(c)</span> shows. Then replace <span class="cd">None</span> with the code that runs the graph.</p><div class="pb1"></div><div class="fl f1"></div><p class="small c1" aria-live="polite"></p><div class="next" hidden><p><b>Box 2: '+gl("eager mode")+'.</b> '+TAGE+'One extra line switches it on. Same sum. Press Run.</p><div class="pb2"></div><div class="fl f2"></div></div>'+TOY+'<div class="aft"></div>');
+  flow(el.querySelector(".f1"), null);
+  MS.pybox(el.querySelector(".pb1"), {setup:SETUP, probe:PROBE,
+    onRun:d => { flow(el.querySelector(".f1"), d); el.querySelector(".c1").textContent = !d || !d.nodes.length ? "" : d.ran.length ? "A session ran: each node lights up when its turn comes." : "The graph is built, but every node is still grey: nothing has run."; },
+    code:BOX1("None", "     # ← put your code here"),
+    goal:"result == 12", goalText:'<span class="cd">result</span> should be 12, from running the graph.',
+    showMe:BOX1("tf.Session().run(c)"),
+    done:"<span class=\"cd\">print(c)</span> showed a description of the node, not its value. You needed a "+gl("session")+" to run the graph."
+  }, () => {
+    el.querySelector(".next").hidden = false; flow(el.querySelector(".f2"), null);
+    MS.pybox(el.querySelector(".pb2"), {setup:SETUP, runOnly:true, probe:PROBE, onRun:d => flow(el.querySelector(".f2"), d, {empty:"Nothing to draw this time."}),
+      code:'import minitf as tf\ntf.enable_eager_execution()\nc = tf.multiply(3, 4)\nprint(c)',
+      done:"In eager mode, every operation runs the moment you write it. No session, no waiting: you see the answer straight away."
+    }, () => {
+      el.querySelector(".aft").innerHTML = '<p><b>Why it matters.</b> With the graph, everything had to be right before you could see anything. Eager mode lets you try, look, fix and try again. The material says you lose no features by using it.</p><p>'+TAGT+'Eager mode is on by default. You don\'t need the line that switches it on.</p>';
+      done();
+    });
+  });
+}
+/* ---------- Part 9: tap the prints that will run ---------- */
+const DANGLE = 'import minitf as tf\na = tf.constant(3)\nb = tf.constant(4)\np1 = tf.Print(a, [a], "a is ")\np2 = tf.Print(b, [b], "b is ")\nc  = tf.multiply(p1, b)\np3 = tf.Print(c, [c, a], "c and a: ")\nd  = tf.add(p3, 1)\nprint(tf.Session().run(d))';
+const DG = {nodes:[{id:"a",op:"Const",name:"a",in:[]},{id:"b",op:"Const",name:"b",in:[]},{id:"p1",op:"Print",name:"p1",in:["a"]},{id:"p2",op:"Print",name:"p2",in:["b"]},{id:"c",op:"mul",name:"c",in:["p1","b"]},{id:"p3",op:"Print",name:"p3",in:["c","a"]},{id:"k",op:"Const",name:"1",in:[]},{id:"d",op:"add",name:"d",in:["p3","k"]}], ran:[]};
+const WHYP = {p1:[true,"Its output feeds <span class=\"cd\">c</span>, which <span class=\"cd\">d</span> needs."],p2:[false,"Nothing uses its output. It <b>dangles</b>, so it never runs."],p3:[true,"Its output feeds <span class=\"cd\">d</span>."]};
+function u9(el, done){
+  el.innerHTML = MS.card("Play · Live Python", "Find the dangling print",
+    '<p>Python\'s own print can\'t see the values in a graph. <span class="cd">tf.Print</span> can, because it\'s <b>part of the graph</b>: numbers go in, are written down, and go out again unchanged. But that has a catch.</p><p>This code has three prints in it, and here is its graph. The session runs <b>d</b>. <b>Tap every print that will appear.</b></p><div class="wl-two"><pre class="term wl-lst">'+esc(DANGLE.split("\n").slice(1).join("\n"))+'</pre><div class="fl f0"></div></div><div class="btnrow"><button class="btn small ck" disabled>Check</button></div><div class="wy" aria-live="polite"></div><div class="next" hidden><p>Now run it and watch the path light up.</p><div class="pb"></div><div class="fl f9"></div>'+TOY+'</div>');
+  const f0 = el.querySelector(".f0"), pick = new Set(), ck = el.querySelector(".ck"); let shut = false;
+  /* drawn when the part becomes visible, so it fits the screen */
+  let fw = 0; const ro = new ResizeObserver(() => { const w = f0.clientWidth; if(!w || shut || (w < 560) === (fw < 560) && fw) return; fw = w; flow(f0, DG, {pick:["p1","p2","p3"]}); pick.forEach(n => { const g = f0.querySelector('[data-n="'+n+'"]'); g.classList.add("sel"); g.setAttribute("aria-checked", "true"); }); }); ro.observe(f0);
+  const tap = e => { const g = e.target.closest(".wl-n.pk"); if(!g || shut || (e.type === "keydown" && e.key !== "Enter" && e.key !== " ")) return; e.preventDefault(); const n = g.dataset.n; pick.has(n) ? pick.delete(n) : pick.add(n); g.classList.toggle("sel", pick.has(n)); g.setAttribute("aria-checked", pick.has(n)); ck.disabled = !pick.size; };
+  f0.addEventListener("click", tap); f0.addEventListener("keydown", tap);
+  ck.onclick = () => { shut = true; ck.hidden = true; let good = 0;
+    el.querySelector(".wy").innerHTML = '<ul>'+Object.keys(WHYP).map(k => { const ok = pick.has(k) === WHYP[k][0]; if(ok) good++; f0.querySelector('[data-n="'+k+'"]').classList.add(ok ? "good" : "badd"); return '<li><b>'+k+' '+(WHYP[k][0] ? "prints" : "stays silent")+'</b> ('+(ok ? "✓ you had this" : "✗ you had the opposite")+'). '+WHYP[k][1]+'</li>'; }).join("")+'</ul>';
+    MS.react(good === 3); el.querySelector(".next").hidden = false; flow(el.querySelector(".f9"), null);
+    MS.pybox(el.querySelector(".pb"), {setup:SETUP, runOnly:true, code:DANGLE, probe:PROBE, onRun:d => flow(el.querySelector(".f9"), d),
+      done:"TensorFlow runs only the nodes the result needs. A print has to be spliced into the flow: use its output later on. A silent print is dangerous: you think you've looked, and you haven't."}, done); };
+}
+/* ---------- Part 10: from the line in the log back to the code ---------- */
+const ARG = [
+  {q:'Which part of the code made <span class="wl-lg">x is </span>?', a:2, e:"<b>Third argument:</b> a message printed in front, so you can find the line in the logs."},
+  {q:'Which part made <span class="wl-lg">[410]</span>?', a:1, e:"<b>Second argument:</b> a list of the nodes whose values to print, one or many."},
+  {q:"Which part never shows in the log, but is passed on to the next node?", a:0, e:"<b>First argument:</b> the node it passes on unchanged. Use the output in place of this node."}
+];
+/* the case of model B: the same 12 days, one of them left in kWh. Every number comes from DATA and FAULT */
+const DAY10 = [3,8,0,10,5,1,6,11,2,9,4,7], MIX10 = [9,4,0,11,3,2,8,5,7,1,6,10]; /* the order before and after the shuffle */
+function detective(host, solved){
+  const mwh = i => Math.round(DATA.tr[i].y*1000), th = v => Math.round(v).toLocaleString("en-GB"), SP = [["after reading",88],["after preparing",190],["just before the model",280]];
+  host.innerHTML = '<p><b>The case of model B.</b> Remember Part 1? Its loss fell the whole time, and still it guessed <b>'+th(guess(FAULT.w,0,true)*1000)+' MWh</b> for a normal day.</p><div class="tb"><div class="tbbody bc"></div></div><p>Read the <b>scale</b>, not only the shape: a good model for these days ends near 0.005. This one is at '+th(FAULT.tl[500])+'. So <b>TensorBoard shows you that something is wrong. It can\'t show you what.</b> For that you have to see the numbers themselves, and that\'s what a print is for.</p>'+
+    '<h3>Find the fault</h3><p>Twelve days go through a pipeline: they\'re <b>read</b> from a file, where the meters write kWh, <b>prepared</b> (kWh becomes MWh: divide by 1,000), <b>shuffled</b>, and then fed to the model. The pipe is closed, so you can\'t see a thing. <b>Choose where to put your print, then send the days through.</b></p>'+
+    '<div class="btnrow wn">'+SP.map((p,i) => '<button type="button" class="btn small ghost" data-i="'+i+'" aria-pressed="false">🖨️ '+p[0].charAt(0).toUpperCase()+p[0].slice(1)+'</button>').join("")+'</div><div class="wl-pi"></div><pre class="term wl-pl" aria-live="polite">The log is empty.</pre><p class="small seen" aria-live="polite"></p><div class="qq" hidden></div>';
+  const $ = q => host.querySelector(q), seen = new Set(); let win = -1, busy = false;
+  /* the loss of model B */
+  (function(){ const W = 340, H = 118, Y = v => 92 - v/40000*82; $(".bc").innerHTML = '<div class="small"><b>loss of model B</b></div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="The loss of model B falls steadily from 34,610 to 19,091"><g class="grid">'+[0,20000,40000].map(v => '<line x1="46" x2="330" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="42" y="'+(Y(v)+3.500)+'" text-anchor="end">'+th(v)+'</text>').join("")+'<text x="46" y="108">step 0</text><text x="330" y="108" text-anchor="end">500</text></g><path class="lt" d="'+FAULT.tl.filter((_,i) => i % 20 === 0).map((v,i) => (i ? "L" : "M")+(46+i*284/25).toFixed(1)+" "+Y(v).toFixed(1)).join("")+'"/></svg>'; })();
+  const val = (i, w, fixed) => w === 0 ? th(DATA.tr[i].y*1e6)+(i === BADDAY ? " kwh" : " kWh") : (i === BADDAY && !fixed ? th(DATA.tr[i].y*1e6) : th(mwh(i)))+" MWh";
+  function pipe(t, fixed){ /* t: 0…1 for the whole parade, or null */
+    const ST = [[34,"Read","📄"],[139,"Prepare","⚙️"],[236,"Shuffle","🔀"],[320,"Model","🧠"]]; let s = '<svg viewBox="0 0 354 128" role="img" aria-label="Pipeline: read, prepare, shuffle, model."><rect x="34" y="50" width="286" height="30" rx="4" fill="#8a94a8"/><rect x="34" y="54" width="286" height="7" fill="#fff" opacity=".28"/>';
+    if(win >= 0) s += '<rect x="'+(SP[win][1]-25)+'" y="46" width="50" height="38" rx="5" fill="#eaf4ff" stroke="#b23a62" stroke-width="3"/>';
+    if(t !== null) for(let k=0;k<12;k++){ const x = 34 + (t*2.1 - k*.1)*286, i = (x > 236 ? MIX10 : DAY10)[k]; if(win < 0 || Math.abs(x - SP[win][1]) > 22) continue; const big = win > 0 && i === BADDAY && !fixed; s += '<g transform="translate('+x.toFixed(1)+' 65) scale('+(big ? 2.100 : 1)+')"><rect x="-8" y="-7" width="16" height="14" rx="2" fill="'+(big ? "#c8323c" : "#e9b44c")+'" stroke="#7a5510"/><path d="M-8-2H8M0-7V-2" stroke="#7a5510"/></g>'; }
+    ST.forEach((q,n) => { const on = t !== null && t > 0 && t < 1; s += '<g transform="translate('+q[0]+' 65)"><g'+(on && !still() ? ' class="wl-wb"' : '')+'><rect x="-25" y="-28" width="50" height="56" rx="9" fill="var(--card)" stroke="#3f57c9" stroke-width="2.200"/><text y="0" text-anchor="middle" style="font-size:19px">'+q[2]+'</text><text y="19" text-anchor="middle" class="st">'+q[1]+'</text></g></g>'; });
+    if(win >= 0) s += '<text x="'+SP[win][1]+'" y="112" text-anchor="middle" class="st">🖨️ your print</text>'; $(".wl-pi").innerHTML = s+'</svg>'; }
+  function send(w, fixed, then){ win = w; busy = true; const pr = $(".wl-pl"); pr.textContent = ""; const at = (SP[w][1]-34)/286, line = k => { const i = (w === 2 ? MIX10 : DAY10)[k]; pr.innerHTML += (i === BADDAY && w > 0 && !fixed ? '<b>'+val(i, w, fixed)+'</b>' : val(i, w, fixed))+(k % 3 === 2 ? "\n" : "   "); }; let k = 0;
+    const end = () => { while(k < 12) line(k++); pipe(1, fixed); busy = false; then(); }; if(still()){ end(); return; } const t0 = performance.now(), mv = n => { if(!host.isConnected) return; const t = Math.min(1, (n-t0)/4200); pipe(t, fixed); while(k < 12 && t*2.1 - k*.1 >= at) line(k++); if(t < 1) requestAnimationFrame(mv); else end(); }; requestAnimationFrame(mv); }
+  const SAY = ["The numbers run from 365,415 to 1,046,353 kWh. That's normal for a town, and for a file full of kWh.","Eleven days lie between 365 and 1,046 MWh. One is about a thousand times too big.","The same giant is still there, only in another place in the row."];
+  { host.querySelectorAll(".wn button").forEach(b => b.onclick = () => { if(busy) return; const i = +b.dataset.i; host.querySelectorAll(".wn button").forEach(z => z.setAttribute("aria-pressed", z === b)); $(".seen").textContent = ""; send(i, false, () => { seen.add(i); $(".seen").innerHTML = "<b>Your print "+SP[i][0]+":</b> "+SAY[i]+(seen.has(0) && seen.has(1) ? "" : " <b>Now try another spot.</b>"); if(seen.has(0) && seen.has(1) && $(".qq").hidden) ask(); }); }); }
+  function choose(h, list, right, then){ h.innerHTML = '<div class="wl-ch">'+list.map((o,i) => '<button type="button" data-i="'+i+'">'+o[0]+'</button>').join("")+'</div><p class="af" aria-live="polite"></p>'; h.querySelectorAll("button").forEach(b => b.onclick = () => { const i = +b.dataset.i; if(i !== right){ b.disabled = true; b.classList.add("mine"); h.querySelector(".af").innerHTML = "<b>✗</b> "+list[i][1]; MS.react(false, "Compare the two logs.", -.02); return; } h.querySelectorAll("button").forEach(z => z.disabled = true); b.classList.add("win"); h.querySelector(".af").innerHTML = "<b>✓ Right.</b> "+list[i][1]; MS.react(true); then(); }); }
+  function ask(){ const q = $(".qq"); q.hidden = false; q.innerHTML = '<p><b>Before one print all is well, after the next it isn\'t. So where does it go wrong?</b></p><div class="q1"></div><div class="q2" hidden></div><div class="q3"></div>';
+    choose(q.querySelector(".q1"), [["Reading the file","No: straight after reading, all twelve numbers looked fine."],["Preparing the data","The fault sits between your two prints. One day was never divided by 1,000."],["Shuffling","No: the giant was already there before the shuffle."]], 1, () => { const h = q.querySelector(".q2"); h.hidden = false;
+      h.innerHTML = '<p>Look at the first log again. Eleven days say <b>kWh</b>, one says <b>kwh</b>. The code only divides when it sees exactly "kWh":</p><pre class="term">if unit == "kWh":\n    demand = demand / 1000</pre><p><b>How do you fix it?</b></p><div class="qf"></div>';
+      choose(h.querySelector(".qf"), [["Train for longer","The model would only get better at copying a wrong number."],["Throw away every very big number","Then you lose a good day, and tomorrow's typing mistake slips through again."],["Compare the unit without looking at capitals","Then kWh and kwh are treated the same: <span class=\"cd\">if unit.lower() == \"kwh\"</span>."]], 2, () => { const f = q.querySelector(".q3"); f.innerHTML = '<div class="btnrow"><button class="btn small fx">Send the days again and train</button></div><div class="fo" aria-live="polite"></div>';
+        f.querySelector(".fx").onclick = () => { if(busy) return; f.querySelector(".fx").disabled = true; host.querySelectorAll(".wn button").forEach(z => { z.disabled = true; z.setAttribute("aria-pressed", z.dataset.i === "1"); }); $(".seen").textContent = ""; $(".wl-pi").scrollIntoView({block:"center", behavior:still() ? "auto" : "smooth"}); send(1, true, () => { $(".seen").innerHTML = "<b>All twelve look normal now.</b>"; f.querySelector(".fo").innerHTML = '<table class="wl-t"><tr><th></th><th>Before</th><th>After</th></tr><tr><td>Loss at step 500</td><td>'+th(FAULT.tl[500])+'</td><td>'+BIGRUN.tl[500].toFixed(4)+'</td></tr><tr><td>Guess for 10 °C</td><td>'+th(guess(FAULT.w,0,true)*1000)+' MWh</td><td><b>'+th(guess(BIGRUN.ws[50],0,true)*1000)+' MWh</b></td></tr></table><p class="wl-key"><b>TensorBoard shows that something is wrong. A print shows what.</b> One letter in one row spoiled the whole model, and only the numbers themselves gave it away.</p>'; MS.react(true, "Case solved!"); solved(); }); }; }); }); }
+  pipe(null);
+}
+function u10(el, done){
+  el.innerHTML = MS.card("Live Python", "tf.Print in full",
+    '<div class="s0"></div><div class="s1" hidden><h3>How a print is made</h3><p><b>Start with the result.</b> This line turned up in Molenwatt\'s training log:</p><pre class="term">x is [410]</pre><p>And this is the code that made it:</p><div class="wl-ar"><span>xp = tf.Print(</span><button type="button" data-i="0">x</button><span>,</span><button type="button" data-i="1">[x]</button><span>,</span><button type="button" data-i="2">"x is "</button><span>)</span></div><p class="aq" aria-live="polite"></p><ul class="al"></ul></div><div class="s2" hidden></div><div class="s3" hidden></div>');
+  const $ = q => el.querySelector(q); let at = 0; const ask = () => { $(".aq").innerHTML = "<b>"+ARG[at].q+"</b> Tap it."; };
+  el.querySelectorAll(".wl-ar button").forEach(b => b.onclick = () => { if(at > 2) return; if(+b.dataset.i !== ARG[at].a){ b.classList.add("bad"); setTimeout(() => b.classList.remove("bad"), 700); MS.react(false, "Compare it with the line in the log.", -.02); return; }
+    b.classList.add("win"); $(".al").insertAdjacentHTML("beforeend", '<li>'+ARG[at].e+'</li>'); MS.mood("happy"); at++; if(at < 3) ask(); else { $(".aq").innerHTML = ""; el.querySelectorAll(".wl-ar button").forEach(z => z.disabled = true); $(".al").insertAdjacentHTML("beforeend", '<li>Printing doesn\'t calculate anything. It\'s a '+gl("side effect")+' of the data passing through.</li>'); s2(); } });
+  ask();
+  detective(el.querySelector(".s0"), () => { $(".s1").hidden = false; });
+  function s2(){
+    const h = $(".s2"), g = {}; h.hidden = false;
+    h.innerHTML = '<h3>Why not just use Python\'s print?</h3><p>Think of the graph as a set of water pipes. Python\'s <span class="cd">print</span> runs while the pipes are being laid, before any water flows. <span class="cd">tf.Print</span> is a window in the pipe. Now put a print inside an '+gl("input function")+', the code that feeds the training. <b>Five batches</b> of data go through. How many lines will each kind of print write?</p><div class="wl-gs">'+[["py","Python's <span class=\"cd\">print</span>"],["tf","<span class=\"cd\">tf.Print</span>"]].map(r => '<div><span>'+r[1]+'</span><span class="seg" role="group">'+[0,1,5].map(v => '<button type="button" data-r="'+r[0]+'" data-v="'+v+'" aria-pressed="false">'+v+'</button>').join("")+'</span></div>').join("")+'</div><div class="btnrow"><button class="btn small bg" disabled>Send the five batches</button></div><div class="wl-lo" hidden><div class="wl-tr"></div><div class="wl-2"><div><b class="small">Python\'s print</b><pre class="term lp"></pre></div><div><b class="small">tf.Print</b><pre class="term lt4"></pre></div></div></div><div class="ov" aria-live="polite"></div>';
+    h.querySelectorAll(".wl-gs button").forEach(b => b.onclick = () => { g[b.dataset.r] = +b.dataset.v; b.parentElement.querySelectorAll("button").forEach(z => z.setAttribute("aria-pressed", z === b)); $(".bg").disabled = !(g.py !== undefined && g.tf !== undefined); });
+    $(".bg").onclick = () => { h.querySelectorAll("button").forEach(b => b.disabled = true); $(".wl-lo").hidden = false; const V = [410,455,390,520,475], tr = $(".wl-tr"); $(".lp").textContent = "building…\nx is <Tensor 'x:0'>\n"; let k = 0;
+      const one = () => { tr.innerHTML = V.map((v,i) => '<span class="'+(i < k ? "past" : i === k ? "now" : "")+'">📦<small>'+(i+1)+'</small></span>').join(""); $(".lt4").textContent += "x is ["+V[k]+"]\n"; k++; };
+      const end = () => { const ok = g.py === 1 && g.tf === 5; $(".ov").innerHTML = '<div class="verdict '+(ok ? "ok" : "no")+'">Python\'s print: once. tf.Print: five times.<span>Python\'s <code class="cd">print</code> runs once, while the graph is being built, and shows only a description. <code class="cd">tf.Print</code> is part of the graph, so it runs every time data flows.</span></div><p><b>So that\'s where it helps most:</b> inside an input function, to see the data going into training.</p><h3>Careful: logs grow</h3><p>Real batches are bigger. Say each one holds 784 numbers, like Lesson 3\'s boot, and 10,000 batches go by. Choose how many numbers <span class="cd">tf.Print</span> writes each time.</p><div class="wl-sl"><label for="wl-s"><span class="cd sz"></span></label><input type="range" id="wl-s" min="3" max="784" value="784"></div><div class="wl-br"><i></i></div><p class="so" aria-live="polite"></p>';
+        const r = $("#wl-s"); const up = () => { const n = +r.value, mb = 10000*(n*4+8)/1e6; $(".sz").textContent = "summarize="+n; $(".wl-br i").style.width = Math.max(.6, mb/31.5*100)+"%"; $(".so").innerHTML = "Your log: about <b>"+(mb < 1 ? Math.round(mb*1000)+" kB" : mb.toFixed(0)+" MB")+"</b>."+(n <= 20 ? " Small enough to open and search." : ""); if(n <= 20 && $(".s3").hidden) s3(); }; r.oninput = up; up(); $(".so").insertAdjacentHTML("beforeend"," Bring it down until it's small enough to open."); MS.react(ok); };
+      if(still()){ while(k < 5) one(); end(); return; } one(); const t = setInterval(() => { if(!el.isConnected){ clearInterval(t); return; } if(k < 5) one(); else { clearInterval(t); end(); } }, 650); };
+  }
+  function s3(){
+    const h = $(".s3"); h.hidden = false; h.innerHTML = '<h3>Your turn</h3><p>This print dangles. Change two lines so it runs, and keep the answer at 820.</p><div class="pb"></div><div class="fl f10"></div>'+TOY; flow($(".f10"), null);
+    MS.pybox($(".pb"), {setup:SETUP, probe:PROBE, onRun:d => flow($(".f10"), d),
+      code:'import minitf as tf\nx = tf.constant(410)\ntf.Print(x, [x], "x is ")       # this print dangles\ny = tf.multiply(x, 2)\nresult = tf.Session().run(y)\nprint(result)',
+      goal:"len(tf.printed) > 0 and result == 820", goalText:'the print runs, and <span class="cd">result</span> is still 820.',
+      showMe:'import minitf as tf\nx = tf.constant(410)\nxp = tf.Print(x, [x], "x is ")   # keep the output…\ny = tf.multiply(xp, 2)            # …and use it\nresult = tf.Session().run(y)\nprint(result)',
+      done:"Spliced in: the print's output now feeds <span class=\"cd\">y</span>, so it runs every time."}, done);
+  }
+}
+function u11(el, done){
+  el.innerHTML = MS.card("Sort", "Graph mode or eager mode?", '<div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"g", name:"Graph mode (TensorFlow 1)", c:"var(--core)"},{id:"e", name:"Eager mode", c:"var(--found)"}],
+    items:[
+      {t:"Needs a session to see results", col:"g"},{t:"Results appear immediately", col:"e"},{t:"Build first, run later", col:"g"},{t:"Good for trial and error", col:"e"},
+      {t:"print shows a description of the node", col:"g"},{t:"Like ordinary Python", col:"e"},{t:"A dangling tf.Print never runs", col:"g"}
+    ],
+    allRight:"All seven in the right place."
+  }, done);
+}
+const PRACTICE = MS_BANK["l4-watching"]; /* the questions live in assets/bank.js */
+function u12(el, done){
+  el.innerHTML = MS.card("Exam practice", "Ten exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 6 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"l4-watching", questions:PRACTICE, passAt:6,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+function u13(el, done){
+  el.innerHTML = MS.card("Today", "What changed since the videos", '<p>On the left, the way it was in the exam\'s videos. Match each with how it is now.</p><div class="m"></div>');
+  MS.match(el.querySelector(".m"), {pairs:[
+    ["<span class=\"cd\">tf.Print</span>","<span class=\"cd\">tf.print</span>, in lower case. It works in eager mode too"],
+    ["Open a session to see results","Eager mode is the default since TensorFlow 2.0"],
+    ["The graph you had to build by hand","<span class=\"cd\">tf.function</span> makes one behind the scenes, for speed"],
+    ["Estimators write TensorBoard's files","Keras models write the same logs"],
+    ["Watch training in TensorBoard","No change: still TensorBoard"]
+  ], after:'<p>'+TAGT+'Estimators are gone since TensorFlow 2.16 (Lesson 3).</p><p>'+TAGE+'Answer as the material says: <span class="cd">tf.Print</span>, sessions, and eager mode as the new option.</p>'}, done);
+}
+function u14(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got", '<p>Say each answer first, then turn the card over.</p><div class="f"></div>');
+  MS.flipcards(el.querySelector(".f"), {cards:[
+    {q:"Why look inside a model at all?", a:"<b>It never tells you it's wrong.</b> A falling loss can hide a broken model: read the scale, the evaluation loss and the numbers."},
+    {q:"TensorBoard or a print?", a:"TensorBoard shows <b>that</b> something is wrong. A print shows <b>what</b>."},
+    {q:"TensorFlow 1 works in two steps. Which?", a:"It <b>builds a graph</b>, then <b>runs</b> it in a <b>session</b>."},
+    {q:"TensorBoard's two main tabs?", a:"<b>Scalars</b> (loss, accuracy over steps) and <b>Graphs</b> (expand, zoom, pan; name your operations)."},
+    {q:"What else can it show?", a:"<b>Histograms, distributions, embeddings, images, audio</b> and <b>text</b>."},
+    {q:"Training loss falls, evaluation loss rises?", a:"<b>Overfitting.</b> Stop where the evaluation loss was lowest."},
+    {q:"<span class=\"cd\">tf.Print(node, [nodes], \"message\")</span>: when does it stay silent?", a:"When it <b>dangles</b>: its output must be used later. Handy in input functions; keep it small."},
+    {q:"What does eager mode change?", a:"Operations run <b>immediately</b>: easier debugging, no session."}
+  ], after:'<div class="casefile">'+MS.char("wiek","It learned, until about step "+BEST_R+". After that it was memorising. Tonight it trains for "+BEST_R+" steps and the laptop gets a rest. <b>Case closed.</b>")+MS.char("gevel","Nice. But my payments table is far too big for one laptop. And next month I need to score every payment the second it arrives…")+'</div>'}, done);
+}
+MS.lesson({
+  hold:{"dangling":10}, id:"l4-watching", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12,u13,u14],
+  tips:["Answer Wiekje in the recap.","Which data is the model being tested on?","Numbers come from a and b. They go to multiply.","Open every block. The bias lives in the dense layer.","Tomorrow is a day the model has never seen.","Read the question, then look at the picture.","Look at both lines. Do they stay together?","You need a session in graph mode.","Follow the arrows back from d.","Print before a step, and after it. Then compare.","Which needs a session?","Each option on its own.","Look for what stayed the same first.","Review the new words in the Glossary."],
+  finishTitle:"Lesson 4 complete", finishText:'Next: <a href="05a-training-at-scale.html">Lesson 5a, Big data and distributed training</a>.',
+  finishSay:"Lesson 4 done. You can read a model's mind now!", welcome:"Welcome! Today we watch a model learn.",
+  prev:{href:"03-estimators.html", label:"Lesson 3: Estimators"}, next:{href:"05a-training-at-scale.html", label:"Lesson 5a: Training at scale"}
+});
+})();
+</script>
+</body>
+</html>

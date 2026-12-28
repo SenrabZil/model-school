@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 0 · The map · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 0 of Model School: the map of the EITCA/AI Academy, its 12 certificates and how the exams work.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 0 · Start here · Lesson 0 · about 10 minutes</div>
+    <h1>The map</h1>
+    <p class="sub">See the whole journey before you start.</p>
+  </div>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/engine.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+const GROUPS = MS_COURSE.groups, CERTS = MS_COURSE.certs;
+const byId = Object.fromEntries(CERTS.map(c => [c.id, c]));
+MS.shell({note:"Exam rules as published by EITCA, checked 16 December 2026: always check eitca.org for the current rules."});
+
+/* Unit 1: Meet Gewichtje */
+function unitMeet(el, done){
+  el.innerHTML = '<div class="card"><span class="tag">Start</span><h2>Meet Gewichtje</h2>'+
+  '<div class="meet"><div class="stage">'+MS.gw(120,"gw float unit-gw","Gewichtje, a little golden weight with a smiling face")+'</div>'+
+  '<div class="txt"><p>Hello! I\'m '+gl("Gewichtje")+'. It\'s Dutch for "little weight".</p>'+
+  '<p>Every machine-learning '+gl("model")+' is full of numbers like me. They\'re called '+gl("weight","<b>weights</b>")+'.</p>'+
+  '<p>When a model learns, it doesn\'t memorise anything. It nudges its weights, a little at a time, until its guesses get better.</p></div></div>'+
+  '<p>Try it. When I grow, something matters more to the model. When I shrink, it matters less.</p>'+
+  '<div class="btnrow"><button class="btn small" id="gwUp">Matters more ▲</button><button class="btn small ghost" id="gwDown">Matters less ▼</button></div>'+
+  '<p style="margin-top:14px">That\'s learning. And that\'s what this whole school is about.</p></div>';
+  let s = 1; const g = el.querySelector(".stage svg");
+  function set(v, m){ s = Math.max(.5, Math.min(1.35, v)); g.classList.remove("float"); g.style.transform = "scale("+s+")"; MS.mood(m, 1400); done(); }
+  el.querySelector("#gwUp").onclick = () => set(s+.15, "wow");
+  el.querySelector("#gwDown").onclick = () => set(s-.15, "worry");
+  MS.onVisible(el, done);
+}
+
+/* Unit 2: predict */
+function unitPredict(el, done){
+  el.innerHTML = MS.card("Predict", "How many exams?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"To earn the EITCA/AI Artificial Intelligence Academy certificate, how many separate exams do you pass?",
+    options:[
+      {t:"One big final exam", ok:false, e:"There's no single final. The Academy is built from smaller certificates, each with its own exam."},
+      {t:"4", ok:false, e:"There are four groups of certificates (you'll see them next), but more exams than that."},
+      {t:"7", ok:false, e:"Seven is the number of steps in machine learning. You'll meet those in lesson 2."},
+      {t:"12", ok:true, e:"The Academy is 12 separate EITC certificates. Pass all 12 and you earn the Academy certificate too."}
+    ]
+  }, done);
+}
+
+/* Unit 3: the map */
+const POS = {PPF:[90,70], GCP:[230,70], GCML:[90,170], MLP:[230,170], TFF:[370,170], GVAPI:[510,170], DLTF:[90,270], DLPTFK:[230,270], DLPP:[370,270], ADL:[90,370], ARL:[230,370], TFQML:[370,370]};
+const SCATTER = {PPF:[420,300], GCP:[150,330], GCML:[300,110], MLP:[560,250], TFF:[100,210], GVAPI:[470,60], DLTF:[620,130], DLPTFK:[330,240], DLPP:[200,60], ADL:[540,360], ARL:[260,390], TFQML:[640,320]};
+const CLUSTER = {DLTF:[150,270], DLPTFK:[200,270], DLPP:[250,270]};
+const LINES = [["found",70,90,230],["core",170,90,510],["deep",270,90,370],["adv",370,90,370]];
+const STEPS = [
+  "Twelve certificates. Twelve exams. Looks a lot, doesn't it?",
+  "They fall into four groups. Each one builds on the one before.",
+  "These three teach the same ideas: layers, training, neural networks. They just write them with different code libraries: TensorFlow, Keras and PyTorch.",
+  "So in this school you learn each idea once. Then you see how each library writes it. Less to learn, and you'll spot the differences the exams ask about."
+];
+function tileInfo(c){
+  return '<div class="tileinfo" style="--c:'+GROUPS[c.g].c+'"><div class="hint">'+c.code+' · '+GROUPS[c.g].name+'</div><b>'+c.name+'</b>'+
+         '<p style="margin:6px 0 4px"><b>In plain words:</b> '+c.plain+'</p><p style="margin:0"><b>In Model School:</b> '+c.here+'</p></div>';
+}
+function unitMap(el, done){
+  el.innerHTML = MS.card("Visual", "The map", '<div class="pq"></div><div class="viz" hidden></div>');
+  MS.mcq(el.querySelector(".pq"), {
+    q:"Three of the 12 certificates have \"Deep Learning\" in their names. Do they teach three different subjects?",
+    options:[
+      {t:"Yes, three different subjects.", ok:false, e:"Not quite. Watch the map."},
+      {t:"No, mostly the same ideas in different tools.", ok:true, e:"Right. Watch the map."}
+    ]
+  }, () => { const v = el.querySelector(".viz"); v.hidden = false; buildMap(v, done); v.scrollIntoView({behavior:"smooth", block:"start"}); });
+}
+function buildMap(v, done){
+  let svg = '<div class="mapwrap"><svg viewBox="0 0 720 420" role="img" aria-label="A metro-style map of the 12 EITCA/AI certificates in four lines">';
+  LINES.forEach(([g,y,x1,x2]) => {
+    svg += '<line class="lineseg" x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'" stroke="'+GROUPS[g].c+'" stroke-width="8" stroke-linecap="round"/>';
+    svg += '<text class="lname" x="'+(x2+40)+'" y="'+(y+5)+'" fill="'+GROUPS[g].c+'">'+GROUPS[g].name+'</text>';
+  });
+  svg += '<g class="idea" id="idea"><rect x="330" y="228" width="370" height="86" rx="12" fill="var(--card)" stroke="var(--deep)" stroke-width="2"/>'+
+         '<text x="348" y="254" font-size="14" font-weight="700" fill="var(--ink)">Deep learning: one idea, three libraries</text>'+
+         '<g font-size="12" fill="var(--ink)">'+
+         '<rect x="348" y="270" width="100" height="28" rx="8" fill="var(--brand-soft)"/><text x="398" y="289" text-anchor="middle">TensorFlow</text>'+
+         '<rect x="458" y="270" width="100" height="28" rx="8" fill="var(--brand-soft)"/><text x="508" y="289" text-anchor="middle">Keras</text>'+
+         '<rect x="568" y="270" width="100" height="28" rx="8" fill="var(--brand-soft)"/><text x="618" y="289" text-anchor="middle">PyTorch</text></g></g>';
+  CERTS.forEach(c => {
+    const [x,y] = SCATTER[c.id];
+    svg += '<g class="st" data-id="'+c.id+'" style="transform:translate('+x+'px,'+y+'px)" tabindex="-1" role="button" aria-label="'+c.name+'">'+
+           '<circle r="11" cx="0" cy="0" fill="var(--card)" stroke="var(--muted)" stroke-width="4"/>'+
+           '<text class="lbl" x="0" y="28" text-anchor="middle">'+c.short+'</text></g>';
+  });
+  svg += '</svg></div>';
+  v.innerHTML = svg + '<div class="stp"></div><div class="tile-out" id="tout"></div>';
+  const S = v.querySelector("svg");
+  const place = (id, xy) => { S.querySelector('.st[data-id="'+id+'"]').style.transform = "translate("+xy[0]+"px,"+xy[1]+"px)"; };
+  const stp = v.querySelector(".stp");
+  MS.stepper(stp, {
+    caps: STEPS, lastLabel:"Explore the map",
+    show(step){
+      CERTS.forEach(c => {
+        const st = S.querySelector('.st[data-id="'+c.id+'"]'), circ = st.querySelector("circle"), lbl = st.querySelector(".lbl");
+        st.classList.remove("pulse");
+        if(step === 0){ place(c.id, SCATTER[c.id]); circ.setAttribute("stroke","var(--muted)"); }
+        else { circ.setAttribute("stroke", GROUPS[c.g].c); place(c.id, (step >= 2 && CLUSTER[c.id]) ? CLUSTER[c.id] : POS[c.id]); }
+        lbl.style.opacity = (step >= 2 && c.g === "deep") ? 0 : 1;
+        if(step === 2 && c.g === "deep") st.classList.add("pulse");
+      });
+      S.querySelectorAll(".lineseg,.lname").forEach(x => x.classList.toggle("on", step >= 1));
+      S.querySelector("#idea").classList.toggle("on", step >= 3);
+    }
+  }, () => {
+    done();
+    stp.querySelector(".st-cap").textContent = "Tap any station to see what it covers.";
+    S.querySelectorAll(".st").forEach(st => {
+      st.classList.add("click"); st.setAttribute("tabindex","0");
+      const open = () => { v.querySelector("#tout").innerHTML = tileInfo(byId[st.dataset.id]); };
+      st.onclick = open; st.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); } };
+    });
+  });
+}
+
+/* Unit 4: sort */
+function unitSort(el, done){
+  el.innerHTML = MS.card("Sort", "Four groups", '<p>Put each certificate into its group. Drag a card by its ⋮⋮ handle, or tap a card and then tap a column.</p><div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns: Object.entries(GROUPS).map(([g,G]) => ({id:g, name:G.name, c:G.c})),
+    items: CERTS.map(c => ({t:c.name, col:c.g})),
+    allRight:"All twelve in the right groups.",
+    notesIntro:"The three cards people most often misplace:",
+    notes:[
+      "Google Vision API belongs in Core ML. It's a ready-made model you call over the internet. You use machine learning without building the model yourself, so it sits with the core skills, not in deep learning.",
+      "TensorFlow Fundamentals belongs in Core ML. It teaches the basics of the TensorFlow library. The deep-learning certificates build on it.",
+      "Google Cloud Platform belongs in Foundations. It isn't about machine learning at all. It's the cloud that the Google certificates run on."
+    ]
+  }, done);
+}
+
+/* Unit 5: tiles */
+function unitTiles(el, done){
+  el.innerHTML = MS.card("Explore", "The 12 stations", '<p>Tap each certificate to see what it covers and where it sits in Model School. Open all twelve to carry on.</p><div class="t"></div>');
+  MS.tiles(el.querySelector(".t"), {tiles: CERTS.map(c => ({code:c.code, title:c.name, c:GROUPS[c.g].c,
+    body:'<p><b>In plain words:</b> '+c.plain+'</p><p><b>In Model School:</b> '+c.here+'</p>'}))}, done);
+}
+
+/* Unit 6: examples */
+function unitExamples(el, done){
+  el.innerHTML = MS.card("Your examples", "Two problems we'll solve all the way through",
+  '<p>Every lesson comes back to the same two problems. They show the two main jobs a '+gl("model")+' can do.</p>'+
+  '<div class="ex">'+
+   '<div class="exc" style="--c:var(--found)"><h3>⚡ Molenwatt <span class="fict">a Dutch energy supplier (fictional)</span></h3>'+
+   '<p>Molenwatt must buy tomorrow\'s electricity today. Buy too little and it pays a high price at the last minute. Buy too much and the money is wasted.</p>'+
+   '<p>So it wants a model that <b>predicts a number</b>: how much electricity its customers will use, hour by hour.</p>'+MS.char("wiek","Hoi! I\'m Wiekje, Molenwatt\'s little windmill. Every day I ask: how much power will our customers use tomorrow?")+'<span class="job">Job: '+gl("regression","regression")+'</span></div>'+
+   '<div class="exc" style="--c:var(--adv)"><h3>🏦 Grachtenbank <span class="fict">a Dutch bank (fictional)</span></h3>'+
+   '<p>Grachtenbank checks every payment. Most are fine. A few are suspicious and need a closer look.</p>'+
+   '<p>So it wants a model that <b>makes a yes-or-no call</b>: suspicious, or not?</p>'+MS.char("gevel","Goedendag. I\'m Gevelje, Grachtenbank\'s canal house. Millions of payments pass my door. Which ones should we stop and look at?")+'<span class="job">Job: '+gl("classification","classification")+'</span></div>'+
+  '</div>'+ sayBox("A number, or a choice. Nearly every model you'll meet does one of these two jobs. Wiekje and Gevelje will bring you a problem in every lesson."));
+  el.querySelectorAll(".job .gl").forEach(b => { b.style.borderBottomColor = "currentColor"; });
+  MS.onVisible(el, done);
+}
+
+/* Unit 7: exam tabs */
+const TABS = [
+  ["The format", ["Each certificate has one exam.","15 questions. 30 minutes. That's two minutes a question.","Every question is multiple choice, and <b>more than one answer can be right</b>.","It's all online."]],
+  ["The scoring", ["You pass with 60%: <b>9 questions right out of 15</b>.","A question only counts if you tick <b>every</b> right answer and <b>no</b> wrong ones.","Half right scores the same as all wrong: nothing.","So read every option. One extra tick, or one missing tick, loses the mark."]],
+  ["Retakes", ["Failed? Request another attempt. Want a better score? Retake it.","Retakes are free and there's no limit.","Your best attempt is the one that's kept.","There's no deadline for finishing the programme."]],
+  ["How Model School helps", ["Every practice question here is \"tick all that apply\", scored all-or-nothing, just like the real thing.","Every option gets an explanation, including why the wrong ones are wrong. That's where marks are lost.","Each module ends with a timed practice exam: 15 questions, 30 minutes, pass at 9.",'<a href="https://eitca.org/how-it-works/" target="_blank" rel="noopener">EITCA: how certification works</a> (eitca.org, opens in a new tab)']]
+];
+function unitExam(el, done){
+  el.innerHTML = MS.card("The exam", "How the exam works", '<p>Open all four tabs.</p><div class="t"></div>');
+  MS.tabs(el.querySelector(".t"), TABS, done);
+}
+
+/* Unit 8: check */
+function unitCheck(el, done){
+  el.innerHTML = MS.card("Check", "Exam rules: tick all that apply", '<div class="q1"></div><hr class="sep"><div class="q2"></div>');
+  let n = 0; const fin = () => { if(++n === 2) done(); };
+  MS.mcq(el.querySelector(".q1"), {multi:true,
+    q:"Question 1. Which of these are true about an EITC exam?",
+    options:[
+      {t:"It has 15 questions.", ok:true, e:"Yes. 15 questions, drawn at random."},
+      {t:"You have 30 minutes.", ok:true, e:"Yes. About two minutes a question."},
+      {t:"You need 9 questions right to pass.", ok:true, e:"Yes. 60% of 15 is 9."},
+      {t:"A question that's partly right earns part of the mark.", ok:false, e:"No. It's all or nothing. Partly right scores zero."},
+      {t:"A retake costs an extra fee.", ok:false, e:"No. Retakes are free, as many as you need."}
+    ],
+    after:"To score this one you needed to tick exactly the first three. That's how the real exam works too."
+  }, fin);
+  MS.mcq(el.querySelector(".q2"), {multi:true,
+    q:"Question 2. A question has three right answers: A, C and D. Which response scores the mark?",
+    options:[
+      {t:"A, C and D", ok:true, e:"Every right answer ticked, nothing wrong ticked. Full mark."},
+      {t:"A and C", ok:false, e:"One right answer is missing (D). That scores zero."},
+      {t:"A, C, D and E", ok:false, e:"All three right answers, plus a wrong one (E). That scores zero too."},
+      {t:"A, B, C and D", ok:false, e:"One wrong tick (B) cancels the lot. Zero."}
+    ],
+    after:"Gewichtje: only one response wins here. Remember: tick all that apply doesn't mean tick everything."
+  }, fin);
+}
+
+/* Unit 9: order */
+function unitOrder(el, done){
+  el.innerHTML = MS.card("Order", "A study path", '<p>Put these stages in a sensible order. Drag a stage by its ⋮⋮ handle, or use the arrows. <span class="hint">(This is a suggested path, not a rule.)</span></p><div class="o"></div>');
+  MS.order(el.querySelector(".o"), {
+    items:[
+      ["Google Cloud Machine Learning, with the Python refresher alongside","The big picture first."],
+      ["Python Programming Fundamentals","The language the rest are written in."],
+      ["Google Cloud Platform","The cloud the Google tools run on."],
+      ["Machine Learning with Python, TensorFlow Fundamentals, Google Vision API","The core toolkit."],
+      ["The three deep-learning certificates","One set of ideas, three libraries."],
+      ["The three advanced certificates","Last, because they build on everything else."]
+    ],
+    allRight:"That's the path.",
+    feedback:"Why the big picture first? Because the Google Cloud ML certificate shows you the whole journey, from data to prediction. Everything after that fills in a part of it."
+  }, done);
+}
+
+/* Unit 10: recap and tracker */
+function unitRecap(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got", '<ul class="recap">'+
+    '<li>The Academy is <b>12 certificates</b>, each with its own exam.</li>'+
+    '<li>They fall into <b>four groups</b>: foundations, core ML, deep learning, advanced.</li>'+
+    '<li>The three deep-learning certificates share the same ideas. Learn them once.</li>'+
+    '<li>A model learns by <b>nudging its weights</b>. That\'s Gewichtje.</li>'+
+    '<li>Two running examples: <b>Molenwatt</b> predicts a number (regression). <b>Grachtenbank</b> makes a yes-or-no call (classification).</li>'+
+    '<li>The exam: <b>15 questions, 30 minutes, 9 to pass, all or nothing</b>, free retakes.</li></ul><div class="tr"></div>'+
+    sayBox('Next: the <a href="p1-python-basics.html">Python refresher, P1</a>, or straight to <a href="01-what-is-ml.html">Lesson 1, "What is machine learning?"</a>'));
+  MS.tracker(el.querySelector(".tr"));
+  MS.onVisible(el, done);
+}
+
+MS.lesson({
+  id:"l0-map",
+  units:[unitMeet, unitPredict, unitMap, unitSort, unitTiles, unitExamples, unitExam, unitCheck, unitOrder, unitRecap],
+  finishTitle:"Lesson 0 complete",
+  finishText:'Next: the <a href="p1-python-basics.html">Python refresher, P1</a>, or straight to <a href="01-what-is-ml.html">Lesson 1, "What is machine learning?"</a>',
+  finishSay:"Lesson 0 done. On to Lesson 1!",
+  welcome:"Hello! I'm Gewichtje. Let's look at the map.",
+  tips:[
+    "Press \"Matters more\" a few times. That's a weight growing, and that's all learning is.",
+    "Count the certificates, not the groups: they're different numbers.",
+    "Three certificates share the words \"Deep Learning\". Watch what happens to them on the map.",
+    "Google Vision API is the card people misplace most. It's a ready-made model, so it's core ML, not deep learning.",
+    "Tap a tile again to close it. You need to open all twelve.",
+    "A number → regression. A category → classification. That's the whole trick.",
+    "The most important rule is in the \"The scoring\" tab: all or nothing.",
+    "\"Tick all that apply\" doesn't mean \"tick everything\". One wrong tick costs the mark.",
+    "Big picture first. Then the language, then the cloud, then the toolkit.",
+    "Tick a certificate in the tracker when you pass it. It's saved on this device only."
+  ],
+  prev:null,
+  next:{href:"p1-python-basics.html", label:"P1: Python refresher"}
+});
+})();
+</script>
+</body>
+</html>

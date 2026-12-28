@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 14b · The EU AI Act · Model School</title>
+<meta name="claude:search" content="A hands-on Model School lesson on the EU AI Act. Learners decide whether systems count as AI, sort uses into the four risk tiers, spot banned practices among look-alikes, send a bank's and an energy company's systems down a decision path, match providers and deployers to their duties, fill a credit model's compliance dossier, build a chatbot greeting, scrub a timeline of dates after the Digital Omnibus, and match Dutch supervisors. Beyond the exam; not legal advice.">
+<meta name="description" content="From Data to Deep Learning. Lesson 14b of Model School: the EU AI Act, hands-on. Risk tiers, banned practices, providers and deployers, high-risk duties, the dates after the Digital Omnibus, and who checks in the Netherlands.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 4 · Going deeper · Lesson 14b · about 30 minutes · beyond the exam</div>
+    <h1>The EU AI Act</h1>
+    <p class="sub">Six systems, one law. Find out what it asks of each.</p>
+    <p class="actlink"><a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng" target="_blank" rel="noopener noreferrer">Read the EU AI Act on EUR-Lex <span aria-hidden="true">↗</span></a> <span class="small">(official text, opens in a new tab)</span></p>
+    <p class="actlink"><a href="https://eur-lex.europa.eu/eli/reg/2026/1744/oj/eng" target="_blank" rel="noopener noreferrer">The Digital Omnibus on AI, which changed it in 2026 <span aria-hidden="true">↗</span></a> <span class="small">(Regulation (EU) 2026/1744, opens in a new tab)</span></p>
+    <p class="small">Model School is a study aid, not legal advice. For a real decision about a real system, ask a lawyer or your compliance team.</p>
+  </div>
+</main>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+const ID = "l14b-ai-act", PICK_KEY = "modelschool:"+ID+":pick";
+MS.shell({note:"Facts checked 21 December 2026 against EUR-Lex, the European Commission, the Council of the EU and Dutch government sources. Grachtenbank, Molenwatt, the grid operator, the chatbot vendor and all their systems and numbers are made up. A study aid, not legal advice."});
+const step = html => '<div class="step">'+html+'</div>';
+const beyond = el => { const t = el.querySelector(".tag"); if(t) t.classList.add("beyond"); };
+const card = (type, title, body) => MS.card("Beyond the exam · "+type, title, body);
+
+/* the six systems, used across the lesson */
+const SYS = [
+  {id:"credit", icon:"🏦", name:"Credit model", who:"Grachtenbank", what:"Scores loan applicants: how likely are they to pay back? Built by Grachtenbank's own data scientists. A new version goes live in spring 2028."},
+  {id:"fraud", icon:"🏦", name:"Fraud model", who:"Grachtenbank", what:"Flags payments that look like fraud, for a person to check. Built by Grachtenbank."},
+  {id:"chat", icon:"🏦", name:"Chatbot", who:"Grachtenbank", what:"Answers customers' questions about their accounts on the website. Bought from a vendor."},
+  {id:"forecast", icon:"⚡", name:"Demand forecast", who:"Molenwatt", what:"Predicts how much electricity Molenwatt's customers will use tomorrow, so it buys the right amount. Built by Molenwatt."},
+  {id:"meter", icon:"⚡", name:"Meter-photo reader", who:"Molenwatt", what:"Reads the numbers from customers' meter photos (Lesson 8b). Built by Molenwatt."},
+  {id:"switch", icon:"🔌", name:"Auto-switch", who:"the grid operator", what:"Watches the grid and switches a cable off by itself before it overloads. Run by the regional grid operator."}
+];
+const TIER = {ban:{label:"Banned", c:"#9d0208"}, high:{label:"High risk", c:"#c2410c"}, trans:{label:"Transparency", c:"#8a5a00"}, min:{label:"Minimal", c:"#2e7d5b"}};
+
+/* ---------- 1 · Case file, the big picture, six systems, a prediction ---------- */
+function u1(el, done){
+  el.innerHTML = card("Case file", "Make a list",
+    '<div class="casefile">'+MS.char("gevel", "A letter from our compliance team. <b>'List every AI system we use, and say what the EU AI Act means for each one.'</b> I have three: our <b>credit model</b>, which our own data scientists built; our <b>fraud model</b>, the one that flags odd payments; and the <b>chatbot</b> on our website, which we bought from a vendor.")+
+      MS.char("wiek", "We got the same letter! Molenwatt has two: <b>tomorrow's demand forecast</b> and the <b>meter-photo reader</b> from Lesson 8b. And our neighbour, the <b>regional grid operator</b>, asked us to look at theirs too: an <b>auto-switch</b> that cuts power to a cable when it's about to overload.")+'</div>'+
+    '<div class="bp"></div>'+
+    sayBox("Six systems, one law: the "+gl("AI Act")+". By the end of this lesson you'll have filled in their table. First, open each card.")+
+    '<div class="sc"></div>'+
+    '<div class="s2" hidden>'+step('<p><b>Predict:</b> which one do you think the law worries about most? Tap one. (We\'ll come back to it at the end.)</p><div class="pred-opts">'+
+      SYS.map(s => '<button class="pred-b" data-id="'+s.id+'">'+s.icon+' '+s.name+'</button>').join("")+'</div><p class="small pred-fb" aria-live="polite"></p>')+'</div>');
+  beyond(el);
+  const ico = {
+    ai:'<rect x="9" y="9" width="22" height="22" rx="4" fill="#118ab2"/><rect x="14" y="14" width="12" height="12" rx="2" fill="#cfe8f3"/>'+[12,18,24,30].map(v => '<path d="M'+v+' 5v4M'+v+' 31v4M5 '+v+'h4M31 '+v+'h4" stroke="#118ab2" stroke-width="2"/>').join("")+'<circle cx="31" cy="31" r="8" fill="none" stroke="#073b4c" stroke-width="3.5"/><path d="M37 37l7 7" stroke="#073b4c" stroke-width="4" stroke-linecap="round"/>',
+    tier:'<path d="M24 5 30 15H18z" fill="#9d0208"/><path d="M17 17h14l5 9H12z" fill="#c2410c"/><path d="M11 28h26l5 9H6z" fill="#e9b44c"/><path d="M5 39h38l3 5H2z" fill="#2e7d5b"/>',
+    who:'<path d="M4 30h18l-2-4H6z" fill="#f77f00"/><path d="M7 26c0-8 2-13 6-13s6 5 6 13z" fill="#f77f00"/><path d="M7 23h12" stroke="#fcbf49" stroke-width="3"/><path d="M25 32h19" stroke="#9b5de5" stroke-width="4" stroke-linecap="round"/><path d="M28 31c0-7 2-11 6.5-11s6.5 4 6.5 11z" fill="#9b5de5"/><path d="M28 27h13" stroke="#f15bb5" stroke-width="3"/>',
+    duty:'<rect x="9" y="7" width="30" height="37" rx="4" fill="#06a77d"/><rect x="13" y="12" width="22" height="28" rx="2" fill="#e9f7ef"/><rect x="17" y="4" width="14" height="7" rx="2" fill="#0b6e4f"/>'+[17,24,31].map(y => '<path d="M16 '+y+'l2.5 2.5 4.5-5" stroke="#06a77d" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M25 '+(y+.5)+'h7" stroke="#8a8f98" stroke-width="2"/>').join(""),
+    when:'<rect x="6" y="10" width="36" height="32" rx="5" fill="#f15bb5"/><rect x="6" y="18" width="36" height="24" rx="3" fill="#fff0f8"/><path d="M15 6v8M33 6v8" stroke="#8b1e5b" stroke-width="3.5" stroke-linecap="round"/>'+[[12,22],[20,22],[28,22],[12,30],[20,30],[28,30],[12,37]].map(([x,y]) => '<rect x="'+x+'" y="'+y+'" width="6" height="5" rx="1" fill="#f7a8cf"/>').join("")+'<rect x="28" y="30" width="10" height="9" rx="2" fill="#ef476f"/>',
+    check:'<rect x="4" y="8" width="30" height="7" fill="#ae1c28"/><rect x="4" y="15" width="30" height="7" fill="#f4f4f4" stroke="#ddd" stroke-width=".5"/><rect x="4" y="22" width="30" height="7" fill="#21468b"/><circle cx="30" cy="29" r="9" fill="rgba(255,255,255,.55)" stroke="#073b4c" stroke-width="3.5"/><path d="M36.5 35.5l7 7" stroke="#073b4c" stroke-width="4" stroke-linecap="round"/>'
+  };
+  MS.bigPicture(el.querySelector(".bp"), {stations:[
+    {svg:ico.ai, col:"#118ab2", t:"Is it AI?", p:"Part 2", c:"The Act only covers <b>AI systems</b>. Rules people write don't count."},
+    {svg:ico.tier, col:"#9b2226", t:"Which tier?", p:"Parts 3–5", c:"Banned, high risk, transparency or minimal. <b>What it's used for</b> decides."},
+    {svg:ico.who, col:"#f77f00", t:"Who's who?", p:"Parts 6–7", c:"The <b>provider</b> makes it; the <b>deployer</b> uses it. One company can be both."},
+    {svg:ico.duty, col:"#06a77d", t:"Duties", p:"Parts 8–9", c:"What a high-risk system needs in its <b>dossier</b>, and what a chatbot must <b>say</b>."},
+    {svg:ico.when, col:"#d63a8c", t:"When?", p:"Part 10", c:"The rules switch on in stages, and a new law in 2026 <b>moved some dates</b>."},
+    {svg:ico.check, col:"#21468b", t:"Who checks?", p:"Part 11", c:"Which <b>Dutch authorities</b> are proposed to supervise what."}
+  ], grad:"linear-gradient(90deg,#118ab2,#9b2226,#f77f00,#06a77d,#d63a8c,#21468b)", end:"Now let's make that list."});
+  MS.tiles(el.querySelector(".sc"), {tiles:SYS.map(s => ({title:s.icon+" "+s.name, code:s.who.toUpperCase(), body:s.what, c:s.icon === "🏦" ? "var(--adv)" : (s.icon === "⚡" ? "var(--found)" : "var(--deep)")}))}, () => { el.querySelector(".s2").hidden = false; });
+  el.querySelector(".tiles").classList.add("sysc");
+  el.querySelectorAll(".pred-b").forEach(b => b.onclick = () => {
+    el.querySelectorAll(".pred-b").forEach(x => { x.disabled = true; x.classList.toggle("sel", x === b); });
+    MS.save(PICK_KEY, b.dataset.id);
+    el.querySelector(".pred-fb").textContent = "Saved. You'll find out in the recap.";
+    MS.mood("think", 1500); MS.say("Interesting choice. Let's find out."); done();
+  });
+}
+
+/* ---------- 2 · Is it AI at all? ---------- */
+function u2(el, done){
+  el.innerHTML = card("Sort", "Is it AI at all?",
+    step('<p>The Act only covers <b>'+gl("AI system (AI Act)", "AI systems")+'</b>. So the first question is always: is this one?</p>'+
+      '<p>In plain words, the Act\'s definition (Article 3(1)) is: a machine-based system that works with some independence and <b>works out from its inputs</b> how to produce outputs (predictions, content, recommendations or decisions) that can affect the world around it.</p>'+
+      '<p>The key words are <i>works out</i>. The Act calls it '+gl("inferring")+'. A system that learned its rules from data infers. A system that only follows rules a person wrote down doesn\'t. <b>Sort the six.</b></p><div class="s"></div>')+'<div class="aft"></div>');
+  beyond(el);
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"ai", name:"An AI system", hint:"it infers", c:"var(--core)"},{id:"no", name:"Not AI under the Act", hint:"rules or plain sums", c:"var(--muted)"}],
+    items:[
+      {t:"\"Flag any payment over €10,000.\" A rule a person wrote.", col:"no"},
+      {t:"\"Tomorrow's demand = the same day last week.\"", col:"no"},
+      {t:"A spreadsheet that adds up each customer's monthly bills.", col:"no"},
+      {t:"Molenwatt's forecast that learned from three years of weather and demand (Lesson 2).", col:"ai"},
+      {t:"Grachtenbank's credit model, trained on 200,000 past loans.", col:"ai"},
+      {t:"The meter-photo reader: a small network trained on digit pictures (Lesson 8b).", col:"ai"}
+    ],
+    allRight:"All six right.", notesIntro:"Rules people write, plain sums and \"same as last week\" don't infer anything. Anything that learned from data does."
+  }, () => {
+    el.querySelector(".aft").innerHTML = sayBox("The Commission's guidelines on the definition (February 2025) say the same: basic data processing and very simple predictions fall outside. It's judged case by case, though, and guidelines aren't law. When in doubt, teams treat it as AI.")+
+      '<p class="small">"Not AI" doesn\'t mean no rules. Privacy law and banking law still apply.</p>';
+    done();
+  });
+}
+
+/* ---------- 3 · The risk pyramid ---------- */
+function u3(el, done){
+  el.innerHTML = card("Sort", "The four tiers",
+    step('<p>The Act doesn\'t treat all AI the same. It sorts AI systems by <b>risk to people\'s health, safety and rights</b>:</p><ul>'+
+      '<li><b>Unacceptable risk → banned.</b> A short list of practices no one may use.</li>'+
+      '<li><b>High risk → allowed, with strict duties.</b> Uses where mistakes can really hurt someone: jobs, exams, loans, the power grid.</li>'+
+      '<li><b>Transparency risk → you must tell people.</b> Chatbots, AI-made pictures and video. (Often called <i>limited risk</i>.)</li>'+
+      '<li><b>Minimal risk → no new duties.</b> Everything else: most AI.</li></ul>'+
+      '<p class="small">Beside the pyramid sit '+gl("general-purpose AI model", "general-purpose AI models")+', the big models many systems are built on. They have their own rules (Part 9).</p>'+
+      '<p><b>Drag each use into its tier.</b> The tier depends on <b>what the AI is used for</b>, not on how clever it is.</p><div class="s"></div>')+'<div class="aft"></div>');
+  beyond(el);
+  MS.sort(el.querySelector(".s"), {layout:"pyrd",
+    columns:[{id:"ban", name:"Banned", c:TIER.ban.c},{id:"high", name:"High risk", c:TIER.high.c},{id:"trans", name:"Transparency", c:TIER.trans.c},{id:"min", name:"Minimal", c:TIER.min.c}],
+    items:[
+      {t:"A town scores residents on their behaviour and gives the low scorers worse services.", col:"ban"},
+      {t:"A webcam reads employees' emotions at work.", col:"ban"},
+      {t:"Software ranks job applicants' CVs.", col:"high"},
+      {t:"AI marks exam answers and decides who passes.", col:"high"},
+      {t:"AI sets the price of people's life insurance.", col:"high"},
+      {t:"A shop's chatbot answers questions.", col:"trans"},
+      {t:"An AI-made video of a real person saying things they never said, posted online.", col:"trans"},
+      {t:"A spam filter.", col:"min"},
+      {t:"Computer opponents in a video game.", col:"min"},
+      {t:"\"You might also like\" suggestions in a webshop.", col:"min"}
+    ],
+    allRight:"All ten in the right tier.", notesIntro:"The bottom band holds the most. Most AI in use today is minimal risk: no new duties."
+  }, () => {
+    el.querySelector(".aft").innerHTML = sayBox("One duty reaches every tier: "+gl("AI literacy")+". Anyone who makes or uses AI at work must help their people understand it. Lessons like this one count.");
+    done();
+  });
+}
+
+/* ---------- 4 · Spot the banned one ---------- */
+function u4(el, done){
+  const PAIRS = [
+    {a:"Grachtenbank reads its <b>call-centre staff's</b> voices for stress and anger, to rate them.", b:"Grachtenbank reads <b>customers'</b> voices for anger, to send angry callers to a senior colleague.", ban:"a",
+      ea:"Banned: reading emotions at work.", eb:"Not banned. But "+gl("emotion recognition")+" is on the high-risk list, and the bank must tell callers it's happening."},
+    {a:"A score built from people's social media, friends and shopping, used to refuse them a phone contract.", b:"A credit score built from people's repayment history, used for a loan.", ban:"a",
+      ea:"Banned: "+gl("social scoring")+" in an unrelated part of life.", eb:"Allowed, but high-risk. That's Part 5."},
+    {a:"A model that flags payments matching patterns of known fraud.", b:"A model that decides who will commit fraud from their personality test alone.", ban:"b",
+      ea:"Allowed. That's Grachtenbank's fraud model.", eb:"Banned: predicting a crime from personality only."},
+    {a:"Your phone unlocks when it sees your face.", b:"A company scrapes millions of faces from the web to build a face-search tool.", ban:"b",
+      ea:"Not banned. It checks that you are who you say you are, which the Act leaves out of the high-risk list too.", eb:"Banned: building face databases by scraping."}
+  ];
+  el.innerHTML = card("Pick", "Spot the banned one",
+    step('<p>Since <b>2 February 2025</b>, eight practices are '+gl("banned practice", "banned")+' (Article 5). In plain words:</p><ol class="small">'+
+      '<li>Manipulating people in hidden or deceptive ways that cause them serious harm.</li>'+
+      '<li>Exploiting people\'s age, disability or money troubles in ways that cause serious harm.</li>'+
+      '<li><b>Social scoring:</b> rating people on their behaviour or personality, then treating them badly in an unrelated part of life, or out of all proportion.</li>'+
+      '<li>Predicting that someone will commit a crime <b>only</b> from a profile or their personality.</li>'+
+      '<li>Building face-recognition databases by scraping faces from the internet or CCTV.</li>'+
+      '<li>Reading people\'s <b>emotions at work or school</b> (except for medical or safety reasons).</li>'+
+      '<li>Sorting people by their face or body to guess their race, politics, religion, union membership or sex life.</li>'+
+      '<li>Live face recognition in public places by the police (with a few narrow exceptions).</li></ol>'+
+      '<p class="small">And since <b>2 December 2026</b>, two more: AI that makes sexual images of real people without their consent, and AI that makes child sexual abuse material.</p>'+
+      '<p><b>In each pair, tap the banned one.</b></p><div class="pairs"></div>')+
+    '<div class="s2" hidden>'+step('<div class="g"></div>')+'</div><div class="aft"></div>');
+  beyond(el);
+  const host = el.querySelector(".pairs"); let solved = 0;
+  PAIRS.forEach((p, k) => {
+    const d = document.createElement("div"); d.className = "lka";
+    d.innerHTML = '<span class="lka-n">Pair '+(k+1)+' of 4</span><div class="lka-two"></div>';
+    ["a","b"].forEach(x => { const b = document.createElement("button"); b.className = "lka-b"; b.dataset.x = x;
+      b.innerHTML = '<b class="ab">'+x.toUpperCase()+'</b><span>'+p[x]+'</span><em hidden>'+p["e"+x]+'</em>'; d.querySelector(".lka-two").appendChild(b); });
+    host.appendChild(d);
+    d.querySelectorAll(".lka-b").forEach(b => b.onclick = e => {
+      if(e.target.closest(".gl")) return;
+      if(b.dataset.x === p.ban){
+        d.querySelectorAll(".lka-b").forEach(x => { x.disabled = true; x.classList.add(x.dataset.x === p.ban ? "ban" : "okay"); x.querySelector("em").hidden = false; });
+        solved++; MS.react(true, solved < 4 ? "Spotted it!" : "All four spotted!");
+        if(solved === 4){ el.querySelector(".s2").hidden = false; guess(); }
+      } else { b.classList.remove("miss"); void b.offsetWidth; b.classList.add("miss"); MS.react(false, "That one's allowed. Look at the other.", -.02); }
+    });
+  });
+  function guess(){
+    MS.guess(el.querySelector(".g"), {q:"For using a banned practice, a company can be fined up to €35 million or what share of its worldwide yearly turnover, whichever is higher?", min:0, max:10, step:.5, start:2, unit:"%", answer:7, tol:1,
+      fmt:v => (+v).toLocaleString("en-GB"),
+      reveal:() => '<p>For most other breaches, the top fine is €15 million or 3% (Article 99).</p>'}, () => {
+      el.querySelector(".aft").innerHTML = sayBox("Banned means banned: no checklist makes it OK."); done(); });
+  }
+}
+
+/* ---------- 5 · Which tier? Decision path + common mix-up ---------- */
+function u5(el, done){
+  el.innerHTML = card("Decision path", "Which tier?",
+    step('<p>Now the six systems. Each one travels down the same path. <b>Answer Yes or No at each box</b> and watch where it lands.</p><div class="p"></div>')+'<div class="aft"></div>');
+  beyond(el);
+  const G = "Look up the <b>use</b>, not the sector.";
+  MS.path(el.querySelector(".p"), {
+    nodes:[
+      {id:"n1", q:"Is it one of the banned practices?", yes:"ban", no:"n2"},
+      {id:"n2", q:"Is its purpose on the Act's high-risk list ("+gl("Annex III")+")?", yes:"n3", no:"n5"},
+      {id:"n3", q:"Does it "+gl("profiling", "profile")+" people (judge their finances, behaviour or reliability from their data)?", yes:"high", no:"n4"},
+      {id:"n4", q:"Does it only do a small, narrow or preparatory task, without really shaping the decision?", yes:"n5", no:"high"},
+      {id:"n5", q:"Does it talk with people, or make pictures, sound, video or text that could pass as real?", yes:"trans", no:"min"}
+    ],
+    outcomes:{ban:TIER.ban, high:TIER.high, trans:TIER.trans, min:TIER.min},
+    foot:"Box 4, Yes: not high-risk, but the provider must write down why and register it. A second route into high-risk exists for AI built into products like machines, toys or medical devices; none of our six systems take it.",
+    items:[
+      {icon:"🏦", name:"Credit model", ans:{n1:false, n2:true, n3:true},
+        why:{n1:"Scoring loan applicants isn't on the banned list.", n2:"The list includes AI that judges <b>people's</b> "+gl("creditworthiness")+" or gives them a credit score.", n3:"It judges people's finances from their data."},
+        hints:{n2:"Look for credit in the list: \"essential services\".", n3:"Judging someone's finances from their data is profiling."},
+        end:"On the list, and it profiles people, so box 4's escape hatch is shut.", say:MS.char("gevel", "So the escape hatch is shut for us. High risk it is.")},
+      {icon:"🏦", name:"Fraud model", ans:{n1:false, n2:false, n5:false},
+        why:{n1:"Flagging suspicious payments isn't banned.", n2:"The credit entry itself <b>leaves out</b> AI used to detect financial fraud.", n5:"It flags payments for a person; it doesn't chat or make content."},
+        hints:{n2:"Read the credit entry closely: it names one exception.", n5:"Does it chat with customers, or make pictures or text?"},
+        end:"Fraud detection is left out of the high-risk list by name.", say:MS.char("gevel", "Our oldest model, and the law adds nothing new for it! Our privacy and banking rules still apply, of course.")},
+      {icon:"🏦", name:"Chatbot", ans:{n1:false, n2:false, n5:true},
+        why:{n1:"Answering questions isn't banned.", n2:"It answers questions; it doesn't decide anything about people.", n5:"It talks with customers."},
+        hints:{n2:"Does it decide anything about people, like a loan?", n5:"What does a chatbot do all day?"},
+        end:"People must know they're talking to an AI. More in Part 9."},
+      {icon:"⚡", name:"Demand forecast", hintAfter:2, ans:{n1:false, n2:false, n5:false},
+        why:{n1:"Forecasting demand isn't banned.", n2:"The list includes "+gl("safety component", "safety components")+" in running the electricity supply. Molenwatt's forecast helps it <b>buy</b> electricity; it keeps nothing safe.", n5:"It makes a number for traders, not something that passes as real."},
+        hints:{n2:"Critical infrastructure is on the list, but only AI that keeps the supply <b>safe</b>. Does this?", n5:"Does it chat, or make pictures or text?"},
+        end:"In the energy sector, but not a safety component."},
+      {icon:"⚡", name:"Meter-photo reader", hintAfter:2, ans:{n1:false, n2:false, n5:false},
+        why:{n1:"Reading meter numbers isn't banned.", n2:"Reading a meter photo isn't on the list.", n5:"It reads photos; it doesn't chat or make content."},
+        hints:{n2:"Does reading a meter decide anything about people, or keep the grid safe?", n5:"Reading isn't making."},
+        end:"No new duties beyond AI literacy."},
+      {icon:"🔌", name:"Auto-switch", hintAfter:2, ans:{n1:false, n2:true, n3:false, n4:false},
+        why:{n1:"Protecting cables isn't banned.", n2:"It protects the electricity supply by acting on the grid itself: a safety component.", n3:"It watches cables, not people.", n4:"It switches cables off by itself: that's the decision."},
+        hints:{n2:"If it failed, could the power go off or something burn?", n3:"Whose data does it use: people's, or the grid's?", n4:"Does a person decide, or does it act on its own?"},
+        end:"A safety component in running the electricity supply.",
+        say:sayBox("Same company, different tiers. Same industry, different tiers. <b>What the system is for</b> decides.")}
+    ]
+  }, () => {
+    el.querySelector(".aft").innerHTML = '<p class="small">The Commission\'s draft guidelines on high-risk classification (May 2026) give these examples: AI forecasting energy demand to optimise the grid is <b>not</b> high-risk; AI spotting anomalies to help run the grid <b>is</b>. The final guidelines are planned for the end of 2026.</p>'+
+      MS.trap({label:"Common mix-up", title:"\"Banks' AI is high-risk\"", dts:["People often say", "What's right", "Remember"],
+        says:"All AI at a bank is high-risk. And all AI in the energy sector too.",
+        right:"Only some of it. Judging <b>people's</b> creditworthiness: yes. Fraud detection: no, it's left out by name. Scoring <b>companies'</b> credit: not on the list either (the entry says <i>natural persons</i>). In energy, only safety components in running the supply are high-risk.",
+        exam:G});
+    done();
+  });
+}
+
+/* ---------- 6 · Who's who ---------- */
+function u6(el, done){
+  el.innerHTML = card("Match", "Who's who",
+    step('<p>The Act gives different jobs to different players along the supply chain.</p>'+
+      '<div class="chain" aria-hidden="true"><div><b>🏭</b>makes it</div><i>→</i><div><b>🚢</b>brings it into the EU</div><i>→</i><div><b>🏬</b>passes it on</div><i>→</i><div><b>🏢</b>uses it</div></div>'+
+      '<p><b>Match each role to what it does.</b></p><div class="m"></div>')+
+    '<div class="s2" hidden>'+step('<p>Now our two Grachtenbank systems:</p><ul>'+
+      '<li><b>Credit model:</b> Grachtenbank built it and uses it under its own name. It\'s the <b>provider</b> <i>and</i> the <b>deployer</b>: two hats on one head.</li>'+
+      '<li><b>Chatbot:</b> the vendor is the <b>provider</b>; Grachtenbank is the <b>deployer</b>. (If the vendor were outside the EU, the company bringing it in would be the <b>importer</b>.)</li></ul><div class="q"></div>')+'</div><div class="aft"></div>');
+  beyond(el);
+  MS.match(el.querySelector(".m"), {pairs:[
+    ["Provider", "Develops an AI system (or has one built) and offers it or uses it under its own name"],
+    ["Deployer", "Uses an AI system for its work"],
+    ["Importer", "Based in the EU; brings in an AI system that carries a non-EU company's name"],
+    ["Distributor", "Passes an AI system along the chain without being its provider or importer"]
+  ]}, () => {
+    el.querySelector(".s2").hidden = false;
+    MS.mcq(el.querySelector(".q"), {q:"Predict: Grachtenbank takes the bought chatbot and lets it <b>decide small loans</b> on its own. What changes?", options:[
+      {t:"The chatbot becomes high-risk, and Grachtenbank becomes its provider.", ok:true, e:"Changing a system's purpose into a high-risk one makes you the provider (Article 25). So does putting your own name on a high-risk system, or making a big change to one."},
+      {t:"Nothing: the vendor stays the provider.", ok:false, e:"Not once Grachtenbank has changed the purpose."},
+      {t:"The chatbot is now banned.", ok:false, e:"Loan decisions aren't banned; they're high-risk."}
+    ]}, () => { el.querySelector(".aft").innerHTML = MS.char("gevel", "So we can't just bolt new jobs onto bought AI without picking up its duties. Noted."); done(); });
+  });
+}
+
+/* ---------- 7 · Who does what ---------- */
+function u7(el, done){
+  const hat = (c1, c2) => '<svg viewBox="0 0 64 52" aria-hidden="true"><path d="M6 42h52" stroke="'+c1+'" stroke-width="7" stroke-linecap="round"/><path d="M15 40c0-17 6-28 17-28s17 11 17 28z" fill="'+c1+'"/><path d="M15 33h34" stroke="'+c2+'" stroke-width="5"/></svg>';
+  el.innerHTML = card("Sort", "Who does what?",
+    step('<p>For a '+gl("high-risk AI system")+', the duties split between the two hats. <b>Sort each duty.</b></p>'+
+      '<div class="hats"><figure>'+hat("#f77f00", "#fcbf49")+'<b>'+gl("provider (AI Act)", "Provider")+'</b><br>makes it safe to use</figure><figure>'+hat("#9b5de5", "#f15bb5")+'<b>'+gl("deployer", "Deployer")+'</b><br>uses it safely</figure></div><div class="s"></div>')+'<div class="aft"></div>');
+  beyond(el);
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"p", name:"Provider", c:"#c25e00"},{id:"d", name:"Deployer", c:"#7b3fc4"},{id:"b", name:"Both", c:"var(--brand)"}],
+    items:[
+      {t:"Run a risk-management process for the system's whole life.", col:"p"},
+      {t:"Check the training data is relevant, representative and as free of errors and bias as possible.", col:"p"},
+      {t:"Write the technical documentation.", col:"p"},
+      {t:"Build in automatic logging.", col:"p"},
+      {t:"Pass the conformity assessment and put on the CE mark.", col:"p"},
+      {t:"Register the system in the EU database.", col:"p"},
+      {t:"Use it as the instructions say.", col:"d"},
+      {t:"Name trained people to oversee it.", col:"d"},
+      {t:"Keep its logs for at least six months.", col:"d"},
+      {t:"Before using it, assess the impact on people's rights.", col:"d"},
+      {t:"Help staff understand AI (AI literacy).", col:"b"}
+    ],
+    allRight:"All eleven in place.", notesIntro:"The provider makes it safe to use. The deployer uses it safely.",
+    notes:["Provider: Articles 9–12, 43, 48 and 49.","Deployer: Article 26; the rights assessment is Article 27, for credit scoring and a few other uses.","Both: Article 4."]
+  }, () => {
+    el.querySelector(".aft").innerHTML = MS.char("gevel", "For the credit model, every card is ours.")+'<p class="small">Banks can fold some of these duties into the governance rules they already follow under banking law.</p>';
+    done();
+  });
+}
+
+/* ---------- 8 · The credit model's dossier ---------- */
+function u8(el, done){
+  el.innerHTML = card("Checklist", "The credit model's dossier",
+    step('<p>Grachtenbank\'s new credit model goes live in spring 2028. What evidence does the team already have? <b>Tick each piece they have.</b> Each card says which lesson it came from. Careful: one isn\'t real evidence.</p><div class="c"></div>'));
+  beyond(el);
+  MS.checklist(el.querySelector(".c"), {
+    duties:[
+      {id:"risk", name:"Risk management", gap:"A living list of what could go wrong, and what's done about it, kept up to date for the model's whole life."},
+      {id:"data", name:"Data quality"},
+      {id:"bias", name:"Bias checks between groups", gap:"Does the model treat similar people alike, whatever group they belong to? Test it, and record what you found.", lesson:"Lesson 14 (the What-If tool) helps."},
+      {id:"doc", name:"Technical documentation", gap:"Training logs are a start. The dossier also needs the design, the data used, the tests and their results, in one place."},
+      {id:"log", name:"Logging"},
+      {id:"inst", name:"Instructions for use"},
+      {id:"acc", name:"Accuracy and robustness"},
+      {id:"over", name:"Human oversight", gap:"Who can override a score, how they know when to, and the training they get."},
+      {id:"qms", name:"Quality management system", gap:"How the team builds, changes and checks models, written down and followed."},
+      {id:"ce", name:"Conformity, CE mark, registration", gap:"For credit scoring, the provider checks this <b>itself</b> (internal control): no outside body. Then the EU declaration, a digital CE mark, and registration in the EU database."},
+      {id:"fria", name:"Rights impact assessment (deployer)", gap:"Before use: who could be affected, how, and what's done about it. Grachtenbank must do this as the deployer."}
+    ],
+    evidence:[
+      {t:"A data-quality report: missing values, duplicates and odd values fixed.", from:"Lesson 6", covers:{data:.6}},
+      {t:"A labelling guide, and checks that labellers agree.", from:"Lesson 7b", covers:{data:.4}},
+      {t:"A held-back test set and the model's test accuracy.", from:"Lesson 2", covers:{acc:1}},
+      {t:"Training logs in TensorBoard.", from:"Lesson 4", covers:{doc:.25}},
+      {t:"Every prediction logged, with a monitoring dashboard.", from:"Lesson 5", covers:{log:1}},
+      {t:"A one-page model card: purpose, inputs, known limits.", from:"Written with the team", covers:{doc:.25, inst:1}},
+      {t:"A slide saying the model is 94% accurate, so it's fair.", from:"From a team meeting", decoy:true, fb:"Accuracy overall says nothing about fairness between groups."}
+    ],
+    gapsIntro:"Good habits cover a lot. Now the gaps.",
+    after:sayBox("Good ML habits already cover a lot. The Act adds the paperwork that <b>proves</b> them, and the human checks around them.")
+  }, done);
+}
+
+/* ---------- 9 · The chatbot, and the model under it ---------- */
+function u9(el, done){
+  el.innerHTML = card("Build and tap", "The chatbot, and the model under it",
+    step('<p><b>Since 2 August 2026</b>, an AI system made to talk with people must let them know they\'re talking to an AI, unless that\'s obvious anyway (Article 50(1)). That\'s a '+gl("transparency duty")+' for the <b>provider</b>: the vendor designs it in. Grachtenbank keeps the notice switched on.</p>'+
+      '<p><b>Build the chatbot\'s greeting.</b> It must say it\'s an AI, and not pretend to be a person.</p><div class="chat"><div class="msg">💬</div></div><div class="b"></div>')+
+    '<div class="s2" hidden>'+step('<p>The chatbot is built on a '+gl("general-purpose AI model")+'. <b>Tap each layer</b>, from the bottom up, to see who answers for what.</p><div class="t"></div>')+'</div>'+
+    '<div class="s3" hidden>'+step('<div class="g"></div>')+'</div><div class="aft"></div>');
+  beyond(el);
+  const msg = el.querySelector(".msg");
+  MS.buildLine(el.querySelector(".b"), {answer:["Hi, I'm Gracht,", "Grachtenbank's digital assistant.", "I'm an AI, not a person.", "Type 'medewerker' to talk to a colleague."],
+    extra:["I'm Anna from the service team.", "I know everything about you."], showAfter:3,
+    after:'<p class="small">The "talk to a colleague" line is good practice, not a legal must. "Anna from the service team" would be pretending to be a person: the opposite of what the law asks.</p>'}, () => {
+    msg.textContent = "Hi, I'm Gracht, Grachtenbank's digital assistant. I'm an AI, not a person. Type 'medewerker' to talk to a colleague.";
+    el.querySelector(".s2").hidden = false;
+    MS.tiles(el.querySelector(".t"), {tiles:[
+      {title:"4 · The customer", code:"TOP", c:"var(--found)", body:"Has the right to know they're talking to an AI."},
+      {title:"3 · Grachtenbank", code:"DEPLOYER", c:"#7b3fc4", body:"Uses the chatbot as intended, keeps the notice on, and helps its staff with AI literacy."},
+      {title:"2 · The chatbot", code:"PROVIDER: THE VENDOR", c:"#c25e00", body:"Builds in the \"I'm an AI\" notice, and puts machine-readable marks on any AI-made content."},
+      {title:"1 · The general-purpose model", code:"MADE BY A MODEL MAKER", c:"var(--core)", body:"Its maker must keep technical documentation, give builders the information they need, have a copyright policy and publish a summary of what it was trained on. Since <b>2 August 2025</b>. Watched by the "+gl("EU AI Office")+"."}
+    ]}, () => { el.querySelector(".s3").hidden = false; guess(); });
+    el.querySelector(".t .tiles").classList.add("layers");
+  });
+  function guess(){
+    MS.guess(el.querySelector(".g"), {q:"Above how much training compute is a general-purpose model <b>presumed</b> to carry "+gl("systemic risk")+"?", min:20, max:30, step:1, start:22, answer:25, tol:1, unit:"FLOP",
+      fmt:v => "10"+String(v).split("").map(d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]).join(""),
+      reveal:() => '<p>10²⁵ FLOP (Article 51). Those few models face extra duties: testing, tackling risks, reporting serious incidents, cybersecurity.</p>'}, () => {
+      el.querySelector(".aft").innerHTML = sayBox("FLOP are floating-point operations: the sums done during training. 10²⁵ is a 1 with 25 zeros. Only the very largest models get near it."); done(); });
+  }
+}
+
+/* ---------- 10 · The timeline ---------- */
+function u10(el, done){
+  el.innerHTML = card("Timeline", "When does each rule switch on?",
+    step('<p>The Act came into force on 1 August 2024, but its rules switch on in stages. And in 2026 a new law, the '+gl("Digital Omnibus on AI")+', moved some dates. <b>Predict first.</b></p><div class="t"></div>')+
+    '<div class="s2" hidden>'+step('<div class="q"></div>')+'</div><div class="aft"></div>');
+  beyond(el);
+  MS.timeline(el.querySelector(".t"), {from:"2024-07-01", to:"2030-09-30", today:"2026-12-21",
+    predict:{q:"On what date must Grachtenbank's new credit model meet the high-risk rules? Drop a pin.", d:"2027-12-02"},
+    systems:SYS.map(s => ({id:s.id, name:s.name, icon:s.icon})),
+    events:[
+      {d:"2024-08-01", t:"The Act comes into force", b:"Nothing applies yet."},
+      {d:"2025-02-02", t:"Bans · AI literacy", b:"All six systems: AI literacy.", dim:["credit","fraud","chat","forecast","meter","switch"]},
+      {d:"2025-08-02", t:"General-purpose model duties", b:"The EU AI Office and national authorities set up; rules on fines."},
+      {d:"2026-07-27", t:"The Digital Omnibus on AI comes into force", b:"Adopted, not just proposed: Regulation (EU) 2026/1744."},
+      {d:"2026-08-02", t:"Most of the Act applies · transparency duties", b:"The Commission can enforce the model duties. The chatbot must say it's an AI.", on:["chat"]},
+      {d:"2026-08-02", t:"High-risk rules (original date)", b:"Moved by the Digital Omnibus.", ghost:true},
+      {d:"2026-12-02", t:"Two new bans", b:"Older generative systems must mark their output."},
+      {d:"2027-08-02", t:"Older general-purpose models must comply", b:"Models on the market before August 2025."},
+      {d:"2027-08-02", t:"High-risk rules for AI in products (original date)", b:"Moved by the Digital Omnibus.", ghost:true},
+      {d:"2027-12-02", t:"High-risk rules for Annex III systems", b:"Credit scoring, critical infrastructure, jobs, exams and more.", on:["credit","switch"], kind:"key"},
+      {d:"2028-08-02", t:"High-risk rules for AI built into regulated products", b:"Machines, toys, medical devices and so on."},
+      {d:"2030-08-02", t:"High-risk systems used by public authorities", b:"However old they are."}
+    ]
+  }, () => {
+    el.querySelector(".s2").hidden = false;
+    MS.mcq(el.querySelector(".q"), {q:"One more. Grachtenbank's <b>current</b> credit model has run since 2023. Does it have to meet the high-risk rules on 2 December 2027?", options:[
+      {t:"Only if its design changes significantly after that date.", ok:true, e:"Systems already in use before the high-risk rules start are covered once they're significantly redesigned. (Public authorities must comply by 2030 regardless.)"},
+      {t:"Yes: every credit model in use must comply on that day.", ok:false, e:"Not one that was already in use, unless it's significantly changed."},
+      {t:"No, never: old systems are exempt for ever.", ok:false, e:"A significant redesign brings it in."}
+    ]}, () => {
+      el.querySelector(".aft").innerHTML = MS.char("gevel", "And our <b>new</b> model goes live in 2028, so it must comply from day one. That's why the dossier matters.")+
+        sayBox("Exactly what counts as \"significant\" is still being worked out. Retraining a model often is something to talk to your lawyers about.");
+      done();
+    });
+  });
+}
+
+/* ---------- 11 · Who checks, in the Netherlands ---------- */
+function u11(el, done){
+  el.innerHTML = card("Match", "Who checks, in the Netherlands?",
+    step('<p>The AI Act is an EU <b>regulation</b>, so it applies directly in every member state. But each country must say <b>which authorities</b> enforce it. The Netherlands is doing that in a new law, the <b>Uitvoeringswet AI-verordening</b>. It\'s still a <b>proposal</b>: it went out for public consultation from 20 April to 1 June 2026 and hasn\'t yet gone to the Tweede Kamer.</p>'+
+      '<div class="sup">'+
+        '<div style="--c:#21468b"><span class="stamp">proposed</span><b>'+gl("AP (Autoriteit Persoonsgegevens)", "AP")+' + '+gl("RDI")+'</b>Co-ordinate. The RDI is the EU\'s point of contact.</div>'+
+        '<div style="--c:#21468b"><span class="stamp">proposed</span><b>AP</b>Most high-risk uses, transparency and the bans.</div>'+
+        '<div style="--c:#ae1c28"><span class="stamp">proposed</span><b>'+gl("AFM")+' + '+gl("DNB")+'</b>At banks and insurers: credit scoring, insurance pricing, transparency.</div>'+
+        '<div style="--c:#c25e00"><span class="stamp">proposed</span><b>RDI or ILT</b>Critical infrastructure, depending on the kind.</div>'+
+        '<div style="--c:var(--core)"><b>EU AI Office</b>The makers of general-purpose models. Not a Dutch body: it sits in the European Commission.</div>'+
+      '</div><p><b>Match each system to who checks it.</b></p><div class="m"></div>')+'<div class="aft"></div>');
+  beyond(el);
+  MS.match(el.querySelector(".m"), {pairs:[
+    ["Grachtenbank's credit model", "AFM and DNB"],
+    ["Grachtenbank's chatbot notice", "AFM and DNB, again (transparency at a bank)"],
+    ["The grid operator's auto-switch", "RDI or ILT"],
+    ["The model under the chatbot", "EU AI Office"],
+    ["A CV-ranking tool in Molenwatt's HR team", "AP"]
+  ], after:sayBox("The rules are already EU law, even while the Dutch law is still on its way.")}, done);
+}
+
+/* ---------- 12 · Practice ---------- */
+const Y = (t, e) => ({t, ok:true, e}), N = (t, e) => ({t, ok:false, e});
+const PRACTICE = [
+  {q:"Which of these are AI systems under the Act?", options:[Y("A credit model trained on past loans.","It infers from data."),Y("A network that reads digits from meter photos.","It learned from examples."),N("A rule that flags every payment over €10,000.","A person wrote the rule."),N("A forecast that copies the same day last week.","A very simple prediction: outside the definition.")]},
+  {q:"Which are banned practices?", options:[Y("Reading employees' emotions at work, to rate them.","Emotion recognition at work is banned."),Y("Scraping faces from the internet to build a face-search database.","Banned."),N("Reading customers' voices to route angry callers.","Not banned; high-risk, and callers must be told."),N("Unlocking your phone with your face.","Checking you are who you say you are isn't banned.")]},
+  {q:"Grachtenbank's systems. Which are right?", options:[Y("The credit model for loan applicants is high-risk.","On the list, and it profiles people."),Y("The fraud model is not high-risk.","Fraud detection is left out by name."),Y("The chatbot has transparency duties.","People must know it's an AI."),N("All AI used by a bank is high-risk.","The use decides, not the sector.")]},
+  {q:"Energy. Which are right?", options:[Y("AI that switches grid cables off to keep the supply safe is high-risk.","A safety component in critical infrastructure."),Y("A demand forecast used to buy electricity is not high-risk.","It doesn't keep anything safe."),N("Every AI system used by an energy company is high-risk.","Only safety components in running the supply."),N("The meter-photo reader is banned.","It's minimal risk.")]},
+  {q:"Grachtenbank built its credit model and uses it itself. Which are true?", options:[Y("It's the provider.","It developed it and uses it under its own name."),Y("It's also the deployer.","It uses it for its work."),Y("It must register the system in the EU database.","A provider duty for high-risk systems."),N("It doesn't need human oversight because the model is accurate.","Oversight is required whatever the accuracy.")]},
+  {q:"Which are deployer duties for a high-risk system?", options:[Y("Use it as the instructions say.","Yes."),Y("Keep its logs for at least six months.","Yes."),Y("For credit scoring, assess the impact on people's rights before using it.","Yes, Article 27."),N("Put the CE mark on it.","That's the provider's.")]},
+  {q:"The timeline, after the Digital Omnibus. Which are right?", options:[Y("The bans have applied since 2 February 2025.","Yes."),Y("The chatbot's transparency duty has applied since 2 August 2026.","Yes."),Y("High-risk rules for Annex III systems apply from 2 December 2027.","Yes."),N("The Digital Omnibus is still only a proposal.","It was adopted and came into force on 27 July 2026.")]},
+  {q:"General-purpose AI models. Which are right?", options:[Y("Their makers have had duties since 2 August 2025.","Yes."),Y("They include publishing a summary of the training content and having a copyright policy.","Yes."),Y("Models trained with more than 10²⁵ FLOP are presumed to carry systemic risk.","Yes, Article 51."),N("In the Netherlands, the AP supervises their makers.","The EU AI Office does.")]}
+];
+function u12(el, done){
+  el.innerHTML = card("Practice", "Eight practice questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. <span class="small">Not exam questions: these scores stay out of your GCML exam tracker.</span></p><div class="p"></div>');
+  beyond(el);
+  MS.practice(el.querySelector(".p"), {id:ID, questions:PRACTICE, passAt:6,
+    msgFull:"Full marks. Your compliance team would be proud.", msgPass:"Well done. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+
+/* ---------- 13 · Recap ---------- */
+function u13(el, done){
+  const T = (k) => '<span class="tier" style="--c:'+TIER[k].c+'">'+TIER[k].label+'</span>';
+  const ROWS = [
+    ["🏦 Credit model", T("high"), "Provider + deployer", "Full dossier, oversight, rights assessment, CE mark, registration", "2 Dec 2027 (the new model: from day one, 2028)", "AFM and DNB"],
+    ["🏦 Fraud model", T("min"), "Provider + deployer", "AI literacy only", "2 Feb 2025", "(privacy and banking rules)"],
+    ["🏦 Chatbot", T("trans"), "Deployer (the vendor is the provider)", "\"I'm an AI\"", "2 Aug 2026", "AFM and DNB"],
+    ["⚡ Demand forecast", T("min"), "Provider + deployer", "AI literacy only", "2 Feb 2025", "–"],
+    ["⚡ Meter-photo reader", T("min"), "Provider + deployer", "AI literacy only", "2 Feb 2025", "–"],
+    ["🔌 Auto-switch", T("high"), "(the grid operator's)", "Full high-risk duties", "2 Dec 2027", "RDI or ILT"]
+  ];
+  const pick = MS.load(PICK_KEY, null), ps = SYS.find(s => s.id === pick);
+  const predLine = ps ? ((pick === "credit" || pick === "switch") ? "You picked the <b>"+ps.name.toLowerCase()+"</b>. Right: the credit model and the auto-switch are the two high-risk ones." :
+    "You picked the <b>"+ps.name.toLowerCase()+"</b>. The law worries most about the <b>credit model</b> and the <b>auto-switch</b>: one can shut people out of a loan, the other keeps the lights on.") :
+    "The law worries most about the <b>credit model</b> and the <b>auto-switch</b>: one can shut people out of a loan, the other keeps the lights on.";
+  el.innerHTML = card("Recap", "Case closed",
+    step('<p><b>The table, filled in.</b> (Who checks: the Dutch proposal.)</p><div class="ptbl-wrap"><table class="ptbl"><thead><tr><th>System</th><th>Tier</th><th>Role</th><th>Key duty</th><th>From</th><th>Who checks (NL)</th></tr></thead><tbody>'+
+      ROWS.map(r => '<tr class="row">'+r.map((c, i) => i ? '<td>'+c+'</td>' : '<td><b>'+c+'</b></td>').join("")+'</tr>').join("")+'</tbody></table></div>'+
+      '<p>'+predLine+'</p>')+
+    step('<p><b>Say it, then flip it.</b></p><div class="f"></div>')+
+    '<details class="small"><summary>Sources</summary><ul>'+
+      '<li>Regulation (EU) 2024/1689 (the AI Act), EUR-Lex: Articles 3, 4, 5, 6, 25, 26, 27, 43, 48, 49, 50, 51, 53, 55, 99, 111, 113; Annex III.</li>'+
+      '<li>Regulation (EU) 2026/1744 (Digital Omnibus on AI), EUR-Lex, Official Journal 24 July 2026, in force 27 July 2026.</li>'+
+      '<li>Council of the EU: final approval 29 June 2026; AI Act timeline.</li>'+
+      '<li>European Commission: guidelines on the AI system definition (Feb 2025) and on prohibited practices (Feb 2025); general-purpose AI rules (Aug 2025); Article 50 guidelines (July 2026); draft guidelines on high-risk classification (19 May 2026); AI Act Service Desk.</li>'+
+      '<li>Netherlands: Tweede Kamer 22 112 nr. 4318 (20 April 2026); rijksoverheid.nl (20 April 2026); digitaleoverheid.nl.</li>'+
+    '</ul></details><p class="small"><b>Checked on 21 December 2026.</b> Model School is a study aid, not legal advice.</p>');
+  beyond(el);
+  MS.onVisible(el.querySelector(".ptbl"), () => el.querySelectorAll(".ptbl tr.row").forEach((r, i) => setTimeout(() => r.classList.add("in"), i*350)));
+  MS.flipcards(el.querySelector(".f"), {cards:[
+    {q:"Is it AI?", a:"Does it infer from data, or follow rules a person wrote?"},
+    {q:"The four tiers?", a:"Banned · high risk · transparency · minimal. Plus separate rules for general-purpose models."},
+    {q:"What decides the tier?", a:"The use, not the sector or how clever it is."},
+    {q:"Banks?", a:"People's credit: high-risk. Fraud detection: not."},
+    {q:"Energy?", a:"Safety components in running the supply: high-risk. Forecasts: not."},
+    {q:"Provider or deployer?", a:"The provider makes it safe to use; the deployer uses it safely. One company can be both."},
+    {q:"Change a bought system's purpose?", a:"Turn it to a high-risk job and you become its provider."},
+    {q:"The dates?", a:"Bans Feb 2025 · models Aug 2025 · transparency Aug 2026 · high-risk Dec 2027 / Aug 2028."},
+    {q:"Who checks (NL)?", a:"AP and RDI co-ordinate; AFM and DNB at banks; the EU AI Office for big models. The Dutch law is still a proposal."}
+  ], after:'<div class="casefile">'+MS.char("gevel", "One high-risk model, one chatbot that says what it is, one model the Act leaves alone. Our compliance team has its list. <b>Case closed.</b>")+
+    MS.char("wiek", "And ours: two minimal-risk systems. I'll tell the grid operator their auto-switch needs the full treatment by December 2027.")+'</div>'+
+    sayBox("And everyone who uses AI at work needs AI literacy, which you've just been doing.")}, done);
+}
+
+MS.lesson({
+  id:ID, units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12,u13],
+  tips:["Answer Gevelje and Wiekje in the recap.","Did a person write the rule, or did the system learn it?","What is it used for?","Work, faces, scores from unrelated parts of life.","Look for the exact words on the list: natural persons, safety component.","Whose name is on it?","Makes it safe, or uses it safely?","Proof, not just good habits.","Pretending to be a person is the one thing not allowed.","What did the Omnibus move?","Banks have their own watchdogs.","Each option on its own.","Review the new words in the Glossary."],
+  finishTitle:"Lesson 14b complete", finishText:'You can sort any AI system by the EU AI Act now. Back to the <a href="index.html">course home</a>.',
+  finishSay:"Case closed! Six systems sorted.", welcome:"Welcome! Today: one law, six systems.",
+  prev:{href:"14-responsible-ml.html", label:"Lesson 14: Responsible machine learning"}, next:{href:"15a-pipelines.html", label:"Lesson 15a: Pipelines"}
+});
+})();
+</script>
+</body>
+</html>

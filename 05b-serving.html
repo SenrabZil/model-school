@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 5b · Predictions and Deep Learning VMs · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 5b of Model School: exporting a model, serverless predictions that scale with demand, and Deep Learning VM Images with GPUs.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+.today.sv-ex{background:var(--brand-soft);color:var(--brand)}
+.sv-ch{display:grid;gap:8px;margin-bottom:8px}.sv-ch button{border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--card);color:var(--ink);padding:9px 12px;min-height:44px;text-align:left}.sv-ch .win{border-color:var(--ok);background:var(--ok-soft)}.sv-ch .mine{border-color:var(--bad);background:var(--bad-soft)}.sv-af:empty,.ch7:empty,.tt7:empty,.nt:empty,.sv-hs:empty{display:none}
+.sv-sc,.sv-hall{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:10px 0}.sv-sc svg,.sv-hall svg{display:block;width:100%;height:auto;max-width:600px;margin:0 auto}.sv-hall svg{max-width:none}
+.sv-sc text{text-anchor:middle;fill:var(--ink)}.sv-sc .h{font-size:11.5px;font-weight:700}.sv-sc .l{font-size:10.5px}.sv-sc .w{font-size:11.5px;font-weight:700;fill:#2b1d06}.sv-hall .z{font-size:12px;font-weight:700;fill:#7a3424}
+.sv-t{border-collapse:collapse;margin:10px 0}.sv-t th,.sv-t td{border:1px solid var(--line);padding:7px 12px;text-align:left}.sv-t .gd td{background:var(--ok-soft)}
+.sv-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.sv-two>div{border:1px solid var(--line);border-radius:14px;padding:10px 14px}.sv-two p{margin:6px 0 0}
+.sv-rg{display:flex;gap:14px;align-items:center;margin:8px 0}.sv-rg input{flex:1;accent-color:var(--gold-dark)}.sv-rg output{font-weight:700;min-width:6.5em}
+.so{list-style:none;padding:0;margin:8px 0}.so li{position:relative;margin:5px 0;padding:5px 9px;border-radius:8px;border:1px solid var(--line);overflow:hidden;font-size:.92rem;z-index:0}.so li span{position:absolute;inset:0;z-index:-1}.so li i{display:block;height:100%;background:var(--gold-soft)}.so .ok i{background:var(--ok-soft)}.tm{min-height:2.8em}
+.sv-do{display:grid;grid-template-columns:repeat(2,minmax(0,150px));justify-content:center;gap:22px;margin:12px 0}.sv-do button{border:0;background:none;color:var(--ink);cursor:pointer;padding:6px}.sv-do button:disabled{opacity:1;cursor:default}.sv-do svg{width:100%;display:block;margin-bottom:6px;overflow:visible}.sv-do text{text-anchor:middle;font-size:15px;font-weight:700;fill:#fff}.sv-do .lf{transition:transform .6s ease;transform-origin:12px 50px}.sv-do .op .lf{transform:scaleX(.16) skewY(-6deg)}
+.cp,.tt7,.btnrow+.w6,.sv-hd+p{margin-top:10px}.s2>p:first-child{margin-top:12px}
+.sv-key{border-left:5px solid var(--gold);background:var(--gold-soft);border-radius:0 10px 10px 0;padding:10px 14px}
+.sv-nb [aria-pressed=true]{background:var(--brand-soft)}
+.sv-fl{animation:svfl 1s linear infinite}@keyframes svfl{to{stroke-dashoffset:-15}}.sv-pu{animation:svpu .4s ease infinite alternate}@keyframes svpu{to{opacity:.55}}.sv-wr{animation:svwr .35s ease infinite alternate;transform-origin:-12px 8px}@keyframes svwr{to{transform:rotate(28deg)}}
+@media (max-width:560px){.sv-two:not(.vs){grid-template-columns:1fr}.sv-two.vs>div{padding:8px}.so li{font-size:.8rem;padding:5px 6px}.sv-sc .l{font-size:12px}.sv-sc .h,.sv-sc .w{font-size:12.5px}.sv-t th,.sv-t td{padding:6px 8px;font-size:.88rem}}
+@media (prefers-reduced-motion: reduce){.sv-fl,.sv-pu,.sv-wr{animation:none}.sv-do .lf{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 1 · First steps · Lesson 5b · about 28 minutes</div>
+    <h1>Predictions and Deep Learning VMs</h1>
+    <p class="sub">Serving a model to the world, and a machine of your own in the cloud.</p>
+  </div>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts checked 18 and 25 December 2026; lesson reworked 25 December 2026. Grachtenbank's traffic, the costs, the small fraud model and the GPU zone table are made up."});
+
+const still = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TAGE = '<span class="today sv-ex">In the exam</span> ', TAGT = '<span class="today">Today</span> ';
+const num = v => Math.round(v).toLocaleString("en-GB"), ease = k => k < .5 ? 2*k*k : 1-2*(1-k)*(1-k), mix = (a, b, k) => a + (b-a)*k, clamp = v => Math.max(0, Math.min(1, v));
+/* runs f(0…1) for ms milliseconds; straight to the end when motion is reduced */
+const anim = (el, ms, f) => new Promise(res => { if(still()){ f(1); res(); return; } const t0 = performance.now(), mv = t => { if(!el.isConnected) return; const k = clamp((t-t0)/ms); f(k); if(k < 1) requestAnimationFrame(mv); else res(); }; requestAnimationFrame(mv); });
+const pickOne = (host, opts, right, then) => { /* a row of answers; opts: [text, why]; explains, marks, then goes on */
+  host.innerHTML = '<div class="sv-ch">'+opts.map((o,i) => '<button type="button" data-i="'+i+'">'+o[0]+'</button>').join("")+'</div><p class="sv-af" aria-live="polite"></p>';
+  host.querySelectorAll("button").forEach(b => b.onclick = () => { const i = +b.dataset.i, ok = i === right; host.querySelectorAll("button").forEach(z => { z.disabled = true; if(+z.dataset.i === right) z.classList.add("win"); }); if(!ok) b.classList.add("mine");
+    host.querySelector(".sv-af").innerHTML = (ok ? "<b>✓ Right.</b> "+opts[i][1] : "<b>✗ Not this one.</b> "+opts[i][1]); MS.react(ok); then(ok); });
+};
+const PIC = {
+  exp:'<path d="M6 17 24 9l18 8v20l-18 8-18-8z" fill="#d9a05b"/><path d="M6 17l18 8 18-8M24 25v20" fill="none" stroke="#7a5510" stroke-width="2.500"/><path d="M15 13l18 8v7" fill="none" stroke="#fff" stroke-width="2.500"/>',
+  srv:'<path d="M10 34a10 10 0 0 1 1-20 13 13 0 0 1 25-2 11 11 0 0 1 2 22z" fill="#cfe3f7" stroke="#2f6fb5" stroke-width="2.500"/><path d="M17 23h13M25 18l6 5-6 5" fill="none" stroke="#2f6fb5" stroke-width="3" stroke-linecap="round"/>',
+  sca:'<rect x="6" y="30" width="8" height="12" rx="2" fill="#e9b44c"/><rect x="17" y="20" width="8" height="22" rx="2" fill="#e9b44c"/><rect x="28" y="8" width="8" height="34" rx="2" fill="#d9772b"/><rect x="39" y="26" width="6" height="16" rx="2" fill="#e9b44c"/>',
+  vm:'<rect x="5" y="8" width="38" height="26" rx="4" fill="#1f7a6f"/><rect x="9" y="12" width="30" height="18" rx="2" fill="#d8f5d0"/><path d="M13 17l5 4-5 4M21 26h9" fill="none" stroke="#14532d" stroke-width="2.500" stroke-linecap="round"/><path d="M16 41h16" stroke="#1f7a6f" stroke-width="4" stroke-linecap="round"/>'
+};
+/* a payment card, about 16 wide, drawn around (0,0) */
+const CARD = c => '<rect x="-8" y="-5.500" width="16" height="11" rx="2" fill="'+(c || "#6f7ee6")+'" stroke="#fff" stroke-width="1"/><path d="M-8-2H8" stroke="#1d2333" stroke-width="2" opacity=".55"/><rect x="-6" y="1.500" width="4" height="2" fill="#fff"/>';
+
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Every second, every day",
+    '<div class="casefile">'+MS.char("gevel","Our new fraud model works. Now every payment has to be scored the moment it arrives: a few hundred a minute at night, thousands a minute on salary day. <b>I can\'t keep a room of servers running for the busiest hour of the month.</b>")+'</div>'+
+    '<p>There\'s one more problem. Right now the model sits in a notebook, and no payment ever reaches it. <b>A trained model is no use until somebody can ask it something.</b> So today\'s question is: who runs the machine that answers?</p><ul><li><b>Google does.</b> You hand over the model, and a service runs it (Parts 3 to 6).</li><li><b>You do.</b> You rent a whole machine, and the work that comes with it (Parts 7 to 9).</li></ul><div class="bp"></div>'+
+    sayBox("For Gevelje's payments, let the cloud serve the predictions, and grow and shrink with the traffic."));
+  MS.bigPicture(el.querySelector(".bp"), {stations:[
+    {svg:PIC.exp, col:"#d9772b", t:"Export", p:"Part 3", c:"Pack the trained model, so another machine can use it."},
+    {svg:PIC.srv, col:"#2f6fb5", t:"Serve", p:"Parts 4, 6", c:"Give it an address where payments can go."},
+    {svg:PIC.sca, col:"#c98a1c", t:"Scale", p:"Part 5", c:"Salary day: ten times as busy. Then quiet again."},
+    {svg:PIC.vm, col:"#1f7a6f", t:"Your own", p:"Parts 7–9", c:"A machine of your own in the cloud, with a GPU."}
+  ], grad:"linear-gradient(90deg,#d9772b,#2f6fb5,#c98a1c,#1f7a6f)", end:"Then a sort, eight exam questions, and Gevelje's answer."});
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "What should the served model be like?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {multi:true,
+    q:"For serving predictions, the ideal model is…",
+    options:[
+      {t:"Fast", ok:true, e:"Every answer is waited for."},
+      {t:"Lightweight", ok:true, e:"Less to load and run."},
+      {t:"Static: it doesn't change while it's serving", ok:true, e:"Training happens elsewhere; the served copy is frozen."},
+      {t:"Still training on every request", ok:false, e:"That's slow and unpredictable."}
+    ],
+    after:"TensorFlow can make that frozen, serving-ready copy for you."
+  }, done);
+}
+
+/* ---------- Part 3: pack the model. A small made-up fraud model that really calculates ---------- */
+const FEAT = [["amount",.9],["abroad",1.6],["at night",1.1]], BIAS = -3;
+const PAY = [["€12, bakery, by day",[.012,0,0]],["€250, abroad, by day",[.25,1,0]],["€4,900, abroad, at night",[4.9,1,1]]];
+const risk = (x, w, b) => 1/(1+Math.exp(-(b + x.reduce((a,v,i) => a + v*w[i], 0))));
+const TREE1 = 'export/\n  └─ 1545000000/\n       ├─ saved_model.pb\n       └─ variables/\n            ├─ variables.data-00000-of-00001\n            └─ variables.index';
+const TREE2 = 'export/\n  ├─ 1545000000/   ← version 1\n  │    ├─ saved_model.pb\n  │    └─ variables/\n  └─ 1546000000/   ← version 2, after more training\n       ├─ saved_model.pb\n       └─ variables/';
+function u3(el, done){
+  el.innerHTML = MS.card("Play", "Exporting a model",
+    '<p>This is Gevelje\'s trained classifier, in miniature. The circles and lines are its <b>structure</b>. The numbers are its <b>weights</b>: what it learned.</p><div class="sv-sc p3"></div><div class="btnrow"><button class="btn small go">Call export_savedmodel</button><button class="btn small ghost ag" hidden>↻ Play it again</button></div><p class="cp" aria-live="polite"></p><div class="s2"></div><div class="s3"></div><div class="s4"></div>');
+  const $ = q => el.querySelector(q); let out = "", busy = false;
+  function scene(k, fl){ /* k: 0 one model … 1 two boxes */
+    const e = ease(k), nx = mix(95, 0, e), IN = [[40,34],[40,74],[40,114]], O = [132,74]; let s = '<svg viewBox="0 0 340 158" role="img" aria-label="'+(k ? 'The structure in one box, the weights in the other' : 'A small model: three inputs, one answer, a weight on each line')+'">';
+    const box = (x, t, c, off) => '<g opacity="'+(e*(off ? .25 : 1))+'"><rect x="'+x+'" y="6" width="158" height="146" rx="10" fill="'+c+'" fill-opacity=".12" stroke="'+c+'" stroke-width="2.500"'+(off ? ' stroke-dasharray="6 5"' : '')+'/><text x="'+(x+79)+'" y="147" class="h">'+t+'</text></g>';
+    s += box(6, "saved_model.pb", "#2f6fb5", out === "s")+box(176, "variables", "#d9772b", out === "w");
+    s += '<g transform="translate('+nx+' 0)" opacity="'+(out === "s" ? .12 : 1)+'">'+IN.map(p => '<path d="M'+p[0]+' '+p[1]+'L'+O[0]+' '+O[1]+'" stroke="#5c667a" stroke-width="2"/>').join("")+IN.map((p,i) => '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="13" fill="#cfe3f7" stroke="#2f6fb5" stroke-width="2"/><text x="'+p[0]+'" y="'+(p[1]-17)+'" class="l">'+FEAT[i][0]+'</text>').join("")+'<circle cx="'+O[0]+'" cy="'+O[1]+'" r="16" fill="#f7d9de" stroke="#b23a62" stroke-width="2"/><text x="'+O[0]+'" y="'+(O[1]+31)+'" class="l">fraud risk</text></g>';
+    [...FEAT.map((f,i) => ["+"+f[1].toFixed(1), 95+mix(IN[i][0],O[0],.5), mix(IN[i][1],O[1],.5)]), ["−3.0", 95+O[0], O[1]-24]].forEach((w,i) => { const x = mix(w[1], 255, e), y = mix(w[2], 30+i*29, e) - Math.sin(e*Math.PI)*12; s += '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')" opacity="'+(out === "w" ? .12 : 1)+'"><rect x="-20" y="-10" width="40" height="20" rx="10" fill="#e9b44c" stroke="#7a5510"/><text y="4.500" class="w">'+w[0]+'</text></g>'; });
+    if(fl) s += '<rect width="340" height="158" fill="#fff" opacity="'+fl+'"/>'; $(".p3").innerHTML = s+'</svg>'; }
+  const score = m => '<table class="sv-t"><tr><th>Payment</th><th>Fraud risk</th></tr>'+PAY.map(p => { const v = m === "s" ? null : risk(p[1], m === "w" ? [0,0,0] : FEAT.map(f => f[1]), m === "w" ? 0 : BIAS); return '<tr><td>'+p[0]+'</td><td><b>'+(v === null ? "?" : Math.round(v*100)+"%")+'</b></td></tr>'; }).join("")+'</table>';
+  scene(0);
+  async function snap(){ busy = true; $(".go").disabled = $(".ag").disabled = true; out = ""; $(".cp").innerHTML = "<b>Snapshot!</b> TensorFlow takes a picture of the model as it is now, and adjusts it for serving."; await anim(el, 700, k => scene(0, k < .25 ? k*4 : (1-k)/.75)); await anim(el, 1500, k => scene(k));
+    $(".cp").innerHTML = "Out comes a folder with two parts: <span class=\"cd\">saved_model.pb</span> holds the model's structure, and <span class=\"cd\">variables</span> holds the trained weights. Together they're a "+gl("SavedModel")+"."; $(".go").hidden = true; $(".ag").hidden = still(); $(".ag").disabled = false; busy = false; }
+  $(".ag").onclick = () => { if(!busy) snap(); };
+  $(".go").onclick = async () => { await snap();
+    $(".s2").innerHTML = '<pre class="term">'+TREE1+'</pre><p>With both parts, the model works:</p>'+score("")+'<h3>Why two parts?</h3><p>Suppose the weights get lost, and every number becomes 0. <b>What would the model say about these three payments?</b></p><div class="qa"></div><div class="ra"></div>';
+    pickOne($(".qa"), [["Almost the same, a little less exact","Without its weights the model has forgotten everything it learned."],["The same risk for all three","The structure is still there, but it doesn't know what matters."],["It would call everything fraud","It has no reason to. It has forgotten everything it learned."]], 1, () => { out = "w"; scene(1); $(".ra").innerHTML = score("w")+'<p>The bakery and the strange payment at night look exactly alike. <b>The right shape, but it knows nothing.</b></p><div class="btnrow"><button class="btn small sw">Put the weights back, lose the structure</button></div>';
+      $(".sw").onclick = () => { $(".sw").disabled = true; out = "s"; scene(1); $(".s3").innerHTML = score("s")+'<p>Now it can\'t answer at all: four numbers, and nobody knows what to do with them. <b>You need both parts.</b></p><p class="small">The model and its numbers are made up, but the risks are really calculated. The fourth number, −3.0, is the bias: where the score starts. The real TensorFlow doesn\'t guess: if a part is missing, loading the model gives an error.</p><div class="btnrow"><button class="btn small ve">Train more, and export again</button></div>';
+        $(".ve").onclick = () => { $(".ve").disabled = true; out = ""; scene(1); $(".s4").innerHTML = '<pre class="term">'+TREE2+'</pre><p>Each export is a new <b>version</b>, in its own folder. Versions pile up as the model improves.</p>'+sayBox("<span class=\"cd\">.pb</span> holds the shape, <span class=\"cd\">variables</span> holds what was learned. You need both."); MS.react(true, "Packed and ready!"); done(); }; }; }); };
+}
+
+/* ---------- Part 4: the live endpoint first, then the five steps ---------- */
+const STEPS = [
+  ["Run export_savedmodel on the trained classifier","📦","Folder","structure and weights","The model is still in your notebook. First it has to be packed."],
+  ["Upload the exported files to Cloud Storage","🪣","Bucket","same region as the compute","The service reads the model from Cloud Storage, in the same region as the compute."],
+  ["In Cloud ML Engine, create a <b>model</b>","🗂️","Model","an empty wrapper","A wrapper that will hold your versions. It's still empty."],
+  ["Create a <b>version</b>","🏷️","Version v1","points to the folder","Give it a name and point it at the Cloud Storage folder with the exported files."],
+  ["The prediction service is live","🌐","Endpoint","scales itself","An endpoint that scales itself. This is where you started."]
+];
+function u4(el, done){
+  el.innerHTML = MS.card("Build", "From exported model to prediction service",
+    '<p><b>Start with the result.</b> The model has its own address in the cloud, an '+gl("endpoint")+'. Somebody pays, the payment goes there, and a score comes back before the till says "paid".</p><div class="sv-sc p4"></div><div class="btnrow"><button class="btn small ghost ag">↻ Play it again</button></div>'+
+    '<h3>Now build it</h3><p>'+TAGE+'It takes five steps. <b>Which one comes first? And then?</b></p><div class="nx"></div><p class="sv-af" aria-live="polite"></p><ol class="wz-pic"></ol><div class="aft"></div>');
+  const $ = q => el.querySelector(q); let busy = false, k = 0;
+  function scene(t){ const go = ease(clamp(t/.4)), back = ease(clamp((t-.55)/.45)), x = t < .5 ? mix(74, 252, go) : mix(252, 104, back), y = 74 - Math.sin((t < .5 ? go : back)*Math.PI)*(t < .5 ? 26 : -22);
+    let s = '<svg viewBox="0 0 340 140" role="img" aria-label="A payment travels to the endpoint in the cloud, and a score of 5 percent comes back"><path d="M74 74Q163 22 252 74M252 74Q163 118 74 74" fill="none" stroke="var(--line)" stroke-width="2.500" stroke-dasharray="5 5"/><g transform="translate(40 72) scale(1.500)">'+MS_PERSON(2, "ok")+'</g><text x="40" y="122" class="l">at the bakery</text><path transform="translate(284 100) scale(1.550)" d="M-20 0a11 11 0 0 1 2-21 14 14 0 0 1 27-3A12 12 0 0 1 18 0z" fill="#cfe3f7" stroke="#2f6fb5" stroke-width="1.600"/><g'+(t > .38 && t < .58 && !still() ? ' class="sv-pu"' : '')+'><rect x="262" y="68" width="44" height="26" rx="6" fill="#2f6fb5"/><text x="284" y="85" class="h" style="fill:#fff">model</text></g><text x="284" y="122" class="l">endpoint</text>';
+    if(t < .5) s += '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale(1.500)">'+CARD()+'</g>'; else s += '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')"><rect x="-32" y="-12" width="64" height="24" rx="12" fill="#e4f3ea" stroke="#1f7a4d" stroke-width="2"/><text y="4.500" class="w">risk 5% ✓</text></g>';
+    $(".p4").innerHTML = s+'</svg>'; }
+  async function play(){ if(busy) return; busy = true; await anim(el, 3000, scene); busy = false; }
+  scene(1); MS.onVisible(el, play); if(still()) $(".ag").hidden = true; $(".ag").onclick = play;
+  const order = [2,0,4,3,1];
+  function ask(){ $(".wz-pic").innerHTML = STEPS.map((s,i) => '<li class="'+(i < k ? "on" : "")+'"><span aria-hidden="true">'+(i < k ? s[1] : "·")+'</span><b>'+(i < k ? s[2] : i+1)+'</b><small>'+(i < k ? s[3] : "")+'</small></li>').join("");
+    $(".nx").innerHTML = '<div class="sv-ch">'+order.filter(i => i >= k).map(i => '<button type="button" data-i="'+i+'">'+STEPS[i][0]+'</button>').join("")+'</div>';
+    $(".nx").querySelectorAll("button").forEach(b => b.onclick = () => { const i = +b.dataset.i; if(i !== k){ b.classList.add("mine"); b.disabled = true; $(".nx").nextElementSibling.innerHTML = "<b>✗ Not yet.</b> Something else has to be there first."; MS.react(false, "What has to be there first?", -.02); return; }
+      $(".nx").nextElementSibling.innerHTML = "<b>✓ Step "+(k+1)+": "+STEPS[k][0]+".</b> "+STEPS[k][4]; k++; MS.react(true, k === 5 ? "It's live!" : ""); ask(); if(k === 5) fin(); }); }
+  function fin(){ $(".aft").innerHTML = '<p>'+TAGE+'Model first, then version. The model is the box; each version is what\'s inside it at one point in time.</p>'+
+      '<h3>Two ways to serve</h3><div class="sv-two"><div><b>🛠️ '+gl("TensorFlow Serving")+'</b><p>Part of TensorFlow, on GitHub. It runs wherever you put it, so you look after the machine.</p></div><div><b>☁️ '+gl("prediction service","Prediction service")+'</b><p>Cloud ML Engine runs it for you.</p></div></div><p>Their file formats are very similar.</p>'+
+      '<h3>Two ways to ask</h3><div class="sv-two"><div><b>⚡ Online</b><p>One request at a time, answered straight away. A payment at the till.</p></div><div><b>🗃️ '+gl("batch prediction","Batch")+'</b><p>Many at once, from files. All of last month\'s payments in one go.</p></div></div>'; done(); }
+  ask();
+}
+
+/* ---------- Part 5: salary day. Grachtenbank requests per minute, hour by hour (made up) ---------- */
+const NORMAL = [300,250,220,200,210,300,600,1100,1500,1400,1300,1500,1800,1600,1400,1350,1450,1700,1500,1200,1000,800,550,400];
+const SALARY = NORMAL.map((v,h) => h >= 7 && h <= 11 ? v + [2500,5200,6200,4800,3000][h-7] : v);
+const CAP = 800, RATE = 2;   /* requests per minute per node; euros per node-hour (made up) */
+function nodesFor(d){ const need = d.map(v => Math.ceil(v/CAP)); return need.map((v,h) => Math.max(v, h ? need[h-1] : v)); }   /* scale up at once, scale down an hour later */
+/* what happens with n fixed counters: the queue at the end of every hour */
+function queue(d, n){ let q = 0; return d.map(v => q = Math.max(0, q + (v - n*CAP)*60)); }
+const JAM = 10000, sumOf = a => a.reduce((x,y) => x+y, 0);
+function u5(el, done){
+  el.innerHTML = MS.card("Play", "Autoscaling predictions",
+    '<p>Imagine the prediction service as a hall with counters. Payments arrive and queue. Each counter is one <b>prediction node</b>: a server that scores 800 payments a minute, for €2 an hour.</p><p>On a normal day the busiest hour brings 1,800 payments a minute. On salary day it\'s a lot more. <b>How many counters would you rent for the whole month?</b></p>'+
+    '<div class="sv-rg"><input type="range" id="sv-n" min="1" max="10" value="3" aria-label="Number of counters"><output>3 counters</output></div>'+
+    '<div class="btnrow"><button class="btn small b1">Open for a normal day</button><button class="btn small b2" hidden>Now salary day</button><button class="btn small b3" hidden>Switch on autoscaling</button></div>'+
+    '<div class="sv-hall"></div><div class="stat sv-hd"></div><p class="sv-hs" aria-live="polite"></p><div class="sv-cm"></div><div class="aft"></div>');
+  const $ = q => el.querySelector(q), R = $("#sv-n"); let busy = false, last = null; const N = () => +R.value;
+  /* t in hours; auto or n counters */
+  function state(d, n, t){ const h = Math.min(23, Math.floor(t)), f = t-h, a = n === 0, nd = a ? nodesFor(d) : d.map(() => n), Q = a ? d.map(() => 0) : queue(d, n), q0 = h ? Q[h-1] : 0, q = a ? 0 : Math.max(0, q0 + (d[h]-n*CAP)*60*f), cost = (sumOf(nd.slice(0,h))+nd[h]*f)*RATE; return {h, v:d[h], open:nd[h], work:q > 0 ? nd[h] : Math.min(nd[h], Math.ceil(d[h]/CAP)), q, cost}; }
+  function hall(d, n, t){ const s = state(d, n, t), night = s.h < 7 || s.h > 20; let g = '<svg viewBox="0 0 340 214" role="img" aria-label="'+String(s.h).padStart(2,"0")+':00, '+s.open+' counters open, '+num(s.q)+' payments waiting"><rect width="340" height="214" fill="'+(night ? "#3b4470" : "#dcecf7")+'"/><rect y="104" width="340" height="110" fill="'+(night ? "#59628c" : "#e6e1d3")+'"/><path d="M0 26 34 6h272l34 20z" fill="#7a3424"/><rect x="6" y="26" width="328" height="78" fill="#fff6e6"/><rect x="6" y="26" width="328" height="5" fill="#b5543c"/>';
+    for(let i=0;i<10;i++){ const x = 24 + i*32.500, on = i < s.open, w = i < s.work; g += '<g transform="translate('+x+' 0)"'+(on ? '' : ' opacity=".28"')+'><rect x="-14" y="36" width="28" height="34" rx="3" fill="'+(on ? "#fff" : "#cbbfa8")+'" stroke="#7a3424"/>'+(on ? '<g transform="translate(0 53) scale(.78)">'+MS_PERSON(i, "ok")+'</g>' : '<path d="M-14 44h28M-14 52h28M-14 60h28" stroke="#7a3424" opacity=".6"/>')+'<rect x="-15" y="70" width="30" height="9" rx="2" fill="'+(on ? "#b5543c" : "#a09080")+'"/>'+(on && !w ? '<text x="9" y="44" class="z">z</text>' : '')+'</g>';
+      if(w){ const f = (t*9 + i*.370) % 1; g += '<g transform="translate('+x+' '+(128 - f*44).toFixed(1)+')" opacity="'+(f > .85 ? (1-f)/.15 : 1).toFixed(2)+'">'+CARD(["#6f7ee6","#1f7a6f","#d9772b"][(i+Math.floor(t*9+i*.370)) % 3])+'</g>'; } }
+    const c = Math.min(100, Math.ceil(s.q/JAM)); for(let i=0;i<c;i++){ const r = Math.floor(i/20), k = i%20; g += '<g transform="translate('+(18+(r%2 ? 19-k : k)*16.100).toFixed(1)+' '+(140+r*15.500)+') scale(.88)">'+CARD(["#6f7ee6","#1f7a6f","#d9772b","#b23a62"][i%4])+'</g>'; }
+    if(s.q/JAM > 100) g += '<text x="334" y="211" class="z" text-anchor="end">… and more</text>'; $(".sv-hall").innerHTML = g+'</svg>';
+    $(".sv-hd").innerHTML = '<span><b>'+String(Math.floor(t)).padStart(2,"0")+':'+(t >= 24 ? "00" : String(Math.floor((t%1)*6)*10).padStart(2,"0"))+'</b></span><span>'+num(s.v)+' payments a minute</span><span>Counters open: '+s.open+'</span><span>Waiting: <b>'+num(Math.round(s.q/1000)*1000)+'</b></span><span>Cost: €'+Math.round(s.cost)+'</span>'; }
+  const wait = (q, n) => { const h = q/(n*CAP*60); return h < 1 ? "about "+Math.max(1, Math.round(h*60))+" minutes" : "about "+Math.round(h)+(Math.round(h) === 1 ? " hour" : " hours"); };
+  async function day(d, n){ busy = true; el.querySelectorAll(".btnrow button").forEach(b => b.disabled = true); R.disabled = true; last = [d, n]; $(".sv-hs").textContent = "";
+    if(still()){ const Q = n ? queue(d, n) : d, at = Q.indexOf(Math.max(...Q)); hall(d, n, n && Math.max(...Q) === 0 ? 12 : at+.999); $(".sv-hd").insertAdjacentHTML("beforeend", '<span>Cost of the whole day: €'+(n ? n*24*RATE : sumOf(nodesFor(d))*RATE)+'</span>'); } else { await anim(el, 11000, k => hall(d, n, k*24)); }
+    el.querySelectorAll(".btnrow button").forEach(b => b.disabled = false); R.disabled = false; busy = false; }
+  function verdict(d, n, name){ const Q = queue(d, n), mx = Math.max(...Q), at = Q.indexOf(mx)+1, idle = 1 - sumOf(d.map(v => Math.min(n, Math.ceil(v/CAP))))/(24*n);
+    return mx ? "<b>"+name+": too few counters.</b> At "+String(at).padStart(2,"0")+":00, <b>"+num(mx)+" payments</b> were waiting. The last in line waits "+wait(mx, n)+", and nobody stands at a till that long."+(Q[23] ? " At midnight the queue still wasn't gone." : "") : "<b>"+name+": no queue.</b>"+(idle > .3 ? " But "+Math.round(idle*100)+"% of the time you paid for, a counter had nothing to do." : ""); }
+  const again = () => still() ? "" : ' <button type="button" class="btn small ghost pa">↻ Play it again</button>', bind = () => { const p = $(".pa"); if(p) p.onclick = async () => { if(busy) return; const [d, n] = last, h = $(".sv-hs").innerHTML; await day(d, n); $(".sv-hs").innerHTML = h; bind(); }; };
+  R.oninput = () => { $(".sv-rg output").textContent = N()+" counter"+(N() > 1 ? "s" : ""); if(!busy) hall(NORMAL, N(), 0); };
+  $(".b1").onclick = async () => { if(busy) return; const n = N(); await day(NORMAL, n); $(".sv-hs").innerHTML = verdict(NORMAL, n, "Normal day")+again(); bind(); $(".b2").hidden = false; };
+  $(".b2").onclick = async () => { if(busy) return; const n = N(); await day(SALARY, n); $(".sv-hs").innerHTML = verdict(SALARY, n, "Salary day")+" <b>Change your number and try again, or switch on autoscaling.</b>"+again(); bind(); $(".b3").hidden = false; };
+  $(".b3").onclick = async () => { if(busy) return; const n = N(); await day(SALARY, 0); $(".sv-hs").innerHTML = "<b>Salary day with autoscaling: no queue.</b> Counters open when the payments come, and close an hour after they've gone."+again(); bind(); compare(n); };
+  function compare(n){
+    const A = sumOf(nodesFor(NORMAL))*RATE, S = sumOf(nodesFor(SALARY))*RATE, row = (t, m) => { const q = Math.max(...queue(SALARY, m)); return '<tr><td>'+t+'</td><td>€'+num(m*24*RATE*30)+'</td><td>'+(q ? num(q)+" waiting" : "no queue")+'</td></tr>'; }, L = [...new Set([3, n, 10])].sort((a,b) => a-b);
+    $(".sv-cm").innerHTML = '<h3>The bill for a month</h3><p>30 days, one of them salary day:</p><table class="sv-t"><tr><th></th><th>Cost</th><th>Salary day, at worst</th></tr>'+L.map(m => row(m+" fixed counter"+(m > 1 ? "s" : "")+(m === n ? " (yours)" : ""), m)).join("")+'<tr class="gd"><td><b>'+gl("autoscaling","Autoscaling")+'</b></td><td><b>€'+num(29*A+S)+'</b></td><td><b>no queue</b></td></tr></table>'+
+      '<h3>The same days as a chart</h3><div class="hb-ctrl"><span class="seg" role="group" aria-label="Day"><button class="dn" aria-pressed="false">Normal day</button><button class="ds" aria-pressed="true">Salary day</button></span><span class="seg" role="group" aria-label="Mode"><button class="ma" aria-pressed="true">Autoscaling</button><button class="mf" aria-pressed="false">Ten fixed counters</button></span></div>'+
+      '<div class="scalech"></div><div class="legend2"><span><i style="background:var(--core)"></i>Payments per minute</span><span><i style="background:var(--gold-soft);border:1px solid var(--gold-dark);border-radius:2px"></i>Prediction nodes</span><span><i style="background:var(--adv)"></i>Running cost</span></div><div class="stat st"></div>';
+    let salary = true, fixed = false; const set = (a,b,v) => { $(a).setAttribute("aria-pressed", v); $(b).setAttribute("aria-pressed", !v); };
+    const dr = () => { set(".ds", ".dn", salary); set(".mf", ".ma", fixed); chart5(el, salary ? SALARY : NORMAL, fixed); };
+    $(".dn").onclick = () => { salary = false; dr(); }; $(".ds").onclick = () => { salary = true; dr(); }; $(".ma").onclick = () => { fixed = false; dr(); }; $(".mf").onclick = () => { fixed = true; dr(); }; dr();
+    if(el.dataset.d) return; el.dataset.d = 1;
+    $(".aft").innerHTML = '<p class="small">Grachtenbank\'s traffic and the prices are made up. Each card in the queue stands for 10,000 payments, and we count hour by hour. In reality a new node needs a little time to start.</p><p>'+TAGT+'Autoscaling normally keeps at least one node running, so the bill doesn\'t drop to nothing at night. Scaling down to zero exists as a preview.</p>'+
+      MS.char("gevel","With autoscaling I pay for the spike only during the spike. Sold.")+sayBox("<b>"+gl("serverless","Serverless")+"</b> doesn't mean there are no servers. It means they aren't yours to manage."); MS.react(true); done(); }
+  hall(NORMAL, 3, 0);
+}
+function chart5(el, d, fixed){
+  const PEAK = Math.max(...nodesFor(SALARY)), nodes = fixed ? d.map(() => PEAK) : nodesFor(d);
+    const Wd = 340, Hd = 220, x0 = 36, x1 = 330, yT = 10, yM = 120, yB = 196;
+    const sx = h => x0 + h*(x1-x0)/24, sd = v => yM - v/8000*(yM-yT), sn = v => yB - v/10*(yB-yM-14);
+    let s = '<svg viewBox="0 0 '+Wd+' '+Hd+'" role="img" aria-label="Requests, prediction nodes and cost over one day">';
+    [0,4000,8000].forEach(v => { s += '<line x1="'+x0+'" x2="'+x1+'" y1="'+sd(v)+'" y2="'+sd(v)+'" stroke="var(--line)" stroke-width=".6"/><text x="'+(x0-4)+'" y="'+(sd(v)+3)+'" text-anchor="end">'+v+'</text>'; });
+    s += '<path class="dem" d="'+d.map((v,h) => (h ? "L" : "M")+sx(h+.5).toFixed(1)+" "+sd(v).toFixed(1)).join(" ")+'"/>';
+    nodes.forEach((n,h) => { s += '<rect class="nod" x="'+(sx(h)+1).toFixed(1)+'" y="'+sn(n).toFixed(1)+'" width="'+((x1-x0)/24-2).toFixed(1)+'" height="'+(yB-sn(n)).toFixed(1)+'"/>'; });
+    let c = 0; const cost = nodes.map(n => c += n*RATE), cmax = PEAK*RATE*24;
+    s += '<path class="cost" d="'+cost.map((v,h) => (h ? "L" : "M")+sx(h+1).toFixed(1)+" "+(yB - v/cmax*(yB-yT)).toFixed(1)).join(" ")+'"/>';
+    [0,6,12,18,24].forEach(h => { s += '<text x="'+sx(h)+'" y="'+(yB+14)+'" text-anchor="'+(h === 24 ? "end" : h === 0 ? "start" : "middle")+'">'+String(h).padStart(2,"0")+':00</text>'; });
+    s += '<text x="'+x0+'" y="'+(yM+12)+'">nodes</text>';
+    el.querySelector(".scalech").innerHTML = s + '</svg>';
+    el.querySelector(".st").innerHTML = '<span>Most nodes: '+Math.max(...nodes)+'</span><span>Fewest nodes: '+Math.min(...nodes)+'</span><span><b>Cost today: €'+cost[23]+'</b></span>';
+}
+
+/* ---------- Part 6: a new export, and a way back ---------- */
+function u6(el, done){
+  el.innerHTML = MS.card("Exam trap", "Model or version?", '<p>Grachtenbank trains for longer and exports again. <b>In Cloud ML Engine, what do you make for the new export?</b></p><div class="q1"></div><div class="s2"></div><div class="tc"></div>');
+  const $ = q => el.querySelector(q); let busy = false;
+  const BAD = {1:[7], 2:[2,5,9,13,16]}; /* which of the 20 honest customers are stopped */
+  function scene(v, k){ let s = '<svg viewBox="0 0 340 204" role="img" aria-label="Twenty honest customers. Version '+v+' stops '+BAD[v].length+' of them."><rect x="92" y="4" width="156" height="62" rx="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="170" y="17" class="h">model: fraud</text>';
+    [1,2].forEach(i => { const on = i === v; s += '<g><rect x="'+(i === 1 ? 102 : 175)+'" y="24" width="63" height="34" rx="7" fill="'+(on ? "#2f6fb5" : "var(--card)")+'" stroke="#2f6fb5" stroke-width="2"/><text x="'+(i === 1 ? 133.500 : 206.500)+'" y="39" class="h" style="fill:'+(on ? "#fff" : "var(--ink)")+'">v'+i+'</text><text x="'+(i === 1 ? 133.500 : 206.500)+'" y="51" class="l" style="fill:'+(on ? "#fff" : "var(--muted)")+'">'+(on ? "answers" : "waits")+'</text></g>'; });
+    for(let i=0;i<20;i++){ const x = 26+(i%10)*32, y = 100+Math.floor(i/10)*54, q = clamp(k*2.4 - i*.07), stop = BAD[v].includes(i) && q >= 1; s += '<g transform="translate('+x+' '+(y+(1-ease(q))*16).toFixed(1)+')" opacity="'+q.toFixed(2)+'">'+MS_PERSON(i, stop ? "worry" : "ok")+(stop ? '<g transform="translate(10 -12)">'+MS_STOPSIGN+'</g>' : q >= 1 ? '<circle cx="10" cy="-12" r="6" fill="#1f7a4d"/><path d="M7-12l2 2.500 4-5" fill="none" stroke="#fff" stroke-width="1.800"/>' : '')+'</g>'; }
+    $(".p6").innerHTML = s+'</svg>'; }
+  const run = async v => { busy = true; await anim(el, 2400, k => scene(v, k)); busy = false; };
+  pickOne($(".q1"), [["A new model","Then you'd have two boxes for the same job, and the bank's app wouldn't know which to ask."],["A new version of the same model","The box stays, with a new version inside it. The bank's app keeps asking the same model."],["Nothing: the new files replace the old ones","Each export gets its own folder, so the old one is still there. That turns out to be lucky."]], 1, async () => {
+    $(".s2").innerHTML = '<p><b>Version 2 goes to work.</b> Twenty honest customers pay for their shopping.</p><div class="sv-sc p6"></div><div class="btnrow"><button class="btn small ghost ag" hidden>↻ Play it again</button></div><div class="w6" aria-live="polite"></div>'; let cur = 2; $(".ag").onclick = () => { if(!busy) run(cur); }; await run(2); if(!still()) $(".ag").hidden = false;
+    $(".w6").innerHTML = '<p>Oh dear. Version 2 stops <b>5 of the 20</b>. They did nothing wrong. Version 1 stopped only one. <b>What do you do first?</b></p><div class="q2"></div>';
+    pickOne($(".q2"), [["Train a third version","That takes hours, and all that time honest people can't pay."],["Send the payments back to version 1","It's still there, inside the same model. You can switch back at once, and then find out in peace what went wrong."],["Delete the model","Then nobody checks the payments at all, and version 1 is gone too."]], 1, async () => { cur = 1; await run(1); $(".w6").insertAdjacentHTML("beforeend", '<p>Back to one mistake in twenty. <b>That\'s what versions are for: a way back.</b></p><p class="small">The customers and the mistakes are made up.</p>');
+      $(".tc").innerHTML = MS.trap({title:"Model or version?",
+      says:"First create a <b>model</b> in Cloud ML Engine as a wrapper, then create a <b>version</b> pointing to the exported files in Cloud Storage.",
+      right:"Exactly that. A new export becomes a new version of the same model.",
+      exam:"\"A version points to the Cloud Storage folder holding the exported SavedModel\" is true. \"A model is a single exported file\" is false."});
+      done(); }); });
+}
+
+/* ---------- Part 7: an empty machine, a ready-made one, and the way in ---------- */
+const SOFT = ["Python","The GPU's software (CUDA)","TensorFlow or PyTorch","NumPy, pandas and the rest","JupyterLab"];
+function u7(el, done){
+  el.innerHTML = MS.card("Play", "Deep Learning VM Images",
+    '<p>Sometimes you want a machine of your own in the cloud, not a managed service: to try things out, or to train with your own set-up. That\'s a '+gl("virtual machine","virtual machine")+', or VM, on '+gl("Compute Engine")+'. You can start with an empty one, or with a '+gl("Deep Learning VM","Deep Learning VM Image")+'.</p><div class="sv-two vs"><div><b>An empty VM</b><ul class="so e"></ul><p class="tm e"></p></div><div><b>A Deep Learning VM</b><ul class="so d"></ul><p class="tm d"></p></div></div><div class="btnrow"><button class="btn small go">Start both</button></div><div class="s2"></div><div class="s3"></div>');
+  const $ = q => el.querySelector(q); let busy = false;
+  const list = (c, k) => { $(".so."+c).innerHTML = SOFT.map((t,i) => { const q = clamp(k-i); return '<li class="'+(q >= 1 ? "ok" : "")+'"><span><i style="width:'+Math.round(q*100)+'%"></i></span>'+(q >= 1 ? "✓ " : "")+t+'</li>'; }).join(""); };
+  list("e", 0); list("d", 0);
+  async function race(){ busy = true; $(".go").disabled = true; $(".tm.e").textContent = "Installing, one by one…"; await anim(el, 5200, k => { list("d", k > .06 ? 5 : 0); if(k > .06) $(".tm.d").innerHTML = "<b>Ready. You're already working.</b>"; list("e", k*5); }); $(".tm.e").textContent = "Ready too, if all the versions fit together."; $(".go").disabled = false; $(".go").textContent = "↻ Play it again"; $(".go").classList.add("ghost"); if(still()) $(".go").hidden = true; busy = false; }
+  $(".go").onclick = async () => { if(busy) return; const f = !$(".s2").innerHTML; await race(); if(f) more(); };
+  function more(){
+    $(".s2").innerHTML = '<p>A Deep Learning VM Image comes with TensorFlow, PyTorch and other libraries already installed, and it supports GPUs and Cloud TPUs.</p><h3>Two ways to create one</h3><div class="sv-two"><div><b>🛒 Cloud Marketplace</b><p>The material calls it Cloud Launcher. You click: CPU, memory, disk, GPU and libraries.</p></div><div><b>⌨️ The <span class="cd">gcloud</span> command line</b><p>'+TAGE+'You type a <b>zone</b> and an <b>image</b>, for example <span class="cd">tf-latest-cpu</span> for TensorFlow.</p></div></div>'+
+      '<h3>Too small? Change it</h3><p>Try that with the computer on your desk. <b>Tap what you want to add.</b></p><div class="btnrow ad">'+["Memory","Disk space","A GPU"].map((t,i) => '<button class="btn small ghost" data-i="'+i+'" aria-pressed="false">+ '+t+'</button>').join("")+'</div><div class="sv-sc p7"></div><p class="ch7" aria-live="polite"></p>';
+    const got = new Set(), pic = () => { let s = '<svg viewBox="0 0 340 92" role="img" aria-label="Your VM'+(got.size ? ', with more parts' : '')+'"><rect x="20" y="8" width="300" height="76" rx="10" fill="#1f7a6f"/><text x="170" y="24" class="h" style="fill:#fff">your VM</text>'; [["Memory","#6f7ee6"],["Disk space","#e9b44c"],["A GPU","#b23a62"]].forEach((p,i) => { const n = i === 2 ? (got.has(2) ? 1 : 0) : got.has(i) ? 3 : 1; for(let k=0;k<3;k++){ const on = k < n; s += '<rect x="'+(36+i*96+k*28)+'" y="34" width="24" height="24" rx="4" fill="'+(on ? p[1] : "none")+'" stroke="#fff" stroke-width="1.500"'+(on ? '' : ' stroke-dasharray="3 3" opacity=".5"')+'/>'; } s += '<text x="'+(76+i*96)+'" y="74" class="l" style="fill:#fff">'+p[0]+'</text>'; }); $(".p7").innerHTML = s+'</svg>'; };
+    pic(); $(".ad").querySelectorAll("button").forEach(b => b.onclick = () => { got.add(+b.dataset.i); b.disabled = true; b.setAttribute("aria-pressed", true); pic(); $(".ch7").innerHTML = TAGE+"You can add memory, disk space or GPUs to the VM afterwards. "+TAGT+"Still true. Before you add memory or a GPU, you stop the VM first."; if(!$(".s3").innerHTML) way(); });
+  }
+  function way(){
+    $(".s3").innerHTML = '<h3>The way in</h3><p>Your VM stands in a data centre far away. JupyterLab runs there, but you want it in the browser on your own desk. A special '+gl("SSH")+' command '+gl("port forwarding","forwards a port")+': it digs a private tunnel between the two.</p><div class="sv-sc pt"></div><div class="btnrow"><button class="btn small tn">Dig the tunnel</button></div><p class="tt7" aria-live="polite"></p><div class="en"></div>';
+    const tun = k => { const e = ease(clamp(k*1.6)), o = clamp((k-.62)/.38); $(".pt").innerHTML = '<svg viewBox="0 0 340 150" role="img" aria-label="'+(k < 1 ? 'Your laptop and the VM, not connected yet' : 'A tunnel joins your laptop and the VM. The browser shows JupyterLab at localhost:8080')+'"><rect y="96" width="340" height="54" fill="#cdb68f"/><path d="M0 96h340" stroke="#7a9a54" stroke-width="5"/>'+
+        '<path d="M70 98q0 30 34 30h132q34 0 34-30" fill="none" stroke="#5b4a30" stroke-width="20" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="'+(1-e).toFixed(3)+'"/>'+(e >= 1 ? '<path class="'+(still() ? "" : "sv-fl")+'" d="M270 98q0 30-34 30H104q-34 0-34-30" fill="none" stroke="#e9b44c" stroke-width="4" stroke-dasharray="6 9"/>' : '')+
+        '<rect x="18" y="14" width="104" height="66" rx="6" fill="#23232e"/><rect x="23" y="19" width="94" height="56" fill="#fff"/><path d="M10 84h120l-8-5H18z" fill="#5c667a"/><rect x="23" y="19" width="94" height="12" fill="#e6e9f2"/><text x="70" y="28" class="l" style="font-size:8.500px;fill:#1d2333">'+(o ? "localhost:8080" : "")+'</text>'+(o ? '<g opacity="'+o+'"><rect x="27" y="34" width="26" height="9" rx="2" fill="#d9772b"/><rect x="55" y="34" width="26" height="9" rx="2" fill="#f1c9a5"/><rect x="83" y="34" width="26" height="9" rx="2" fill="#f1c9a5"/><path d="M29 50h50M29 57h66M29 64h38" stroke="#5c667a" stroke-width="3"/></g>' : '<text x="70" y="56" class="l" style="fill:#5c667a">nothing here</text>')+
+        '<rect x="222" y="10" width="96" height="74" rx="7" fill="#1f7a6f"/><text x="270" y="27" class="h" style="fill:#fff">your VM</text><rect x="232" y="34" width="76" height="20" rx="4" fill="#d8f5d0"/><text x="270" y="48" class="l" style="fill:#14532d">JupyterLab</text><text x="270" y="72" class="l" style="fill:#fff">port 8080</text><text x="70" y="146" class="l" style="fill:#3a2d14">your desk</text><text x="270" y="146" class="l" style="fill:#3a2d14">far away</text></svg>'; };
+    tun(0); $(".tn").onclick = async () => { $(".tn").disabled = true; await anim(el, 2600, tun); if(!still()){ $(".tn").disabled = false; $(".tn").textContent = "↻ Play it again"; $(".tn").classList.add("ghost"); } $(".tt7").innerHTML = TAGE+"Open "+gl("JupyterLab")+" in your own browser at <b>localhost:8080</b>. It runs several notebooks in tabs, and lets you choose Python versions."; if(el.dataset.d) return; el.dataset.d = 1; $(".en").innerHTML = sayBox("You met one of these in P4b: colab-box, with its two V100 GPUs."); MS.react(true, "You're in!"); done(); };
+  }
+}
+
+/* ---------- Part 8: the wizard. Choices in, one gcloud command out ---------- */
+const GPUS = {t4:["NVIDIA T4","nvidia-tesla-t4",1], v100:["NVIDIA V100","nvidia-tesla-v100",2], p4:["NVIDIA P4","nvidia-tesla-p4",3]};
+const ZONES = [["europe-west4-a",1,1,1],["europe-west1-b",1,0,1],["us-central1-a",1,1,0],["asia-east1-a",0,1,1]];
+let vm = {};
+const GPUWIZ = {
+  eras:[{id:"exam", t:"In the exam"},{id:"today", t:"Today"}],
+  steps:[
+    {id:"gpu", name:"GPU", q:"Which GPU would you like?", opts:Object.keys(GPUS).map(k => ({t:GPUS[k][0], v:k, e:GPUS[k][0]+" it is. Any of the three is fine for learning."}))},
+    {id:"zone", name:"Zone", q:"Which zone has your GPU? Look at the table.", opts:() => ZONES.map(z => { const g = GPUS[vm.gpu || "t4"]; return z[g[2]] ? {t:z[0], v:z[0], e:z[0]+" has it."} : {t:z[0], no:true, e:"There's no "+g[0]+" in "+z[0]+". Look at the table."}; })},
+    {id:"quota", name:"Quota", q:"Your project's GPU quota there is 0, so you may not use any yet. What now?", opts:[
+      {t:"Pick a bigger VM", no:true, e:"A bigger VM still needs GPU quota."},
+      {t:"Ask for more on the Quotas page", v:1, e:"Requested. Once it's approved, you can create the VM."},
+      {t:"Wait an hour", no:true, e:"Quota doesn't appear by itself. You have to ask for it."}]},
+    {id:"pol", name:"Maintenance", q:"Now and then Google has to service the machine your VM runs on. What should happen to your VM?", opts:[
+      {t:"Migrate: move it while it runs", no:true, e:"VMs with a GPU can't be moved while they run."},
+      {t:"Terminate: stop it, then start it again", v:1, e:"Right. A VM with a GPU has to stop. You'll see it happen in a moment."}]},
+    {id:"drv", name:"Driver", q:"The computer needs a driver before it can talk to its GPU. Predict: which setting installs it?", code:true, opts:[
+      {t:"enable-oslogin=True", no:true, e:"That's about signing in, not about the GPU."},
+      {t:"install-nvidia-driver=True", v:1, e:"It says what it does. The driver is installed the first time the VM starts."},
+      {t:"(nothing: it's always there)", no:true, e:"Not on a fresh VM with a GPU. Add the setting."}]}
+  ],
+  build:function(s, e){ vm = s; const x = e === "exam", g = GPUS[s.gpu || "t4"]; const L = [];
+    L.push({s:"quota", w:"First ask for permission to use <b>1 "+g[0]+"</b> in that zone.", c:"# First, on the Quotas page: ask for 1 "+g[0], n:"Not a command: you do this once in the Cloud Console, and wait for approval."});
+    L.push({s:"gpu", w:x ? "Create a VM called <b>my-gpu-vm</b>, with <b>TensorFlow</b> already on it." : "Create a VM called <b>my-gpu-vm</b>, ready for GPU work.", c:"gcloud compute instances create my-gpu-vm \\\n    --image-family="+(x ? "tf-latest-gpu" : "common-cu129-ubuntu-2204-nvidia-580")+" \\\n    --image-project=deeplearning-platform-release \\", n:x ? "The image family says what's on the machine; tf stands for TensorFlow. The project is Google's own." : "Google has retired its TensorFlow images. This is a base image with the GPU's software, and you add TensorFlow yourself. There are PyTorch images too."});
+    L.push({s:"gpu", w:"Give it <b>one "+g[0]+"</b>.", c:"    --accelerator=\"type="+g[1]+",count=1\" \\"+(x ? "" : "\n    --machine-type=n1-standard-8 \\"), n:x ? "Google calls a GPU an accelerator. The count says how many." : "These GPUs go with the older N1 machines, so today you name the machine type as well. Newer GPUs have machine types of their own."});
+    L.push({s:"zone", w:"Put it in the zone <b>"+(s.zone || "")+"</b>.", c:"    --zone="+(s.zone || "")+" \\", n:"Not every zone has every GPU."});
+    L.push({s:"pol", w:"When Google services the machine: <b>stop it, then start it again</b>.", c:"    --maintenance-policy=TERMINATE \\\n    --restart-on-failure \\", n:"The second line asks for the automatic restart. It's normally on already."});
+    L.push({s:"drv", w:"The first time it starts, <b>install the GPU driver</b>.", c:"    --metadata=\"install-nvidia-driver=True\"", n:"Metadata are small settings you give a VM."});
+    return L; },
+  pic:function(s){ const st = (on, ic, t, d) => '<li class="'+(on ? "on" : "")+'"><span aria-hidden="true">'+ic+'</span><b>'+t+'</b><small>'+(on ? d : "not yet")+'</small></li>';
+    return '<ol class="wz-pic">'+st(s.gpu, "🎛️", "GPU", s.gpu ? GPUS[s.gpu][0] : "")+st(s.zone, "📍", "Zone", s.zone)+st(s.quota, "🎟️", "Quota", "asked for 1")+st(s.pol, "🔧", "Maintenance", "stop, then restart")+st(s.drv, "🔌", "Driver", "installed at first start")+'</ol>'; },
+  end:function(s, e){ return '<div class="wz-dry"><b>And there it is again</b> <span class="small">(simulated: nothing was created)</span>'+(e === "exam" ? PIPF : '<pre class="term">$ nvidia-smi\n'+GPUS[s.gpu][0].replace("NVIDIA ","Tesla ")+'   driver installed   ready</pre><p class="small">Shortened. <span class="cd">nvidia-smi</span> shows whether the driver sees the GPU. Then you install TensorFlow with pip.</p>')+'</div>'; }
+};
+const PIPF = '<pre class="term">$ pip freeze | grep tensorflow\ntensorflow-gpu==1.x</pre>';
+function u8(el, done){
+  el.innerHTML = MS.card("Set-up wizard", "Build a GPU VM",
+    '<p><b>Start with the result.</b> Your VM is running. You sign in and ask which TensorFlow is on it:</p>'+PIPF+'<p>'+TAGE+'<span class="cd">tensorflow-gpu</span> in the list means the GPU is ready.</p><p><b>Now make that machine yourself.</b> Choose, and the command grows, in plain words and in code. You start with the exam\'s way; switch to Today whenever you like.</p>'+
+    '<table class="zones"><tr><th>Zone</th>'+Object.keys(GPUS).map(k => '<th>'+GPUS[k][0].replace("NVIDIA ","")+'</th>').join("")+'</tr>'+ZONES.map(z => '<tr><td>'+z[0]+'</td>'+[1,2,3].map(k => '<td>'+(z[k] ? "✓" : "–")+'</td>').join("")+'</tr>').join("")+'</table><p class="small">A made-up table: the real one changes.</p><div class="w"></div><div class="o" hidden></div>');
+  let once = false; MS.wizard(el.querySelector(".w"), GPUWIZ, () => { if(once) return; once = true; night(el.querySelector(".o")); });
+  function night(o){ o.hidden = false; o.innerHTML = '<h3>One evening, 23:00</h3><p>Your training is halfway, and everything it has learned is only in the VM\'s memory. Google warns you: in an hour this machine is being serviced. <b>What do you do?</b></p><div class="btnrow sv-nb"><button class="btn small ghost" data-s="1">Save to disk first</button><button class="btn small ghost" data-s="0">Just let it run</button></div><div class="sv-sc p8"></div><p class="nt" aria-live="polite"></p><div class="ne"></div>';
+    const $ = q => o.querySelector(q), tried = new Set(); let busy = false;
+    const scene = (k, sv) => { const off = k > .35 && k < .75, back = k >= .75, mem = k < .35 ? 50 : 0, dsk = sv && k > .12 ? 50 : 0, load = back && sv ? 50*clamp((k-.8)/.15) : 0, fx = k < .35 ? 330 - 60*clamp((k-.2)/.15) : k < .75 ? 262 : 262 + 90*clamp((k-.75)/.2), tm = 23*60 + k*110;
+      const bar = (y, v, t) => '<text x="30" y="'+(y-5)+'" class="l" style="text-anchor:start;fill:'+(off ? "#c9cede" : "#fff")+'">'+t+'</text><rect x="30" y="'+y+'" width="150" height="14" rx="4" fill="#fff" opacity=".25"/><rect x="30" y="'+y+'" width="'+(150*v/100)+'" height="14" rx="4" fill="#e9b44c"/><text x="'+(v ? 38 : 38)+'" y="'+(y+11)+'" class="l" style="text-anchor:start;font-weight:700;fill:'+(v ? "#2b1d06" : "#fff")+'">'+(v ? Math.round(v)+"%" : "empty")+'</text>';
+      $(".p8").innerHTML = '<svg viewBox="0 0 340 134" role="img" aria-label="'+(off ? "The VM is off while a technician works" : back ? "The VM is running again" : "The VM is training")+'"><rect width="340" height="134" fill="#2b3157"/><text x="320" y="18" class="h" style="fill:#fff;text-anchor:end">'+String(Math.floor(tm/60)%24).padStart(2,"0")+":"+String(Math.floor(tm%60/10)*10).padStart(2,"0")+'</text><rect x="16" y="10" width="184" height="112" rx="10" fill="'+(off ? "#59607c" : "#1f7a6f")+'"/><circle cx="184" cy="24" r="5" fill="'+(off ? "#c8323c" : "#8ee6a0")+'"/><text x="30" y="28" class="h" style="text-anchor:start;fill:#fff">my-gpu-vm '+(off ? "(off)" : "")+'</text>'+bar(48, back ? load : mem, "training, in memory")+bar(88, dsk, "saved on disk")+'<g transform="translate('+fx.toFixed(1)+' 88) scale(1.500)">'+MS_PERSON(3, "ok")+(off ? '<g'+(still() ? '' : ' class="sv-wr"')+'><path d="M-12 8l-12-9" stroke="#cfd5e6" stroke-width="4" stroke-linecap="round"/></g>' : '')+'</g></svg>'; };
+    scene(0, false);
+    o.querySelectorAll(".sv-nb button").forEach(b => b.onclick = async () => { if(busy) return; busy = true; const sv = b.dataset.s === "1"; o.querySelectorAll(".sv-nb button").forEach(z => { z.disabled = true; z.setAttribute("aria-pressed", z === b); }); $(".nt").textContent = ""; await anim(el, 5200, k => scene(k, sv)); tried.add(sv);
+      $(".nt").innerHTML = (sv ? "<b>Good thinking.</b> The VM stopped, was serviced and started again by itself. The memory was wiped, but the disk wasn't, so your training goes on from 50%." : "<b>All gone.</b> The VM stopped, was serviced and started again by itself. But what was in memory is lost, and your training starts from 0.")+(tried.size < 2 ? " <b>Now try the other choice.</b>" : ""); o.querySelectorAll(".sv-nb button").forEach(z => z.disabled = false); busy = false;
+      if(tried.size === 2 && !el.dataset.d){ el.dataset.d = 1; $(".ne").innerHTML = '<p class="sv-key"><b>A VM with a GPU can\'t move while it runs, so it stops.</b> Set the policy to Terminate, let it restart by itself, and save your work regularly.</p>'+sayBox("Three extra steps compared with a CPU VM: GPU and quota, maintenance policy, driver metadata. The rest is the same."); MS.react(true, "VM built!"); done(); } }); }
+}
+
+/* ---------- Part 9: two doors ---------- */
+function u9(el, done){
+  el.innerHTML = MS.card("Exam trap", "8080 or 8888?", '<p>Two addresses that look alike. <b>Which door do you open?</b></p><p class="cs"></p><div class="sv-do"></div><p class="sv-af" aria-live="polite"></p><div class="tc"></div>');
+  const C = [["You start Jupyter on your own laptop, as in P4a.",8888,"Your own computer: 8888."],["You've dug a tunnel to your Deep Learning VM.",8080,"The VM's JupyterLab comes through the tunnel at 8080."],["You're on a train without internet, with a notebook on your laptop.",8888,"No cloud needed: it's your own computer again, so 8888."]]; let i = 0; const $ = q => el.querySelector(q);
+  const door = n => '<button type="button" data-n="'+n+'" aria-label="Open localhost '+n+'"><svg viewBox="0 0 90 100" aria-hidden="true"><rect x="12" y="4" width="66" height="92" rx="4" fill="#3a2416"/><g class="in">'+(n === 8080 ? '<rect x="20" y="22" width="50" height="50" rx="6" fill="#1f7a6f"/><text x="45" y="44">VM</text><text x="45" y="60" style="font-size:9px">JupyterLab</text>' : '<rect x="22" y="28" width="46" height="30" rx="3" fill="#cfe3f7"/><path d="M16 66h58l-6-7H22z" fill="#5c667a"/>')+'</g><g class="lf"><rect x="12" y="4" width="66" height="92" rx="4" fill="'+(n === 8080 ? "#2f6fb5" : "#b5543c")+'"/><rect x="21" y="14" width="48" height="30" rx="3" fill="#fff" opacity=".2"/><rect x="21" y="52" width="48" height="34" rx="3" fill="#fff" opacity=".2"/><circle cx="70" cy="50" r="3.500" fill="#e9b44c"/></g></svg><b>localhost:'+n+'</b></button>';
+  $(".sv-do").innerHTML = door(8080)+door(8888);
+  const ask = () => { $(".cs").innerHTML = '<b>'+(i+1)+' of 3.</b> '+C[i][0]; el.querySelectorAll(".sv-do button").forEach(b => { b.classList.remove("op"); b.disabled = false; }); };
+  el.querySelectorAll(".sv-do button").forEach(b => b.onclick = () => { const ok = +b.dataset.n === C[i][1]; if(!ok){ $(".sv-af").innerHTML = "<b>✗</b> Is JupyterLab running far away, or on your own computer?"; MS.react(false, "Where is it running?", -.02); return; }
+    b.classList.add("op"); el.querySelectorAll(".sv-do button").forEach(z => z.disabled = true); $(".sv-af").innerHTML = "<b>✓</b> "+C[i][2]; MS.react(true); i++; if(i < 3){ setTimeout(ask, still() ? 0 : 1300); return; }
+    $(".tc").innerHTML = MS.trap({title:"8080 or 8888?",
+      says:"On a Deep Learning VM, JupyterLab is at <b>localhost:8080</b> after the SSH port forwarding.",
+      right:"That's the VM setup. Jupyter on your own computer (P4a) uses <b>localhost:8888</b>.",
+      exam:"Deep Learning VM → 8080. Local Jupyter → 8888."});
+    done(); });
+  ask();
+}
+function u10(el, done){
+  el.innerHTML = MS.card("Sort", "Serving or Deep Learning VM?", '<div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"s", name:"Serving predictions", c:"var(--core)"},{id:"v", name:"Deep Learning VM", c:"var(--deep)"}],
+    items:[
+      {t:"saved_model.pb", col:"s"},{t:"Model and version", col:"s"},{t:"Scales with demand", col:"s"},{t:"TensorFlow Serving", col:"s"},
+      {t:"Maintenance policy: Terminate", col:"v"},{t:"JupyterLab at localhost:8080", col:"v"},{t:"GPU quota per zone", col:"v"},{t:"Add memory or GPUs later", col:"v"}
+    ],
+    allRight:"All eight in the right place."
+  }, done);
+}
+const PRACTICE = MS_BANK["l5b-serving"]; /* the questions live in assets/bank.js */
+function u11(el, done){
+  el.innerHTML = MS.card("Exam practice", "Eight exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 5 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"l5b-serving", questions:PRACTICE, passAt:5,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+function u12(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got", '<p>Say each answer first, then turn the card over.</p><div class="f"></div>');
+  MS.flipcards(el.querySelector(".f"), {cards:[
+    {q:"Why export a model at all?", a:"<b>So that something else can ask it.</b> A served model should be <b>fast, light and static</b>."},
+    {q:"What does export_savedmodel make?", a:"<span class=\"cd\">saved_model.pb</span>, the <b>structure</b>, and <span class=\"cd\">variables</span>, the <b>weights</b>. You need both."},
+    {q:"From files to a live service?", a:"Upload to <b>Cloud Storage</b> (same region), create a <b>model</b>, then a <b>version</b>. TensorFlow Serving is the other way."},
+    {q:"What does autoscaling give you?", a:"It grows and shrinks with demand, so <b>you pay for the rush only during the rush</b>. Batch predictions work too."},
+    {q:"Prediction service or your own VM?", a:"The <b>service</b> only answers questions, and Google runs it. A <b>VM</b> is a whole machine, and you look after it."},
+    {q:"What's a Deep Learning VM?", a:"Frameworks already installed, <b>GPU and TPU</b> support. Marketplace or <span class=\"cd\">gcloud</span> (zone + image). Hardware can change later. <b>JupyterLab at localhost:8080.</b>"},
+    {q:"What's extra for a GPU VM?", a:"GPU model and zone, <b>quota</b> (Quotas page), maintenance <b>Terminate</b>, driver metadata. <span class=\"cd\">pip freeze</span> shows <span class=\"cd\">tensorflow-gpu</span>."}
+  ], after:'<p>'+TAGT+'<span class="cd">export_savedmodel</span> is now <span class="cd">export_saved_model</span>, and the SavedModel format is still used. Cloud ML Engine\'s prediction service lives on in Vertex AI (now part of Gemini Enterprise Agent Platform). GPU VMs still can\'t live-migrate; for most GPUs, Google gives an hour\'s notice before stopping them. All of Google\'s TensorFlow images for Deep Learning VMs, and the CPU-only ones, have been retired. There are still PyTorch images, and base images on which you install TensorFlow yourself.</p>'+
+    '<div class="casefile">'+MS.char("gevel","Scored in milliseconds, salary day included, and I pay for the rush only during the rush. <b>Case closed.</b>")+'</div>'+
+    sayBox("And that's Module 1 done: from what machine learning is, to models that bend, to watching them learn, to running them for real. Next, Module 2: working with data.")}, done);
+}
+MS.lesson({
+  hold:{"maintenance policy":9, "live migration":9, "SavedModel":3}, id:"l5b-serving", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12],
+  tips:["Answer Gevelje in the recap.","Should the served model still be changing?","Structure in one file, weights in a folder.","What has to be there before the next step?","One counter does 800 payments a minute.","Model is the box, version is the contents.","Which one could you start working on now?","Check the table before you pick a zone.","Far away, or on your own computer?","Serving, or a machine of your own?","Each option on its own.","Review the new words in the Glossary."],
+  finishTitle:"Lesson 5b complete: Module 1 done", finishText:'That\'s the end of Module 1. Next: Module 2, Working with data, starting with <a href="06a-cleaning.html">Lesson 6a, Cleaning and seeing data</a>. Or back to the <a href="index.html">course home</a>.',
+  finishSay:"Module 1 done. What a journey!", welcome:"Welcome! Today the model goes live.",
+  prev:{href:"05a-training-at-scale.html", label:"Lesson 5a: Training at scale"}, next:{href:"06a-cleaning.html", label:"Lesson 6a: Cleaning and seeing data"}
+});
+})();
+</script>
+</body>
+</html>

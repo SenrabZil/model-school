@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam sprint · Model School</title>
+<meta name="description" content="From Data to Deep Learning. A short sprint through the 15 GCML exam topics of Lessons 11 to 15: image models, text, TPUs, responsible machine learning and pipelines.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">EITC/AI/GCML · 15 topics · about 90 minutes <button type="button" class="btn small ghost exm-which" data-exam>Which exam?</button></div>
+    <h1>Exam sprint</h1>
+    <p class="sub">Lessons 11 to 15 in short: 15 exam topics on one page. For each group: try something, read the facts, then answer practice questions. Everything is open, so start where you like.</p>
+  </div>
+  <nav class="card spjump" aria-label="Jump to a group"></nav>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script>
+(function(){
+"use strict";
+const sayBox = MS.sayBox, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* A learning part: something to do, then the facts. "Show me the facts" skips the first bit. */
+function learn(cfg){
+  return function(el, done){
+    el.innerHTML = MS.card(cfg.tag || "Try it", cfg.title, '<p>'+cfg.lead+'</p><div class="sppl"></div><div class="btnrow"><button type="button" class="btn small ghost spskip">Show me the facts</button></div><div class="spf" hidden></div>');
+    const f = el.querySelector(".spf"), skip = el.querySelector(".spskip");
+    const open = () => { if(!f.hidden) return; f.hidden = false; skip.parentNode.hidden = true;
+      f.innerHTML = '<h3>The facts to remember</h3>'+(cfg.full ? '<p class="small">More to do and see: <a href="'+cfg.full[0]+'">'+cfg.full[1]+'</a></p>' : '')+'<div class="spk">'+cfg.facts.map(x => '<div><h4><span aria-hidden="true">'+x[0]+'</span> '+x[1]+'</h4><ul>'+x[2].map(t => '<li>'+t+'</li>').join("")+'</ul></div>').join("")+'</div>'+(cfg.trap || "")+(cfg.today ? '<p class="small"><b>Today:</b> '+cfg.today+'</p>' : '');
+      MS.autolink(f); done(); };
+    skip.onclick = open; cfg.play(el.querySelector(".sppl"), open);
+  };
+}
+function quiz(id, topics){
+  return function(el, done){
+    el.innerHTML = MS.card("Exam practice", "Practice: "+topics, '<p>Tick all that apply. A question only counts if every tick is right.</p><div class="p"></div>');
+    MS.practice(el.querySelector(".p"), {id, questions:MS_BANK[id], passAt:Math.ceil(MS_BANK[id].length*.6),
+      msgFull:"Full marks. On to the next group.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+  };
+}
+
+/* ---------- A: image models ---------- */
+const A = learn({full:["11-image-models.html","Lesson 11, Inside image models"], title:"Inside image models", lead:"This network sorts photos into kinds of animal. It says <b>grey whale</b>, and it's right. Now paste a baseball on the photo. Can you fool it? <b>Drag the slider</b> to make the ball bigger.",
+  play(h, ok){
+    h.innerHTML = '<div class="shk"><div class="shk-p" role="img" aria-label="A whale in the sea with a baseball pasted on top"><span class="shk-w">🐋</span><span class="shk-b">⚾</span></div><div class="shk-r"><label class="fcctrl" style="margin:0"><span>Ball size</span><input type="range" min="0" max="100" value="0" aria-label="Size of the baseball"></label><p class="shk-o" aria-live="polite"></p><div class="shk-m"><i></i></div><p class="small shk-n">Our own drawing with made-up numbers.</p></div></div>';
+    const i = h.querySelector("input"), b = h.querySelector(".shk-b"), o = h.querySelector(".shk-o"), m = h.querySelector(".shk-m i"); let won = false;
+    const go = () => { const v = +i.value, sh = v > 62; b.style.fontSize = (v*.9)+"px"; b.style.opacity = v ? 1 : 0;
+      const c = sh ? 55+Math.round((v-62)) : 94-Math.round(v*.65); m.style.width = c+"%"; m.className = sh ? "bad" : "";
+      const t = 'The network says: <b>'+(sh ? "🦈 great white shark" : "🐋 grey whale")+'</b>, '+c+'%'; if(o.innerHTML !== t) o.innerHTML = t;
+      if(sh && !won){ won = true; h.querySelector(".shk-n").innerHTML = "<b>Fooled!</b> Perhaps the red stitches remind the network of a shark's mouth. An activation atlas helps people find links like this. (Our own drawing with made-up numbers.)"; MS.react(true, "You fooled it!"); ok(); } };
+    i.oninput = go; go();
+  },
+  facts:[
+    ["🔬","How a CNN sees",["<b>Early</b> layers see lines, shapes and patterns. <b>Later</b> layers see parts of objects and animals. The <b>last</b> layers give the categories.","Neurons are grouped into <b>channels</b>. Each channel looks for its own feature.","<b>Activation</b>: a number for how strongly a neuron responds. It can be positive or negative.","Why look inside? To check the model decides for the right reasons, for example in medical images."]],
+    ["🎨","Lucid",["A library for visualising neural networks.","Start with <b>random noise</b> and adjust the picture until one neuron responds as strongly as possible.","You name the <b>layer, channel and neuron</b>. Lucid does the optimising for you.","It also does whole channels, and blends between two neurons."]],
+    ["🗺️","Activation grid",["For <b>one image</b>: which features respond most in each region.","Scale the cells by strength to see which regions matter.","Make one per layer to see how the response travels through the network."]],
+    ["🌍","Activation atlas",["For <b>very many images</b>: record the activations, squeeze them into <b>two dimensions</b>, divide into a grid, and <b>average</b> each cell.","A web page lets you move through it, layer by layer, and filter by class.","The example: a baseball, and in another layer an airship, linked to great white sharks."]]
+  ],
+  trap:sayBox("Mix-up to avoid: a <b>grid</b> is about one image, an <b>atlas</b> about very many.")});
+
+/* ---------- B: text ---------- */
+const VOC = ["card","payment","lost","blocked","new","app","password","loan","refund","abroad"];
+const B = learn({full:["12-text.html","Lesson 12, Machine learning on text"], title:"Machine learning on text", lead:"A model can't read words, only numbers. Here's Grachtenbank's whole vocabulary: ten words. <b>Type a customer's message</b> and watch the places light up. Then shuffle its words.",
+  play(h, ok){
+    h.innerHTML = '<div class="bagw"><input type="text" value="my new card is blocked" aria-label="A customer\'s message" maxlength="80"><div class="bagw-v">'+VOC.map(w => '<div data-w="'+w+'"><span>'+w+'</span><b>0</b></div>').join("")+'</div><p class="bagw-a small" aria-live="polite"></p><div class="btnrow"><button type="button" class="btn small bagw-s">Shuffle the words</button></div></div>';
+    const inp = h.querySelector("input"), a = h.querySelector(".bagw-a");
+    const words = () => inp.value.toLowerCase().split(/[^a-z']+/).filter(Boolean);
+    const go = () => { const w = new Set(words()); const v = VOC.map(x => w.has(x) ? 1 : 0); h.querySelectorAll(".bagw-v div").forEach((d,i) => { d.classList.toggle("on", !!v[i]); d.querySelector("b").textContent = v[i]; }); a.innerHTML = "The model gets: <b>["+v.join(", ")+"]</b>"; return v.join(); };
+    inp.oninput = go; go();
+    h.querySelector(".bagw-s").onclick = () => { const w = words(); if(w.length < 2){ a.textContent = "Type at least two words first."; return; } const b4 = w.join(" "); let n = b4, k = 0; while(n === b4 && k++ < 20) n = MS.shuffle(w.slice()).join(" "); inp.value = n; go(); a.innerHTML += "<br><b>Exactly the same numbers.</b> Bag of words throws the order away."; MS.react(true, "Same bag!"); ok(); };
+  },
+  facts:[
+    ["👜","Bag of words",["Fixed vocabulary. Each word has its own place: <b>1</b> if it's in the text, <b>0</b> if not.","Word order in the <b>sentence</b> doesn't matter. Order in the <b>vocabulary list</b> does.","Good: simple and quick. Weak: loses order and meaning."]],
+    ["⌨️","In code",["Keras <b>Tokenizer</b>: you set the vocabulary size, it keeps the most common words.","The model: an ordinary <b>fully connected</b> deep network.","Several labels at once? <b>Sigmoid</b> plus <b>binary cross-entropy</b>. The labels become 0s and 1s too."]],
+    ["🌦️","Generating text (NLG)",["Part of NLP: turn <b>structured data</b> into natural text, such as a weather table into a sentence.","A good answer <b>makes sense</b> in the conversation and is <b>grammatical</b>.","<b>Templates</b> sound robotic, and every new subject or language needs new rules."]],
+    ["🔁","RNNs",["Recurrent neural networks feed their <b>output back in</b>, so they remember what came earlier.","The example writes <b>one character at a time</b>.","It learned by itself which piece of data to look at. In the picture that's a <b>diagonal line</b>, where it spells out the place name."]]
+  ],
+  trap:sayBox("One detail differs in the material: the bag holds <b>0 or 1</b> in the video, but <b>word counts</b> in the longer text. Both are versions of bag of words.")});
+
+/* ---------- C: TPUs ---------- */
+const C = learn({full:["13-tpus.html","Lesson 13, TPUs"], title:"TPUs, Google's own chips", lead:"The material compares three chips to printers. <b>Press Print</b> and watch who finishes first.",
+  play(h, ok){
+    const cells = 96;
+    h.innerHTML = '<div class="prn">'+["CPU","GPU","TPU"].map(n => '<div><b>'+n+'</b><div class="prn-g">'+'<i></i>'.repeat(cells)+'</div><span class="small">&nbsp;</span></div>').join("")+'</div><div class="btnrow"><button type="button" class="btn small prn-b">Print</button></div><div class="g"></div>';
+    const cols = [...h.querySelectorAll(".prn>div")], btn = h.querySelector(".prn-b"), txt = ["one letter at a time","one line at a time","a whole page at once"]; let t = 0, asked = false;
+    btn.onclick = () => { clearInterval(t); cols.forEach(c => { c.querySelectorAll("i").forEach(x => x.className = ""); c.querySelector(".small").innerHTML = "&nbsp;"; }); btn.disabled = true; let k = 0;
+      const step = () => { const now = [k, Math.floor(k/6)*12, k >= 3 ? cells : 0]; cols.forEach((c,ci) => { c.querySelectorAll("i").forEach((x,i) => { if(i < now[ci]) x.className = "on"; }); if(now[ci] >= cells) c.querySelector(".small").textContent = txt[ci]; }); };
+      const end = () => { clearInterval(t); k = cells; step(); btn.disabled = false; btn.textContent = "Print again"; if(!asked){ asked = true;
+        MS.guess(h.querySelector(".g"), {q:"A chip in the TPU v2 has 2 cores. A board has 4 chips. A pod has 64 boards. Guess: how many cores is that?", min:0, max:1000, step:8, start:200, answer:512, tol:40, reveal:() => '<p>2 × 4 = <b>8</b> cores on a board. 8 × 64 = <b>512</b> in a pod.</p>'}, ok); } };
+      if(still) return end();
+      t = setInterval(() => { k++; step(); if(k >= cells) end(); }, 35); };
+  },
+  facts:[
+    ["1️⃣","TPU v1 (2015)",["A <b>PCI Express</b> card for existing server racks. <b>700 MHz, 40 watts</b>.","<b>Predictions only.</b> Used in Google Photos, Google Translate and the AlphaGo match.","<b>Quantisation</b>: 32-bit floating point becomes <b>8-bit integers</b>, so more multipliers fit on the chip.","<b>Systolic array</b>: big matrix sums wired into the chip, with no trips to memory. Up to <b>250,000</b> operations per clock tick."]],
+    ["2️⃣","TPU v2",["<b>Trains and predicts.</b>","Board: <b>4 chips, 8 cores, 64 GB</b> of fast memory (8 GB a core), <b>180 teraflops</b>.","Core: a <b>matrix</b>, a <b>vector</b> and a <b>scalar</b> unit. The matrix unit is 128 × 128.","<b>bfloat16</b>: the range of 32 bits in the space of 16. The b is for Google <b>Brain</b>."]],
+    ["🧱","v2 pod",["<b>64 TPUs, 512 cores</b>, over <b>11 petaflops</b>.","Works as one machine. You can also use a quarter or a half."]],
+    ["3️⃣","TPU v3",["Blue, and <b>water-cooled</b>, so more fit in the same space.","A full pod is <b>8 times</b> a v2 pod: over <b>100 petaflops</b>.","With TensorFlow 2.0 you can program TPUs through <b>Keras</b>."]]
+  ],
+  trap:MS.trap({title:"180 or 45 teraflops?", says:"One place gives the TPU v2 180 teraflops. A longer answer gives up to 45, and 420 for the TPU v3.", right:"180 is a whole v2 board with four chips, and 45 is one chip: 4 × 45 = 180. 420 is a whole v3 board.", exam:"Read whether the question means a board or a chip. If it just says \"the TPU v2\", the video's number is 180."})});
+
+/* ---------- D: responsible ---------- */
+const D = learn({full:["14-responsible-ml.html","Lesson 14, Responsible machine learning"], title:"Responsible machine learning", lead:"Eight customers each nudge the model a little. One has very unusual payments, and her nudge is huge. The model could remember <b>her</b>. Make it private, step by step.",
+  play(h, ok){
+    const v = [22,-14,18,9,-20,95,16,-11], cl = 25;
+    h.innerHTML = '<div class="clipb"><div class="clipb-g" role="img" aria-label="Eight bars, one far taller than the rest"></div><p class="clipb-t" aria-live="polite">Each bar is one customer\'s <b>gradient</b>: the way, and how far, they push the model.</p><div class="btnrow"><button type="button" class="btn small">1. Clip</button><button type="button" class="btn small" disabled>2. Average</button><button type="button" class="btn small" disabled>3. Add noise</button></div></div><div class="m"></div>';
+    const g = h.querySelector(".clipb-g"), t = h.querySelector(".clipb-t"), b = h.querySelectorAll(".clipb button");
+    const bar = (x, c) => '<i class="'+(c||"")+'" style="height:'+Math.abs(x)+'px;transform:translateY('+(x < 0 ? Math.abs(x)/2 : -Math.abs(x)/2)+'px)"></i>';
+    const show = (a, cut) => { g.innerHTML = (cut ? '<u style="top:calc(50% - '+cl+'px)"></u><u style="top:calc(50% + '+cl+'px)"></u>' : '')+a.map((x,i) => bar(x, i === 5 && a.length > 1 ? "odd" : a.length < 3 ? "avg" : "")).join(""); };
+    const c = v.map(x => Math.max(-cl, Math.min(cl, x))), av = c.reduce((p,q) => p+q, 0)/8; show(v);
+    b[0].onclick = () => { show(c, true); t.innerHTML = "<b>Clipped.</b> Nobody can push further than the line, not even her."; b[0].disabled = true; b[1].disabled = false; };
+    b[1].onclick = () => { show([av*4]); t.innerHTML = "<b>Averaged.</b> Eight nudges become one (drawn larger here)."; b[1].disabled = true; b[2].disabled = false; };
+    b[2].onclick = () => { show([av*4+13]); t.innerHTML = "<b>Noise added.</b> A little random (Gaussian) noise hides what's left of any one person. That's what TensorFlow Privacy does. Now match the three tools:"; b[2].disabled = true; MS.mood("happy");
+      MS.match(h.querySelector(".m"), {pairs:[["TensorFlow Privacy","Can the model give away one person's data?"],["What-If Tool","What happens if I change this value?"],["AI Explanations","How much did each feature count in this prediction?"]]}, ok); };
+  },
+  facts:[
+    ["🔒","TensorFlow Privacy",["Clips the gradients, averages small batches, adds <b>Gaussian noise</b>. Based on <b>differential privacy</b>.","You only swap the <b>optimiser</b>. The architecture and training steps stay.","New hyperparameters: clipping, noise level, number of mini-batches.","Look further than the accuracy: in the example, the models disagreed mostly on <b>unusual</b> sentences."]],
+    ["🔀","What-If Tool",["Open source, from Google's <b>People and AI Research</b> team. Hardly any code.","Runs in <b>Jupyter, Colab or TensorBoard</b>. For <b>structured data and text</b>.","Example: US Census, a <b>linear</b> against a <b>deep</b> classifier.","<b>Nearest counterfactual</b>: the most similar data point with a different prediction."]],
+    ["🗂️","Its three tabs",["<b>First view</b>, with Facets Dive: slice the data, edit a value, see the new prediction.","<b>Performance and Fairness</b>: threshold, confusion matrix, slices by up to two fields.","<b>Facets Overview</b>: how each feature is spread, and imbalance."]],
+    ["🎲","AI Explanations",["Built into AI Platform <b>Prediction</b>. Feature attributions for <b>one prediction</b> at a time.","For <b>tabular and image</b> data, for classification and regression.","<b>TensorFlow 1.x</b> only. Keras? First <b>model_to_estimator</b>.","Based on <b>Shapley values</b>, from game theory: each feature is a player who gets credit."]],
+    ["⚖️","Which method?",["<b>Integrated gradients</b>: neural networks (differentiable), many features.","<b>Sampled Shapley</b>: models without gradients, such as ensembles of trees."]]
+  ]});
+
+/* ---------- E: pipelines ---------- */
+const E = learn({full:["15a-pipelines.html","Lesson 15a, Pipelines"], tag:"Sort", title:"Kubeflow and Pipelines", lead:"There are two ways to build a pipeline. Which one suits each case?",
+  play(h, ok){ MS.sort(h, {columns:[{id:"t", name:"TFX SDK", hint:"TensorFlow Extended", c:"var(--core)"},{id:"k", name:"Kubeflow Pipelines SDK", hint:"open-ended", c:"var(--found)"}],
+    items:[{t:"🔶 Our model is written in TensorFlow", col:"t"},{t:"🌳 Our model uses scikit-learn", col:"k"},{t:"🔥 Our model uses PyTorch", col:"k"},{t:"🧩 We want many ready-made parts", col:"t"},{t:"🛠️ We'll design our own steps from scratch", col:"k"},{t:"📐 We like a fixed, structured approach", col:"t"}], allRight:"TFX for TensorFlow, Kubeflow Pipelines for everything else."}, ok); },
+  facts:[
+    ["☸️","Kubeflow",["Open source. Goal: machine learning on Kubernetes that's <b>easy, portable and scalable</b>.","Began as a way to open-source <b>TFX</b>, how Google runs TensorFlow. Now for many libraries and clouds.","Runs on a <b>laptop, your own servers or a cloud</b>. On GKE there's a <b>click-to-deploy</b> page.","Mostly the same training code as at home, plus some Kubeflow configuration files."]],
+    ["📦","What you get",["Train, view in <b>TensorBoard</b>, serve, build pipelines, work in <b>JupyterHub</b>.","The exported model stays on a disk in the cluster, or goes to a <b>Cloud Storage bucket</b> to share."]],
+    ["🚰","AI Platform Pipelines",["For <b>MLOps</b>: DevOps habits for machine learning. Reproducible, reusable workflows.","Sets up <b>Kubeflow Pipelines with TFX on GKE</b>.","Steps: open Pipelines, <b>create or choose a cluster</b>, name it, click <b>Deploy</b>."]],
+    ["📋","The dashboard",["Click a pipeline, then <b>Create Run</b>. Each run gives new outputs.","Runs are grouped into <b>experiments</b>, and one experiment can mix pipelines.","Viewers: confusion matrix, markdown, ROC curve, table, TensorBoard, web app."]]
+  ], today:"these belong to Google's Agent Platform (before April 2026: Vertex AI). The exam uses the old names."});
+
+/* ---------- F: tuning ---------- */
+const F = learn({full:["15b-training-tools.html","Lesson 15b, Training tools and storage"], title:"Built-in algorithms and Optimizer", lead:"This file is for a built-in algorithm that predicts <b>income</b>. Two things are wrong with it. <b>Tap them both.</b>",
+  play(h, ok){
+    let head = true, first = false;
+    const R = [["39","40","degree","high"],["23","20","school","low"],["51","45","degree","high"]], H = ["age","hours","education","income"];
+    h.innerHTML = '<div class="csvx"></div><p class="csvx-t" aria-live="polite"></p><div class="m"></div>';
+    const x = h.querySelector(".csvx"), t = h.querySelector(".csvx-t"); let asked = false;
+    const o = r => first ? [r[3],r[0],r[1],r[2]] : r;
+    const draw = () => { x.innerHTML = '<table><tbody>'+(head ? '<tr class="hd">'+o(H).map((c,i) => '<td><button type="button" data-k="h">'+c+'</button></td>').join("")+'</tr>' : '')+R.map(r => '<tr>'+o(r).map((c,i) => '<td class="'+(i === (first ? 0 : 3) ? "lb" : "")+'"><button type="button" data-k="'+(i === (first ? 0 : 3) ? "l" : "n")+'">'+c+'</button></td>').join("")+'</tr>').join("")+'</tbody></table>';
+      x.querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.k;
+        if(k === "h" && head){ head = false; t.innerHTML = MS.tick(true)+"<b>Right:</b> no header row."; MS.mood("happy"); draw(); }
+        else if(k === "l" && !first){ first = true; t.innerHTML = MS.tick(true)+"<b>Right:</b> the label goes in the first column."; MS.mood("happy"); draw(); }
+        else if(k === "n") t.textContent = "That value is fine. Look at the top row, and at the column we want to predict.";
+        if(!head && first && !asked){ asked = true; t.innerHTML = "<b>The file is ready:</b> no header, label first. Now three words from AI Platform Optimizer:"; MS.match(h.querySelector(".m"), {pairs:[["Study configuration","What to improve, and which inputs you can change"],["Study","The series of experiments"],["Trial","One set of inputs, with its result"]]}, ok); } }); };
+    draw();
+  },
+  facts:[
+    ["🧰","Built-in algorithms",["Train <b>without code</b>: between AutoML and full custom training.","The three in the video: <b>XGBoost</b> (gradient-boosted trees), <b>Linear Learner</b>, <b>Wide and Deep Learner</b>.","Input: CSV in Cloud Storage, <b>no header, label first</b>.","Validation and test data: separate files, or a <b>percentage</b> of the training data."]],
+    ["🏠","The example",["US Census: is income above or below <b>$50,000</b>? Binary classification.","Then: algorithm, data, arguments, job ID, region, scale tier. Logs in <b>Stackdriver</b>.","<b>Deploy Model</b> sets up a REST API."]],
+    ["🎛️","HyperTune",["Hyperparameter tuning <b>inside AI Platform Training</b>.","Give a <b>lower and an upper limit</b>. <b>Early stopping</b> ends hopeless trials and saves money."]],
+    ["🔧","AI Platform Optimizer",["Same technology, but for <b>any system you can measure</b>, anywhere, through a REST API.","Examples: learning rate, a subscribe button's colours, buffer size and thread count.","It <b>suggests</b> trials and learns from the results. <b>You run them.</b>","It stops at the limit you set, or when you stop it."]]
+  ], today:"Optimizer became Vertex AI Vizier, now part of Agent Platform."});
+
+/* ---------- G: containers and disks ---------- */
+const G = learn({full:["15b-training-tools.html","Lesson 15b, Training tools and storage"], tag:"Sort", title:"Containers and disks", lead:"Where would you keep the data? Sort each job by the storage that suits it.",
+  play(h, ok){ MS.sort(h, {columns:[{id:"g", name:"Cloud Storage", hint:"buckets, over the network", c:"var(--found)"},{id:"p", name:"Persistent disk", hint:"looks like a local disk", c:"var(--core)"},{id:"l", name:"Local SSD", hint:"fastest of all", c:"var(--adv)"}],
+    items:[{t:"☁️ A serverless function picks up a file", col:"g"},{t:"💶 Pay only for the size of the files", col:"g"},{t:"📂 Old code expects ordinary folders", col:"p"},{t:"👥 Many machines read the same big dataset", col:"p"},{t:"🚀 The highest read and write speed there is", col:"l"},{t:"📏 It comes in blocks of 375 GB", col:"l"}], allRight:"Right storage, right job."}, ok); },
+  facts:[
+    ["🐳","Why custom containers?",["<b>Faster start</b>: everything is already installed.","<b>Any framework</b>, and easy to switch: future-proof.","<b>Any version</b> of a library, new or old.","Useful when data is too big or too secret for your laptop, or you need more GPUs or machines."]],
+    ["🚢","How",["Write a <b>Dockerfile</b>. Build and <b>test it locally</b>.","Upload the image to <b>Google Container Registry</b> (GCR).","Submit the job with <b>--master-image-uri</b>.","Want GPUs or tuning? <b>Install the extras yourself.</b> The example: PyTorch on MNIST, with Cloud ML Hypertune."]],
+    ["🪣","Cloud Storage",["Files in <b>buckets</b>, reached by <b>REST API</b>. Copies in several regions, pay for what you store.","Good for serverless work and quick transfers."]],
+    ["💽","Persistent disk",["Looks like a <b>local file system</b>. Slices on many drives, so it reads and writes in <b>parallel</b>. Larger is faster, up to a limit.","<b>Standard</b> (spinning), <b>SSD</b> (faster), <b>local SSD</b> (fastest, 375 GB steps).","Standard and SSD can be <b>zonal</b> or <b>regional</b>. Regional: a second zone takes over if the first fails.","Attach it <b>read-only</b> to many machines. Match the <b>block size</b> to the job: small for random reads, large for long ones."]]
+  ], today:"Container Registry has been replaced by Artifact Registry. The exam says GCR."});
+
+/* ---------- the material's own contradictions ---------- */
+const X = [
+  ["Which two methods does AI Explanations use?","<b>Integrated gradients</b> and <b>sampled Shapley</b>","<b>Integrated gradients</b> and <b>XRAI</b>","Integrated gradients is in both. Then take whichever second one is offered."],
+  ["Which three built-in algorithms are there?","<b>XGBoost, Linear Learner, Wide and Deep Learner</b>","<b>Linear regression, logistic regression, matrix factorisation</b>","Trust the video's three. The other answer describes different things."],
+  ["Which three terms belong to AI Platform Optimizer?","<b>Study configuration, study, trial</b>","<b>Study, trial, measurement</b>","Study and trial are always right."],
+  ["Who runs the trials in Optimizer?","<b>You do.</b> It only suggests them","It trains and evaluates the models itself","The video says plainly that it doesn't run them."],
+  ["How does HyperTune differ from Optimizer?","Same technology, but <b>only inside AI Platform Training</b>","HyperTune is the <b>manual</b> one, with more control","Go for \"specific to training\" against \"any system\"."],
+  ["Which data can AI Explanations handle?","<b>Tabular and image</b>","Tabular, image, <b>text and time series</b>","Tabular and image are always right."]
+];
+function traps(el, done){
+  el.innerHTML = MS.card("Exam trap", "Where the material disagrees with itself", '<p>EITCI\'s material has a text based on the video, and longer model answers after it. For six questions they say different things. Tap each one. <b>First ask yourself which answer you\'d give.</b></p><div class="dsg">'+X.map((x,i) => '<details><summary>'+x[0]+'</summary><dl><dt>The video text</dt><dd>'+x[1]+'</dd><dt>The model answer</dt><dd>'+x[2]+'</dd><dt>Our advice</dt><dd>'+x[3]+'</dd></dl></details>').join("")+'</div><p class="small dsg-n">0 of '+X.length+' opened.</p>'+sayBox("Nobody outside EITCI knows which version the exam uses. So read the options: usually only one version is there. If both are, we'd go with the video."));
+  const seen = new Set(); el.querySelectorAll("details").forEach((d,i) => d.addEventListener("toggle", () => { if(d.open){ seen.add(i); el.querySelector(".dsg-n").textContent = seen.size+" of "+X.length+" opened."; if(seen.size === X.length) done(); } }));
+}
+function cards(el, done){
+  el.innerHTML = MS.card("Recap", "Numbers and names, one last time", '<p>Say each answer out loud, then turn the card over. Good for the morning of your exam.</p><div class="f"></div>');
+  MS.flipcards(el.querySelector(".f"), {cards:[
+    {q:"TPU v1: clock, watts, what for?", a:"<b>700 MHz, 40 W</b>, predictions only, 8-bit integers."},
+    {q:"TPU v2 board: chips, cores, memory, speed?", a:"<b>4</b> chips, <b>8</b> cores, <b>64 GB</b>, <b>180</b> teraflops."},
+    {q:"TPU v2 pod against v3 pod?", a:"v2: <b>64</b> TPUs, <b>512</b> cores, over <b>11</b> petaflops. v3: over <b>100</b>, water-cooled."},
+    {q:"What is bfloat16?", a:"The <b>range of 32</b> bits in the <b>space of 16</b>. From Google Brain."},
+    {q:"Grid or atlas?", a:"<b>Grid</b>: one image. <b>Atlas</b>: very many images, averaged, in 2D."},
+    {q:"Several labels on one text?", a:"<b>Sigmoid</b> and <b>binary cross-entropy</b>."},
+    {q:"TensorFlow Privacy in three words?", a:"<b>Clip, average, noise.</b> You swap only the optimiser."},
+    {q:"Integrated gradients or sampled Shapley?", a:"Neural networks: <b>integrated gradients</b>. Trees: <b>sampled Shapley</b>."},
+    {q:"TFX or Kubeflow Pipelines SDK?", a:"TensorFlow: <b>TFX</b>. Anything else: <b>Kubeflow Pipelines</b>."},
+    {q:"CSV for a built-in algorithm?", a:"<b>No header. Label first.</b> In Cloud Storage."},
+    {q:"How do you point AI Platform to your container?", a:"Image in <b>GCR</b>, then <b>--master-image-uri</b>."},
+    {q:"Local SSD: what size?", a:"Steps of <b>375 GB</b>. Fastest, only if you need it."}
+  ], after:sayBox("That's all 57 topics. Now take the <a href=\"practice-exam.html\">timed practice exam</a>: it includes these questions too. Aim for 11 or more, so you have some room.")}, done);
+}
+
+const J = [["🐋","Image models",1],["💬","Text",3],["🖨️","TPUs",5],["🔒","Responsible ML",7],["🚰","Pipelines",9],["🎛️","Tuning",11],["💽","Containers and disks",13],["⚠️","Traps",15],["🃏","Recap",16]];
+document.querySelector(".spjump").innerHTML = J.map(j => '<a href="#part-'+j[2]+'"><span aria-hidden="true">'+j[0]+'</span>'+j[1]+'</a>').join("");
+MS.shell({note:"Exam facts from EITCI's 2023 preparatory material, retold in our own words. \"Today\" notes: always check Google Cloud's own pages."});
+MS.lesson({ id:"sprint", open:true,
+  units:[A, quiz("sprint-a","image models"), B, quiz("sprint-b","text"), C, quiz("sprint-c","TPUs"), D, quiz("sprint-d","responsible ML"), E, quiz("sprint-e","Kubeflow and Pipelines"), F, quiz("sprint-f","built-in algorithms and Optimizer"), G, quiz("sprint-g","containers and disks"), traps, cards],
+  tips:["Make the ball really big.","A grid is one image. An atlas is very many.","Try a message with none of the ten words in it.","Order in the sentence: no. Order in the vocabulary: yes.","Count: chips, then boards, then pods.","v1 only predicts. v2 and v3 also train.","Clip first, then average, then noise.","Watch for the words \"one prediction\" and \"differentiable\".","Is it TensorFlow? Then it's probably TFX.","Kubeflow began with TFX, but isn't tied to it any more.","Look at the top row, then at what we want to predict.","Optimizer suggests. You run.","Buckets go over the network. Disks look local.","If you build the container, you install the extras.","The video text usually wins.","Say it before you flip it."],
+  finishTitle:"Exam sprint complete", finishText:'Next: <a href="practice-exam.html">take a timed practice exam</a>.', finishSay:"That's the sprint done. You've now met all 57 topics!", welcome:"Ready for a sprint? Start anywhere.",
+  prev:{href:"index.html", label:"All lessons"}, next:{href:"practice-exam.html", label:"Timed practice exam"}
+});
+if(/^#part-\d+$/.test(location.hash)) setTimeout(() => { const s = document.querySelector(location.hash); s && s.scrollIntoView(); }, 450);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<!-- unsafe-eval only on this page: TensorFlow.js needs it -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 9b · On the phone, and faster · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 9b of Model School: an object detector from labelled photos to an iOS app, and JAX for faster NumPy with grad, jit, vmap and pmap.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+.fx-app{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:center;margin:10px 0}.fx-phone{background:#23263a;border-radius:26px;padding:14px 10px 18px;box-shadow:0 6px 18px #0003}.fx-phone small{display:block;color:#fff;text-align:center;font-weight:700;margin-bottom:8px}.fx-phone .fx-ph{border-radius:8px}.fx-phone p{color:#fff;font-size:.86rem;min-height:2.9em;margin:8px 4px;text-align:center}.fx-phone .btn{display:block;margin:0 auto}
+.fx-ph{position:relative;line-height:0;overflow:hidden;border-radius:12px}.fx-ph canvas{width:100%;height:auto;display:block}.fx-ph svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.fx-ph .bx{fill:none;stroke:#ffd34d;stroke-width:5;transition:opacity .3s}.fx-ph .bt{font:700 17px system-ui,sans-serif;fill:#1c1c28}.fx-ph .bg{fill:#ffd34d}.fx-draw{animation:fxdraw .8s both}@keyframes fxdraw{from{stroke-dasharray:0 1200}to{stroke-dasharray:1200 0}}
+.fx-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}.fx-two>div{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card);min-width:0}.fx-two h3,.fx-h{font-size:1.02rem;margin:4px 0 8px}.fx-h{margin-top:18px}.fx-two p{margin:8px 0 0}
+.fx-path{display:flex;gap:6px;margin:12px 0;padding:0;list-style:none}.fx-path li{flex:1;min-width:0;text-align:center;font-size:.82rem;font-weight:700;border:2px dashed var(--line);border-radius:12px;padding:8px 4px;color:var(--muted);transition:.3s}.fx-path li .ico{opacity:.3}.fx-path li.on{border-style:solid;border-color:var(--ok);color:var(--ink);background:var(--card)}.fx-path li.on .ico{opacity:1}
+.fx-pad{cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+.fx-files{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;gap:3px;min-height:92px;align-content:center;justify-content:center;max-width:420px;margin:10px auto;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--bg)}.fx-files i{transition:transform .8s ease-in,opacity .8s;line-height:0}.fx-files .ico{width:22px;height:22px;margin:0}.fx-files.go i{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)}.fx-one{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-weight:700;opacity:0;transition:opacity .5s .7s}.go .fx-one{opacity:1}
+.fx-live{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start;margin:10px 0}.fx-drag{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;outline-offset:3px}.fx-drag:active{cursor:grabbing}.fx-ctl label{display:block;font-weight:700;margin:10px 0 2px;font-size:.92rem}.fx-ctl input[type=range]{width:100%}.fx-ctl .seg{margin:2px 0 6px}
+.fx-meter{position:relative;height:26px;border-radius:13px;background:var(--bg);border:1px solid var(--line);overflow:hidden}.fx-meter i{position:absolute;inset:0 auto 0 0;background:var(--ok);transition:width .12s}.fx-meter.low i{background:var(--bad)}.fx-meter b{position:absolute;top:-1px;bottom:-1px;width:3px;background:var(--ink)}
+.fx-todo{list-style:none;padding:0;margin:10px 0;display:grid;gap:5px}.fx-todo li{padding:7px 12px;border:1px solid var(--line);border-radius:10px;font-size:.92rem}.fx-todo li.ok{border-color:var(--ok)}
+.fx-map{width:100%;max-width:560px;height:auto;display:block;margin:8px auto;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.fx-map text{font-size:11.5px;font-weight:700;fill:var(--ink);text-anchor:middle}.fx-map .st>rect{fill:var(--card);stroke:var(--line);stroke-width:1.5;transition:.3s}.fx-map .st.on>rect{stroke:var(--gold-dark);stroke-width:3}.fx-map .rd{stroke:var(--line);stroke-width:4;stroke-dasharray:2 7;stroke-linecap:round;fill:none}.fx-tok{transition:transform 1s ease-in-out}.fx-tok .tb{opacity:0}.fx-tok.boxed .tb{opacity:1}
+.fx-ask{display:flex;flex-wrap:wrap;gap:6px;min-height:42px;margin:8px 0}.fx-ask span{border-radius:12px;padding:5px 10px;font-size:.84rem;border:1px solid var(--line);background:var(--card);animation:fxpop .3s}.fx-ask .y{border-color:var(--ok);font-weight:700}@keyframes fxpop{from{transform:scale(.4);opacity:0}}
+.fx-mach{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.fx-mach button{border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:10px 4px;font:inherit;font-weight:700;cursor:pointer}.fx-mach button.on{border-color:var(--brand);background:var(--brand-soft)}.fx-mach button::after{content:"✓";display:block;visibility:hidden;color:var(--ok);line-height:1.2}.fx-mach button.seen::after{visibility:visible}.fx-flow .flow li b.who{min-width:4.5em}.fx-mach small{display:block;font-weight:400;font-size:.8rem}
+.fx-room{border:2px solid var(--brand);border-radius:16px;padding:12px 14px;background:var(--bg)}.fx-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;min-height:62px;margin:8px 0}.fx-row .ico{width:30px;height:30px;margin:0}.fx-box{border:3px solid var(--core);border-radius:12px;padding:8px 12px;font-weight:700;background:var(--card)}.fx-box .ico{width:22px;height:22px}.fx-row.run .ico{animation:fxhop .5s both;animation-delay:calc(var(--n,0)*.18s)}.fx-row.all .ico{animation-delay:.1s}@keyframes fxhop{40%{transform:translateY(-10px)}}.fx-lab{font-size:.86rem;font-weight:700;margin:6px 0 0;text-align:center}
+.fx-chef{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fx-chef>div{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--card);text-align:center;font-size:.86rem;min-width:0}.fx-chef svg{width:100%;height:auto;display:block}.fx-walk3{animation:fxw3 3.6s linear 2 both}.fx-walk1{animation:fxw1 1.2s linear 2 both}@keyframes fxw3{0%,33.3%,66.6%,100%{transform:translateX(0)}16.6%,50%,83.3%{transform:translateX(56px)}}@keyframes fxw1{0%,100%{transform:translateX(0)}50%{transform:translateX(56px)}}
+.fx-bars{display:grid;gap:8px;margin:10px 0}.fx-bars div{display:grid;grid-template-columns:128px minmax(0,1fr) 84px;gap:8px;align-items:center;font-size:.9rem}.fx-bars i{display:block;height:20px;border-radius:6px;background:var(--bad);min-width:3px;transform-origin:left;animation:fxbar 1s both}.fx-bars .q i{background:var(--ok)}@keyframes fxbar{from{transform:scaleX(0)}}
+.fx-curve{width:100%;max-width:560px;height:auto;display:block;margin:8px auto;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.fx-curve text{font-size:12px;fill:var(--ink)}
+.fc .fx-f .ico{width:26px;height:26px;flex:none}.fx-one .ico{width:36px;height:36px;margin:0 auto 4px}.fx-room .q,.fx-room .af,.z2>p,.y>p{margin-top:16px}.fx-row .off{opacity:.18}.fx-f{display:flex;flex-wrap:wrap;gap:6px}.fx-f span{display:inline-flex;align-items:center}
+.fx-gap,.z3>p{margin-top:16px}.fx-net text{font-size:12px}.fx-net .big{font-size:16px}.fx-ln{stroke:var(--line);stroke-width:4;fill:none}.fx-ln.go{stroke:#1f7a6f;stroke-dasharray:9 6;animation:fxgo .6s linear infinite}.fx-ln.bk{stroke:#b3263a;stroke-dasharray:9 6;animation:fxgo .6s linear infinite reverse}@keyframes fxgo{to{stroke-dashoffset:-15}}.fx-nd,.fx-kn{fill:var(--card);stroke:var(--core);stroke-width:2}.fx-kn{stroke:var(--gold-dark)}.fx-kn.hot{stroke:#b3263a;stroke-width:3.500}.fx-kn.new{fill:var(--gold-soft)}.fx-mv{animation:fxmv 1s both}@keyframes fxmv{from{transform:translate(var(--a),var(--b));opacity:.3}}
+.fx-ways{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}.fx-ways button{border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:.9rem;padding:8px 2px;cursor:pointer}.fx-ways button.on{border-color:var(--brand);background:var(--brand-soft)}.fx-ways button::after{content:"✓";display:block;visibility:hidden;color:var(--ok);line-height:1.2}.fx-ways button.seen::after{visibility:visible}
+.fx-floor{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:10px;min-height:150px;align-content:start}.fx-floor.c8{grid-template-columns:repeat(4,minmax(0,1fr))}.fx-st{border:2px solid #1f7a6f;border-radius:10px;background:var(--card);padding:6px;text-align:center}.fx-st>.ico{width:28px;height:28px;margin:0 0 4px}.fx-st span{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;line-height:0}.fx-st i .ico{width:18px;height:18px;margin:0}.fx-st .ok{animation:fxpop .3s}
+.fx-look{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;background:var(--bg)}.fx-look summary{cursor:pointer;font-weight:700}.fx-lk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px;font-size:.88rem;text-align:center}.fx-lk b,.fx-lk span{display:block}
+@media (max-width:640px){.fx-app,.fx-live,.fx-chef{grid-template-columns:minmax(0,1fr)}.fx-phone{max-width:250px;margin:0 auto}.fx-two{gap:8px}.fx-two>div{padding:7px;font-size:.9rem}.fx-ph .bt{font-size:19px}.fx-mach,.fx-lk{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-path{gap:4px}.fx-path li{font-size:.7rem;padding:6px 1px}.fx-bars div{grid-template-columns:96px minmax(0,1fr) 72px;font-size:.82rem}}
+@media (prefers-reduced-motion: reduce){.fx-ln,.fx-mv,.fx-st .ok,.fx-draw,.fx-ask span,.fx-row.run .ico,.fx-walk3,.fx-walk1,.fx-bars i{animation:none}.fx-tok,.fx-files i,.fx-one{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 3 · The toolbox · Lesson 9b · about 35 minutes</div>
+    <h1>On the phone, and faster</h1>
+    <p class="sub">A box round the thing you're looking for, and a library that makes NumPy fly.</p>
+  </div>
+</main>
+
+<script type="text/plain" id="minijax-src">
+"""minijax: a teaching toy for Model School. Its grad works backwards, as in JAX: it writes
+down each step of your function, then goes through the steps from last to first. Its vmap
+hands the whole batch to NumPy in one go. It has no jit or pmap. It is not JAX."""
+_level = [0]
+
+class _Var:
+    """A number that remembers how it was made: which numbers it came from, and each one's slope."""
+    __slots__ = ("v", "made", "lev")
+    def __init__(self, v, lev, made=()): self.v, self.lev, self.made = v, lev, made
+    def __add__(self, o): return _new(self, o, lambda a, b: a + b, lambda a, b: 1.0, lambda a, b: 1.0)
+    def __radd__(self, o): return self + o
+    def __sub__(self, o): return _new(self, o, lambda a, b: a - b, lambda a, b: 1.0, lambda a, b: -1.0)
+    def __rsub__(self, o): return _new(o, self, lambda a, b: a - b, lambda a, b: 1.0, lambda a, b: -1.0)
+    def __mul__(self, o): return _new(self, o, lambda a, b: a * b, lambda a, b: b, lambda a, b: a)
+    def __rmul__(self, o): return self * o
+    def __truediv__(self, o): return _new(self, o, lambda a, b: a / b, lambda a, b: 1.0 / b, lambda a, b: -1.0 * a / (b * b))
+    def __rtruediv__(self, o): return _new(o, self, lambda a, b: a / b, lambda a, b: 1.0 / b, lambda a, b: -1.0 * a / (b * b))
+    def __neg__(self): return self * -1.0
+    def __pos__(self): return self
+    def __pow__(self, n):
+        if isinstance(n, _Var): raise TypeError("minijax can raise to a plain number only, like t**2.")
+        return _new(self, n, lambda a, b: a ** b, lambda a, b: b * a ** (b - 1) if b else 0.0, lambda a, b: 0.0)
+    def __abs__(self): return -self if self < 0 else self
+    def __lt__(self, o): return _plain(self) < _plain(o)
+    def __gt__(self, o): return _plain(self) > _plain(o)
+    def __le__(self, o): return _plain(self) <= _plain(o)
+    def __ge__(self, o): return _plain(self) >= _plain(o)
+    def __eq__(self, o): return _plain(self) == _plain(o)
+    __hash__ = object.__hash__
+    def __float__(self): return float(_plain(self))
+    def __repr__(self): return repr(_plain(self))
+
+def _plain(x):
+    while isinstance(x, _Var): x = x.v
+    return x
+
+def _new(a, b, f, da, db):
+    lev = max(x.lev for x in (a, b) if isinstance(x, _Var))
+    mine = lambda x: isinstance(x, _Var) and x.lev == lev
+    va, vb = (a.v if mine(a) else a), (b.v if mine(b) else b)
+    made = ([(a, da(va, vb))] if mine(a) else []) + ([(b, db(va, vb))] if mine(b) else [])
+    return _Var(f(va, vb), lev, made)
+
+def grad(f):
+    """grad(f) is a new function: the slope of f, worked out backwards."""
+    def df(x, *rest):
+        _level[0] += 1
+        try: start = _Var(x if isinstance(x, _Var) else float(x), _level[0]); out = f(start, *rest)
+        finally: _level[0] -= 1
+        if not isinstance(out, _Var) or out.lev != start.lev: return 0.0
+        order, seen, todo = [], set(), [(out, False)]
+        while todo:
+            n, ready = todo.pop()
+            if ready: order.append(n)
+            elif id(n) not in seen:
+                seen.add(id(n)); todo.append((n, True)); todo += [(p, False) for p, _ in n.made]
+        slope = {id(out): 1.0}
+        for n in reversed(order):                       # from the last step back to the first
+            for p, d in n.made: slope[id(p)] = slope.get(id(p), 0.0) + slope[id(n)] * d
+        r = slope.get(id(start), 0.0)
+        return round(r, 10) + 0.0 if isinstance(r, float) else r
+    df.__name__ = "grad_" + getattr(f, "__name__", "f")
+    return df
+
+def vmap(f):
+    """vmap(f) is a new function that takes a whole batch. NumPy does all the items in one go."""
+    def batched(xs, *rest):
+        import numpy as np
+        xs = np.asarray(xs)
+        try: return f(xs, *rest)
+        except ValueError: return np.array([f(x, *rest) for x in xs])    # an "if" in f: one by one after all
+    batched.__name__ = "vmap_" + getattr(f, "__name__", "f")
+    return batched
+</script>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script src="assets/icons.js"></script>
+<script src="assets/python.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox, $ = (e,q) => e.querySelector(q), $$ = (e,q) => [...e.querySelectorAll(q)], cd = t => '<span class="cd">'+t+'</span>';
+const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+MS.toy = {"Live Python":"minijax"};
+MS.shell({note:"Facts checked 27 December 2026. The photos are drawings and the demand formula is made up. Part 5 runs the real TensorFlow.js library in your browser. The JAX box uses minijax, a teaching toy."});
+
+/* ---------- The table photo, 400 x 300. The same code drew the training photos of the small detector, so don't change it without training again. */
+const W0 = 116, H0 = 72, TAU = Math.PI*2;
+function rr(c, x, y, w, h, r, f){ c.beginPath(); c.moveTo(x+r, y); c.arcTo(x+w, y, x+w, y+h, r); c.arcTo(x+w, y+h, x, y+h, r); c.arcTo(x, y+h, x, y, r); c.arcTo(x, y, x+w, y, r); c.closePath(); c.fillStyle = f; c.fill(); }
+function disc(c, x, y, r, f){ c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = f; c.fill(); }
+function at(c, o, f){ c.save(); c.translate(o.x, o.y); c.rotate(o.a || 0); c.scale(o.k || 1, o.k || 1); f(); c.restore(); }
+function scene(c, s){
+  c.fillStyle = s.table || "#b98b5e"; c.fillRect(0, 0, 400, 300);
+  c.strokeStyle = "rgba(70,40,15,.18)"; c.lineWidth = 2; [40, 120, 225].forEach((y,i) => { c.beginPath(); c.moveTo(0, y); c.quadraticCurveTo(200, y+(i%2 ? -22 : 20), 400, y+8); c.stroke(); });
+  if(s.receipt) at(c, s.receipt, () => { rr(c, -60, -22, 120, 44, 4, "#fffdf5"); c.fillStyle = "#a89c86"; c.fillRect(-48, -12, 60, 4); c.fillRect(-48, -2, 44, 4); c.fillRect(-48, 8, 74, 4); });
+  if(s.phone) at(c, s.phone, () => { rr(c, -28, -52, 56, 104, 9, "#23263a"); rr(c, -23, -44, 46, 86, 4, "#6f8fa8"); });
+  if(s.cup) at(c, s.cup, () => { disc(c, 0, 0, 52, "#f4efe7"); disc(c, 0, 0, 34, "#ddd3c4"); disc(c, 0, 0, 29, "#6b4226"); c.beginPath(); c.arc(38, 0, 11, -1.4, 1.4); c.strokeStyle = "#ddd3c4"; c.lineWidth = 7; c.stroke(); });
+  if(s.biscuit) at(c, s.biscuit, () => { disc(c, 0, 0, 20, "#d59a4e"); [[-7,-6],[6,-8],[8,5],[-4,8],[0,-1]].forEach(p => disc(c, p[0], p[1], 3, "#5a3417")); });
+  if(s.other) at(c, s.other, () => { rr(c, -W0/2, -H0/2, W0, H0, 8, "#3f7d4b"); c.fillStyle = "#e9f1e4"; c.fillRect(-44, -22, 60, 8); c.fillRect(-44, -6, 40, 5); for(let i=0;i<14;i++) c.fillRect(-44+i*6, 10, i%3 ? 2 : 4, 16); });
+  if(s.card) at(c, s.card, () => { rr(c, -W0/2, -H0/2, W0, H0, 8, "#2e3a8c"); rr(c, -46, -14, 22, 16, 3, "#e9b44c"); c.fillStyle = "#e9b44c"; c.fillRect(-8, -26, 54, 6); c.fillStyle = "#fff"; for(let i=0;i<4;i++) c.fillRect(-46+i*21, 14, 15, 5); });
+  if(s.napkin) at(c, s.napkin, () => { rr(c, -75, -58, 150, 116, 3, "#f3e9ea"); c.strokeStyle = "#c98a96"; c.lineWidth = 3; c.strokeRect(-66, -49, 132, 98); });
+}
+/* the smallest straight box round the part of the card that you can see. f: how much of it the napkin covers, from the left */
+function boxOf(o, f){
+  const k = o.k || 1, a = o.a || 0, P = [[-.5+(f||0),-.5],[.5,-.5],[.5,.5],[-.5+(f||0),.5]].map(p => { const x = p[0]*W0*k, y = p[1]*H0*k; return [o.x+x*Math.cos(a)-y*Math.sin(a), o.y+x*Math.sin(a)+y*Math.cos(a)]; });
+  const X = P.map(p => p[0]), Y = P.map(p => p[1]); return {x1:Math.min(...X), y1:Math.min(...Y), x2:Math.max(...X), y2:Math.max(...Y)};
+}
+/* a napkin that hides the first part f of the card */
+function napkinOver(o, f){ const k = o.k || 1, d = (-W0/2+f*W0)*k-75; return {x:o.x+d*Math.cos(o.a||0), y:o.y+d*Math.sin(o.a||0), a:o.a||0}; }
+/* the small photo that the model sees: 48 x 36, each point the average of 8 x 8 */
+const SW = 48, SH = 36, eye = document.createElement("canvas"); eye.width = 384; eye.height = 288;
+const ec = eye.getContext("2d", {willReadFrequently:true});
+function small(s){
+  ec.setTransform(.96, 0, 0, .96, 0, 0); scene(ec, s);
+  const d = ec.getImageData(0, 0, 384, 288).data, out = new Float32Array(SW*SH*3);
+  for(let y=0;y<288;y++) for(let x=0;x<384;x++){ const i = (y*384+x)*4, j = ((y>>3)*SW+(x>>3))*3; out[j] += d[i]; out[j+1] += d[i+1]; out[j+2] += d[i+2]; }
+  for(let j=0;j<out.length;j++) out[j] /= 16320; return out;
+}
+
+const PH = (o, cls, lab) => '<div class="fx-ph '+(cls||"")+'"'+(lab ? ' aria-label="'+lab+'"' : '')+'><canvas width="800" height="600"></canvas><svg viewBox="0 0 400 300" aria-hidden="true">'+(o||"")+'</svg></div>';
+const paint = (el, s) => { const c = $(el, "canvas").getContext("2d"); c.setTransform(2, 0, 0, 2, 0, 0); scene(c, s); };
+const boxSvg = (b, t, cls) => '<rect class="bx '+(cls||"")+'" x="'+b.x1.toFixed(1)+'" y="'+b.y1.toFixed(1)+'" width="'+Math.max(0, b.x2-b.x1).toFixed(1)+'" height="'+Math.max(0, b.y2-b.y1).toFixed(1)+'"/>'+(t ? (() => { const x = Math.max(2, Math.min(226, b.x1-2)), y = b.y1 < 30 ? Math.min(272, b.y2+3) : b.y1-28; return '<rect class="bg" x="'+x+'" y="'+y+'" width="172" height="25" rx="4"/><text class="bt" x="'+(x+7)+'" y="'+(y+19)+'">'+t+'</text>'; })() : '');
+const TABLE = {cup:{x:92,y:100}, receipt:{x:118,y:236,a:-.1}, biscuit:{x:180,y:62}};
+const S1 = Object.assign({}, TABLE, {card:{x:282,y:172,a:.12}});
+function loadError(e){ return '<span class="pyerr">'+(e && e.message || "Something went wrong.")+'</span>'; }
+
+/* ---------- 1: the result first ---------- */
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Draw a box round it",
+    '<div class="casefile">'+MS.char("gevel","Customers photograph their bank card to add it to a new phone. The app must <b>find the card and draw a box round it</b>, straight away.")+'</div><p>This is what we\'ll end up with. <b>Press the button.</b></p>'+
+    '<div class="fx-app"><div class="fx-phone"><small>Grachtenbank</small>'+PH()+'<p class="k-t" aria-live="polite">Point your phone at your card.</p><button type="button" class="btn small go">Take the photo</button></div><div class="r"><p>'+MS.icon("boxed")+'<b>First half of this lesson:</b> how a box gets round the card. That\'s <b>object detection</b>, with TensorFlow.</p><p>'+MS.icon("rocket")+'<b>Second half:</b> our research team says that NumPy is too slow. Can it be faster without leaving Python? That\'s <b>JAX</b>.</p></div></div>');
+  paint(el, TABLE); let n = 0;
+  $(el, ".go").onclick = () => { const me = ++n; $(el, ".go").disabled = true; paint(el, S1); $(el, ".fx-ph svg").innerHTML = ""; $(el, ".k-t").textContent = "Looking for your card…";
+    setTimeout(() => { if(me !== n) return; $(el, ".fx-ph svg").innerHTML = boxSvg(boxOf(S1.card, 0), "bank card 97%", "fx-draw"); $(el, ".k-t").innerHTML = MS.tick(true)+"Found it. Is this the right card?"; $(el, ".go").textContent = "Take it again"; $(el, ".go").disabled = false; done(); }, still ? 100 : 1100); };
+}
+/* ---------- 2 ---------- */
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "What, or where?", '<p>Two models get the same photo.</p><div class="fx-two"><div class="a"><h3>Model A: a classifier</h3>'+PH()+'<p><b>"bank card, 97%"</b></p></div><div class="b"><h3>Model B: a detector</h3>'+PH()+'<p class="k-b"><b>?</b></p></div></div><div class="q"></div>');
+  paint($(el, ".a"), S1); paint($(el, ".b"), S1);
+  MS.mcq($(el, ".q"), { q:"What will model B give you that model A doesn't?",
+    options:[ {t:"Where the card is", ok:true, e:"A detector gives a label <b>and</b> a box round the object: the bounding box."},
+      {t:"A higher score, always", ok:false, e:"Not necessarily. It answers a different question."}, {t:"Nothing: it's the same", ok:false, e:"It adds the place."} ]
+  }, () => { $(el, ".b svg").innerHTML = boxSvg(boxOf(S1.card, 0), "bank card 97%", "fx-draw"); $(el, ".k-b").innerHTML = '<b>"bank card, 97%, and it\'s here"</b>'; done(); });
+}
+/* ---------- 3 ---------- */
+const WAY = [["picture","Photos"],["label","Boxes"],["brain","Trained model"],["loop","Train"],["phone","App"]];
+function u3(el, done){
+  el.innerHTML = MS.card("Play", "How did she build it?", '<p>EITCI\'s material follows a Google developer. She built an iPhone app that finds one pop singer in photos. <b>Work out her five steps.</b></p><ol class="fx-path">'+WAY.map(w => '<li>'+MS.icon(w[0], true)+w[1]+'</li>').join("")+'</ol><div class="c"></div>');
+  const L = $$(el, ".fx-path li");
+  MS.chooser($(el, ".c"), {steps:[
+    {q:"1. What does she need first?", opts:[{t:"Photos of the singer", ok:true, e:"Start from raw data. She found them by searching in Google Photos."},{t:"An app in the App Store", e:"The app comes last. It needs a model, and a model needs data."}]},
+    {q:"2. The photos are there. What must a person add to each one?", opts:[{t:"A box round the singer, and a label", ok:true, e:"By hand, photo by photo. That's the slow part."},{t:"A caption with the date", e:"The model must learn <b>where</b> the singer is. A date doesn't show that."}]},
+    {q:"3. She has few photos and little time. What's a smart start?", opts:[{t:"A model that already learned from millions of images", ok:true, e:"That's "+gl("transfer learning")+". Training then takes <b>hours, not days</b>."},{t:"An empty model", e:"Then it would have to learn everything from her few photos. That takes days, and many more photos."}]},
+    {q:"4. Which tool draws boxes, not just labels?", opts:[{t:"TensorFlow Object Detection API", ok:true, e:"It returns "+gl("bounding box","bounding boxes")+". It takes a trained "+gl("checkpoint")+" and updates it with her photos."},{t:"AutoML Tables", e:"That's for tables, not for photos."}]},
+    {q:"5. And how do people use it?", opts:[{t:"With an iPhone app that asks the model", ok:true, e:"She wrote it in <b>Swift</b>, the language for iPhone apps."},{t:"With a spreadsheet", e:"You can't point a spreadsheet at a pop concert."}]}
+  ], end:MS.exam("The <b>TensorFlow Object Detection API</b> returns bounding boxes. It uses <b>transfer learning</b>: a model trained on millions of images, updated with your own. EITCI\'s longer answer adds that only the <b>last few layers</b> are trained again.")+
+     MS.today("Google no longer keeps the Object Detection API working with new versions. It points to <b>TF-Vision</b> instead. "+gl("AutoML")+" (Lesson 10a) can train a detector without any code.")}, done);
+  const mark = () => L.forEach((x,i) => x.classList.toggle("on", $$(el, ".ch-step.done").length > i)); new MutationObserver(mark).observe($(el, ".chooser"), {subtree:true, attributes:true, attributeFilter:["class"]});
+}
+/* ---------- 4: draw a box ---------- */
+const S4 = Object.assign({}, TABLE, {card:{x:280,y:164}}), CARD = boxOf(S4.card, 0);
+function iou(a, b){
+  const ix = Math.max(0, Math.min(a.x2,b.x2) - Math.max(a.x1,b.x1)), iy = Math.max(0, Math.min(a.y2,b.y2) - Math.max(a.y1,b.y1));
+  const i = ix*iy, u = (a.x2-a.x1)*(a.y2-a.y1) + (b.x2-b.x1)*(b.y2-b.y1) - i;
+  return u > 0 ? i/u : 0;
+}
+function u4(el, done){
+  el.innerHTML = MS.card("Play", "Now you label one",
+    '<p><b>Drag a box round the card.</b> No mouse? Tap one corner, then the opposite corner.</p>'+
+    '<div class="boxdraw"><div>'+PH('', "fx-pad", "A bank card on a café table")+'<p class="small dfb" aria-live="polite">Draw a box to start.</p></div>'+
+      '<div><p class="small"><b>What the computer writes down (Pascal VOC, in XML)</b></p><pre class="term xml">(Draw a box to see its label file.)</pre></div></div><div class="z2" hidden></div>');
+  const pad = $(el, ".fx-pad"), svg = $(pad, "svg"), xml = $(el, ".xml"), fb = $(el, ".dfb"); paint(el, S4);
+  let start = null, moved = false, first = null, good = false;
+  const pt = e => { const r = pad.getBoundingClientRect(); return {x:Math.max(0, Math.min(400, (e.clientX - r.left)/r.width*400)), y:Math.max(0, Math.min(300, (e.clientY - r.top)/r.height*300))}; };
+  const norm = (a, b) => ({x1:Math.min(a.x,b.x), y1:Math.min(a.y,b.y), x2:Math.max(a.x,b.x), y2:Math.max(a.y,b.y)});
+  function show(b){ svg.innerHTML = boxSvg(b); const r = n => Math.round(n*2);   /* the photo file is 800 x 600 */
+    xml.textContent = '<annotation>\n  <filename>card_0042.jpg</filename>\n  <object>\n    <name>bank_card</name>\n    <bndbox>\n      <xmin>'+r(b.x1)+'</xmin>\n      <ymin>'+r(b.y1)+'</ymin>\n      <xmax>'+r(b.x2)+'</xmax>\n      <ymax>'+r(b.y2)+'</ymax>\n    </bndbox>\n  </object>\n</annotation>'; }
+  function judge(b){ show(b); const v = iou(b, CARD), ok = v >= .6;
+    fb.innerHTML = MS.tick(ok)+(ok ? "A good box: "+Math.round(v*100)+"% overlap with the real card. Your four numbers are in the file." : "Only "+Math.round(v*100)+"% overlap with the card. Draw it again, closer to the edges."); if(ok && !good){ good = true; more(); } }
+  pad.addEventListener("pointerdown", e => { e.preventDefault(); start = pt(e); moved = false; try{ pad.setPointerCapture(e.pointerId); }catch(x){} });
+  pad.addEventListener("pointermove", e => { if(!start) return; const p = pt(e); if(Math.hypot(p.x-start.x, p.y-start.y) > 6){ moved = true; first = null; show(norm(start, p)); } });
+  pad.addEventListener("pointerup", e => { if(!start) return; const p = pt(e);
+    if(moved) judge(norm(start, p));
+    else if(!first){ first = p; svg.innerHTML = '<circle cx="'+p.x+'" cy="'+p.y+'" r="7" fill="#ffd34d"/>'; fb.textContent = "Now tap the opposite corner."; }
+    else { const a = first; first = null; judge(norm(a, p)); }
+    start = null; });
+  pad.addEventListener("pointercancel", () => { start = null; });
+  function more(){
+    const z = $(el, ".z2"); z.hidden = false;
+    z.innerHTML = '<h3 class="fx-h">One done. Now all the others</h3><p>Each photo has its own XML file. While it trains, the model wants all of them, again and again.</p><div class="fx-files">'+Array.from({length:60}, (_,i) => '<i style="--x:'+(190-(i%15)*27)+'px;--y:'+(30-Math.floor(i/15)*22)+'px">'+MS.icon(i%2 ? "code" : "picture")+'</i>').join("")+'<div class="fx-one">'+MS.icon("pile", true)+'train.record<span class="small">one TFRecord file</span></div></div><div class="q"></div>';
+    MS.mcq($(z, ".q"), {q:"Why does she turn them all into one TFRecord file?", options:[
+      {t:"TensorFlow reads one big binary file much faster", ok:true, e:"No more opening thousands of little files. And it's the format that the Object Detection API wants."},
+      {t:"It hides the photos from others", ok:false, e:"A TFRecord isn't secret. It's about speed."},
+      {t:"It makes the boxes more accurate", ok:false, e:"The numbers stay the same. Only the packing changes."}]}, () => {
+        $(z, ".fx-files").classList.add("go"); z.insertAdjacentHTML("beforeend", MS.exam("Photos with boxes → <b>Pascal VOC</b> (an XML file with the coordinates and the label) → a script → <b>TFRecord</b>. Pascal VOC because it's a standard; TFRecord because TensorFlow reads it fast.")); done(); });
+  }
+}
+/* ---------- 5: the live detector. TensorFlow.js and the model come from our own folder, assets/tfjs/.
+   Safety: never let the page's address, or anything else a visitor can change, decide where these come from. */
+const HOME = new URL("assets/tfjs/", location.href).href;
+let tfP = null, mdP = null;
+function loadTf(){
+  if(window.tf) return Promise.resolve(window.tf);
+  if(!tfP){ tfP = new Promise((res, rej) => { const s = document.createElement("script"); s.src = HOME+"tf.min.js"; s.onload = () => res(window.tf); s.onerror = () => { tfP = null; rej(new Error("Couldn't load TensorFlow.js. Check your internet connection and try again.")); }; document.head.appendChild(s); })
+    .then(async tf => { try { await tf.setBackend("cpu"); } catch(e){} return tf; }); }
+  return tfP;
+}
+const detector = () => { if(!mdP){ mdP = loadTf().then(tf => tf.loadLayersModel(HOME+"card/model.json").catch(() => { throw new Error("Couldn't load the model. Check your internet connection and try again."); })); mdP.catch(() => { mdP = null; }); } return mdP; };
+function look(m, s){ return tf.tidy(() => { const p = m.predict(tf.tensor4d(small(s), [1, SH, SW, 3])).dataSync(); return {c:p[0], b:{x1:p[1]*400, y1:p[2]*300, x2:p[3]*400, y2:p[4]*300}}; }); }
+function u5(el, done){
+  el.innerHTML = MS.card("Live TensorFlow.js", "Try to fool the detector",
+    '<p>We trained a small detector on 32,000 drawn photos. <b>The box is its own answer, made while you watch.</b></p><div class="btnrow s0"><button type="button" class="btn go">Switch the detector on</button><span class="hint k-l" aria-live="polite"></span></div>'+
+    '<div class="z1" hidden><ul class="fx-todo"><li data-k="move">Drag the card to another corner.</li><li data-k="hide">Slide the napkin over it until the box goes.</li><li data-k="swap">Put a library card there instead.</li></ul>'+
+    '<div class="fx-live"><div>'+PH('', "fx-drag")+'<p class="small">Drag the card, or click the photo and use the arrow keys.</p></div><div class="fx-ctl"><b>How sure is it?</b><div class="fx-meter"><i></i><b></b></div><p class="k-c" aria-live="polite"></p>'+
+      '<label for="fxn">'+'Napkin over the card: <span class="k-n">0%</span></label><input type="range" id="fxn" min="0" max="100" value="0"><label for="fxr">'+MS.icon("sliders")+'Only draw a box above: <span class="k-r">70%</span></label><input type="range" id="fxr" min="5" max="99" value="70">'+
+      '<label>'+MS.icon("bankcard")+'On the table:</label><span class="seg" role="group" aria-label="Which card"><button type="button" data-o="card" aria-pressed="true">Bank card</button><button type="button" data-o="other" aria-pressed="false">Library card</button></span></div></div><div class="a"></div></div>', "detector");
+  const ph = $(el, ".fx-ph"), svg = $(ph, "svg"), todo = new Set(); let m = null, o = {x:270,y:165,a:.15}, f = 0, rule = .7, kind = "card", raf = 0;
+  const from = {x:o.x, y:o.y};
+  const tickOff = k => { if(todo.has(k)) return; todo.add(k); const li = $(el, '[data-k="'+k+'"]'); li.classList.add("ok"); li.insertAdjacentHTML("afterbegin", MS.tick(true)); if(todo.size === 3) after(); };
+  function draw(){ raf = 0; if(!m) return;
+    const s = Object.assign({}, TABLE); s[kind] = o; if(f > 0) s.napkin = napkinOver(o, f);
+    paint(ph, s); const r = look(m, s), on = r.c > rule, pc = Math.round(r.c*100); el.dataset.c = r.c.toFixed(3); el.dataset.iou = iou(r.b, boxOf(o, f)).toFixed(2);
+    svg.innerHTML = on ? boxSvg(r.b, "bank card "+pc+"%") : ""; $(el, ".fx-meter i").style.width = pc+"%"; $(el, ".fx-meter").classList.toggle("low", !on); $(el, ".fx-meter>b").style.left = "calc("+rule*100+"% - 1px)";
+    $(el, ".k-c").innerHTML = "<b>"+pc+"%.</b> "+(on ? "Above your rule, so it draws a box." : "Not above your rule, so there's no box.");
+    if(on && kind === "card" && f === 0 && Math.hypot(o.x-from.x, o.y-from.y) > 110) tickOff("move"); if(!on && kind === "card" && f > .2 && rule <= .9) tickOff("hide"); if(!on && kind === "other") tickOff("swap"); }
+  const ask = () => { if(!raf) raf = requestAnimationFrame(draw); };
+  const put = (x, y) => { o = {x:Math.max(68, Math.min(332, x)), y:Math.max(50, Math.min(250, y)), a:o.a}; ask(); };
+  $(el, ".go").onclick = async () => { const b = $(el, ".go"), l = $(el, ".k-l"); b.disabled = true; l.textContent = "Loading TensorFlow.js and the model… (about 1.7 MB, first time only)";
+    try { m = await detector(); $(el, ".s0").hidden = true; $(el, ".z1").hidden = false; draw(); } catch(e){ l.innerHTML = loadError(e); b.disabled = false; } };
+  let g = null; const pt = e => { const r = ph.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*400, y:(e.clientY-r.top)/r.height*300}; };
+  ph.tabIndex = 0; ph.setAttribute("role", "application"); ph.setAttribute("aria-label", "Photo of a table. Use the arrow keys to move the card.");
+  ph.addEventListener("pointerdown", e => { e.preventDefault(); const p = pt(e); g = Math.abs(p.x-o.x) < 75 && Math.abs(p.y-o.y) < 55 ? {x:p.x-o.x, y:p.y-o.y} : {x:0, y:0}; try{ ph.setPointerCapture(e.pointerId); }catch(x){} put(p.x-g.x, p.y-g.y); ph.focus({preventScroll:true}); });
+  ph.addEventListener("pointermove", e => { if(g){ const p = pt(e); put(p.x-g.x, p.y-g.y); } });
+  ["pointerup","pointercancel"].forEach(t => ph.addEventListener(t, () => { g = null; }));
+  ph.addEventListener("keydown", e => { const d = {ArrowLeft:[-12,0], ArrowRight:[12,0], ArrowUp:[0,-12], ArrowDown:[0,12]}[e.key]; if(d){ e.preventDefault(); put(o.x+d[0], o.y+d[1]); } });
+  $(el, "#fxn").oninput = e => { f = e.target.value/100; $(el, ".k-n").textContent = e.target.value+"%"; ask(); };
+  $(el, "#fxr").oninput = e => { rule = e.target.value/100; $(el, ".k-r").textContent = e.target.value+"%"; ask(); };
+  $$(el, "[data-o]").forEach(b => b.onclick = () => { kind = b.dataset.o; $$(el, "[data-o]").forEach(x => x.setAttribute("aria-pressed", x === b)); ask(); });
+  function after(){
+    $(el, ".a").innerHTML = sayBox("On 2,000 new photos it found all 650 cards that lay in full view, and it never saw a card where there was none. On real photos it would fail: it has only ever seen drawings.")+
+      '<h3 class="fx-h">Now train a big one, in the cloud</h3><div class="sp"></div>';
+    MS.spot($(el, ".sp"), {q:"ML Engine will train it. <b>What must be in "+gl("Cloud Storage")+" first?</b> Tap everything that's needed, then Check.", items:[
+      {icon:MS.icon("brain", true), t:"The trained checkpoints", ok:true, e:"The start for transfer learning."},
+      {icon:MS.icon("pile", true), t:"TFRecord files, for training and testing", ok:true, e:"The labelled photos."},
+      {icon:MS.icon("sliders", true), t:"A config file", ok:true, e:"It says where the data is."},
+      {icon:MS.icon("phone", true), t:"The Swift app", ok:false, e:"The app only comes in once the model works."}],
+      after:'<ul><li>'+MS.icon("loop")+'<b>Train</b> on ML Engine: about <b>30 minutes</b> in the demo.</li><li>'+MS.icon("brain")+'<b>Out comes</b> an updated model checkpoint.</li><li>'+MS.icon("rocket")+'<b>Deploy</b> it with <b>gcloud</b>, pointing at the final checkpoint files. A few minutes later it answers questions.</li></ul>'+
+        MS.exam("Those three things in Cloud Storage, train on <b>ML Engine</b>, deploy with <b>gcloud</b>. A detector\'s score is often given as "+gl("mAP")+": how good its boxes are, on average.")}, done);
+  }
+}
+/* ---------- 6: follow the photo ---------- */
+const ST = {phone:[52,150,"phone","iPhone app"], store:[150,52,"bucket","Firebase Storage"], fn:[205,150,"bolt","Cloud Function"], ml:[308,52,"brain","ML Engine"], db:[150,250,"database","Firestore"]};
+const FLOW = [
+  ["Upload", "The app, in <b>Swift</b>, sends the photo to <b>Firebase Storage</b>.", ["phone","store"]],
+  ["Wake up", "The upload <b>triggers</b> a "+gl("Cloud Functions","Cloud Function")+", written in <b>Node.js</b>.", ["fn"], {q:"What wakes the Cloud Function up?", options:[{t:"The photo arriving in storage", ok:true, e:"The upload itself is the signal."},{t:"The app, asking every second", ok:false, e:"Nobody has to ask. The upload itself is the signal."}]}],
+  ["Prepare", "The function <b>downloads</b> the photo, <b>resizes</b> it and turns it into text ("+gl("base64")+"), ready to send.", ["fn"]],
+  ["Ask", "It asks <b>ML Engine</b> for an <b>online prediction</b>.", ["ml"]],
+  ["Draw", "Above <b>70%</b>, the function draws the box, with <b>ImageMagick</b>.", ["fn"], {q:"The model is 55% sure. What happens?", options:[{t:"No box is drawn", ok:true, e:"55% is below the 70% rule."},{t:"A box is drawn anyway", ok:false, e:"Only above 70%. You tried that rule in Part 5."}]}],
+  ["Save", "The photo with its box goes back to <b>Firebase Storage</b>. The score and the photo's path go to <b>Cloud Firestore</b>, a database.", ["store","db"]],
+  ["Tell", "The app has a "+gl("listener")+" in Firestore, so it <b>hears at once</b> that the result is there, and fetches the photo.", ["phone"]]
+];
+function u6(el, done){
+  const road = (a, b) => '<path class="rd" d="M'+ST[a][0]+' '+ST[a][1]+'L'+ST[b][0]+' '+ST[b][1]+'"/>';
+  el.innerHTML = MS.card("Play", "Follow the photo", '<p>One photo goes from the phone to the cloud and back. Press <b>Next</b>.</p>'+
+    '<svg class="fx-map" viewBox="0 -24 360 320" role="img" aria-label="Five stations: the iPhone app, Firebase Storage, a Cloud Function, ML Engine and Firestore">'+road("phone","store")+road("store","fn")+road("fn","ml")+road("fn","db")+road("db","phone")+
+      Object.keys(ST).map(k => { const s = ST[k]; return '<g class="st" data-s="'+k+'"><rect x="'+(s[0]-48)+'" y="'+(s[1]-36)+'" width="96" height="72" rx="12"/><g transform="translate('+(s[0]-15)+' '+(s[1]-31)+') scale(1.250)">'+MS.icon(s[2]).replace(/<\/?svg[^>]*>/g, "")+'</g><text x="'+s[0]+'" y="'+(s[1]+17)+'">'+s[3].split(" ")[0]+'</text>'+(s[3].split(" ")[1] ? '<text x="'+s[0]+'" y="'+(s[1]+29)+'">'+s[3].split(" ")[1]+'</text>' : '')+'</g>'; }).join("")+
+      '<g class="fx-tok" style="transform:translate('+ST.phone[0]+'px,'+(ST.phone[1]-44)+'px)"><rect x="-19" y="-14" width="38" height="28" rx="3" fill="#d9b58c" stroke="#fff" stroke-width="2"/><rect x="-5" y="-5" width="15" height="10" rx="1.500" fill="#2e3a8c"/><rect class="tb" x="-9" y="-9" width="23" height="18" fill="none" stroke="#ffd34d" stroke-width="3"/></g></svg>'+
+    '<div class="fx-flow"><ol class="flow">'+FLOW.map(f => '<li hidden><b class="who">'+f[0]+'</b> <span class="ftxt"'+(f[3] ? ' hidden' : '')+'>'+f[1]+'</span><div class="flowq"></div></li>').join("")+'</ol></div>'+
+    '<div class="btnrow"><button type="button" class="btn small fnext">Next →</button><span class="hint fcnt"></span></div><div class="z2" hidden></div>');
+  const lis = $$(el, ".flow li"), nb = $(el, ".fnext"), tok = $(el, ".fx-tok"); let k = -1;
+  function go(){ const f = FLOW[k], w = f[2], to = w[0] === "phone" && k === 0 ? "store" : w[0]; $$(el, ".st").forEach(s => s.classList.toggle("on", w.includes(s.dataset.s))); const s = ST[to]; tok.style.transform = "translate("+(s[0]+(to === "fn" ? 34 : 0))+"px,"+(s[1]-44)+"px)"+(k === 2 || k === 3 ? " scale(.7)" : ""); tok.classList.toggle("boxed", k >= 4); }
+  function next(){ k++; lis.forEach((li,i) => { li.hidden = i > k; li.classList.toggle("on", i <= k); li.classList.toggle("now", i === k); }); $(el, ".fcnt").textContent = "Step "+(k+1)+" of "+FLOW.length; const f = FLOW[k];
+    const last = () => { if(k === FLOW.length-1){ nb.hidden = true; ask(); } };
+    if(f[3]){ nb.disabled = true; MS.mcq($(lis[k], ".flowq"), f[3], () => { $(lis[k], ".ftxt").hidden = false; nb.disabled = false; go(); last(); }); } else { go(); last(); } }
+  nb.onclick = next;
+  function ask(){ const z = $(el, ".z2"); z.hidden = false; const tried = new Set(); let run = 0;
+    z.innerHTML = '<h3 class="fx-h">'+MS.icon("bell")+'Why a listener?</h3><p>The answer takes eight seconds. <b>Try both ways, and count the messages.</b></p><div class="btnrow"><button type="button" class="btn small ghost" data-w="0">The app keeps asking</button><button type="button" class="btn small ghost" data-w="1">The app waits to be told</button></div><div class="fx-ask" aria-live="polite"></div><p class="k-f"></p>';
+    $$(z, "[data-w]").forEach(b => b.onclick = () => { const w = +b.dataset.w, me = ++run, A = $(z, ".fx-ask"); A.innerHTML = ""; $(z, ".k-f").innerHTML = ""; let t = 0;
+      const step = () => { if(me !== run) return; t++; if(!w) A.insertAdjacentHTML("beforeend", t < 8 ? '<span>'+t+' s: "Done yet?" "No."</span>' : '<span class="y">8 s: "Done yet?" "Yes!"</span>'); else if(t === 8) A.insertAdjacentHTML("beforeend", '<span class="y">'+MS.icon("bell")+'8 s: "It\'s ready!"</span>'); else A.innerHTML = '<span>'+t+' s: quiet</span>';
+        if(t < 8) setTimeout(step, still ? 20 : 330); else { if(w) A.firstChild && A.children.length > 1 && A.firstChild.remove(); $(z, ".k-f").innerHTML = w ? "<b>One message</b>, at the right moment. The app stays small and simple: a <b>thin client</b>." : "<b>Eight questions</b>, and seven of them were for nothing. Now imagine a million phones."; tried.add(w);
+          if(tried.size === 2 && !el.dataset.d){ el.dataset.d = 1; z.insertAdjacentHTML("beforeend", MS.exam("Cloud Storage, Cloud Functions and Firestore together give <b>real-time updates</b> and a <b>thin client</b>. The demo used Python, Node.js, Swift, JavaScript and some bash with gcloud.")); done(); } } }; step(); }); }
+}
+/* ---------- 7 ---------- */
+function u7(el, done){
+  el.innerHTML = MS.card("Exam trap", "Where does the model run?", '<p>You\'ve just followed the photo. <b>Where did the model look at it?</b></p><div class="btnrow gs"><button type="button" class="btn small ghost" data-g="0">'+MS.icon("phone")+'On the phone</button><button type="button" class="btn small ghost" data-g="1">'+MS.icon("cloud")+'In the cloud</button></div><p class="k-f" aria-live="polite"></p><div class="a"></div>');
+  $$(el, ".gs button").forEach(b => b.onclick = () => { $$(el, ".gs button").forEach(x => { x.disabled = true; }); const ok = b.dataset.g === "1"; b.classList.remove("ghost"); MS.react(ok);
+    $(el, ".k-f").innerHTML = MS.tick(ok)+"<b>In the cloud</b>, on ML Engine. The phone only sent the photo. But EITCI's longer answers tell another story.";
+    $(el, ".a").innerHTML = MS.trap({title:"cloud or phone?",
+      says:"The video text: the app sends the photo to <b>ML Engine</b>. The longer answers: export the model to <b>TensorFlow Lite</b> and run it <b>on the phone</b>.",
+      right:"Both can be done. They're two different designs. The demo with Firebase uses the <b>cloud</b>.",
+      exam:"Firebase, Cloud Functions or Firestore in the question? Then it's the <b>cloud</b>. A question about exporting for a mobile app? Then it's <b>TensorFlow Lite</b>."})+
+      '<h3 class="fx-h">Three more with two answers</h3><p>Tap each one. <b>First ask yourself what you\'d answer.</b></p>'+two([
+        ["What do you deploy?","The final checkpoint files, with gcloud","A model in the SavedModel format, from Cloud Storage","For this demo: the <b>checkpoint files</b>. For deploying on ML Engine in general: <b>SavedModel</b>."],
+        ["Where was the model trained?","On her own computer, in a couple of hours. And also: on ML Engine, in about 30 minutes","It may need GPUs or several machines","The detailed steps use <b>ML Engine, about 30 minutes</b>, with the data in Cloud Storage."],
+        ["Whose photos were they?","She searched Google Photos for pictures \"of herself\"","A varied set of photos of the object, with different angles and light","\"Herself\" is a slip: the label was the singer. The point is <b>labelled photos of the object that you want to find</b>."]]);
+    count(el, 3, done); });
+}
+const two = X => '<div class="dsg">'+X.map(x => '<details><summary>'+x[0]+'</summary><dl><dt>The video text</dt><dd>'+x[1]+'</dd><dt>The longer model answer</dt><dd>'+x[2]+'</dd><dt>Our advice</dt><dd>'+x[3]+'</dd></dl></details>').join("")+'</div><p class="small dsg-n">0 of '+X.length+' opened.</p>';
+function count(el, n, done){ const seen = new Set(); let fin = false; $$(el, ".dsg details").forEach((d,i) => d.addEventListener("toggle", () => { if(!d.open) return; seen.add(i); $(el, ".dsg-n").textContent = seen.size+" of "+n+" opened."; if(seen.size === n && !fin){ fin = true; done(); } })); }
+
+/* ---------- 8: four machines ---------- */
+const row = (n, ic, cls) => '<div class="fx-row '+(cls||"")+'">'+Array.from({length:n}, (_,i) => MS.icon(ic).replace("<svg ", '<svg style="--n:'+i+'" ')).join("")+'</div>';
+const boxf = (ic, t) => '<div class="fx-row"><span class="fx-box">'+MS.icon(ic)+t+'</span></div>';
+const kitchen = cls => '<svg viewBox="0 0 160 60" aria-hidden="true"><rect x="4" y="38" width="34" height="18" rx="3" fill="#8a5a36"/><text x="21" y="51" font-size="9" fill="#fff" text-anchor="middle">table</text><rect x="122" y="10" width="34" height="46" rx="4" fill="#bfd3dd" stroke="#5b6b86"/><text x="139" y="51" font-size="9" fill="#1c1c28" text-anchor="middle">store</text><g class="'+cls+'"><g transform="translate(44 32) scale(.950)">'+MS_PERSON(2, "ok")+'</g></g></svg>';
+const MACH = [
+  {n:"grad", ic:"slope", s:"finds the slope", b:'<p>You have a function that says how wrong the model is.</p><svg class="fx-curve" viewBox="0 0 300 110" aria-hidden="true"><path d="M20 12C70 130 200 130 280 20" stroke="var(--core)" stroke-width="4" fill="none"/><circle cx="60" cy="68" r="8" fill="#c8323c"/><text x="74" y="62">you are here</text></svg>',
+    q:"What does the model need to know, to become less wrong?", o:["Which way is down","How tall the graph is"], w:"The height says how wrong you are now, not where to go.", e:"The <b>slope</b>. "+cd("grad(f)")+" gives you a new function that works it out.",
+    a:'<svg class="fx-curve" viewBox="0 0 300 110" aria-hidden="true"><path d="M20 12C70 130 200 130 280 20" stroke="var(--core)" stroke-width="4" fill="none"/><circle cx="60" cy="68" r="8" fill="#c8323c"/><path d="M68 75l24 17M92 92l-4-12M92 92l-13-1" stroke="#c8323c" stroke-width="4" fill="none" stroke-linecap="round"/><text x="116" y="78">this way down</text></svg><ul><li>It finds the slope of ordinary Python and NumPy code, even with <b>loops, branches, recursion and closures</b>. That\'s '+gl("automatic differentiation")+'.</li><li>It can also take the slope of a slope of a slope.</li><li><b>grad works backwards</b>, from the answer to the inputs: '+gl("reverse mode")+', or '+gl("back-propagation")+'. JAX can do '+gl("forward mode")+' too, and mix the two in any order.</li></ul>'},
+  {n:"jit", ic:"stamp", s:"compiles it", b:'<p>A cook needs flour, eggs and milk. Without a plan, it takes one walk to the store for each.</p><div class="fx-chef"><div>'+kitchen("fx-walk3")+'<b>Three trips</b></div></div>',
+    q:"How can the cook be faster, with the same recipe?", o:["Read the whole recipe first, then get it all in one trip","Walk to the store faster"], w:"Still three trips.", e:"That's what a <b>compiler</b> does with your code.",
+    a:'<div class="fx-chef"><div>'+kitchen("fx-walk3")+'<b>Without jit:</b> three trips</div><div>'+kitchen("fx-walk1")+'<b>With jit:</b> one trip</div></div><ul><li>'+cd("jit")+' = <b>just in time</b>. It compiles your function when you first use it.</li><li>The compiler is '+gl("XLA")+' (Accelerated Linear Algebra). It <b>fuses</b> steps, so fewer results have to be written to memory in between.</li><li>XLA also makes NumPy code run on <b>GPUs and TPUs</b>.</li></ul><pre class="term">@jit\ndef update(params, x, y):\n    ...</pre><p><b>Four characters</b> at the top. In the material\'s example (digits from '+gl("MNIST")+'), one round of training went from:</p><div class="fx-bars"><div><span>without jit</span><i style="width:100%"></i><b>22 s</b></div><div class="q"><span>with '+cd("@jit")+'</span><i style="width:36%"></i><b>8 s</b></div></div>'},
+  {n:"vmap", ic:"tray", s:"does a whole batch", b:'<p>Your function looks at <b>one</b> photo.</p>'+row(1, "picture")+boxf("code", "predict(photo)")+'<p>Now there are eight.</p>'+row(8, "picture"),
+    q:"What's the easiest way?", o:["Wrap the function, so it takes the whole tray at once","Write a second function, for eight photos"], w:"It works, but then you have two functions to look after. And tomorrow there are nine photos.", e:cd("vmap(predict)")+" does it for you, for a batch of any size.",
+    a:row(8, "picture", "run all")+boxf("tray", "vmap(predict)")+row(8, "label", "run all")+'<ul><li>vmap = <b>automatic vectorisation</b>. You write the function for one example; it handles a <b>batch</b>.</li></ul>'},
+  {n:"pmap", ic:"chips", s:"uses many chips", b:'<p>One TPU core works on a big job. Seven others do nothing.</p>'+row(8, "chip").replace(/style="--n:[1-7]"/g, 'style="opacity:.2"')+'<p class="fx-lab">1 of 8 cores at work</p>',
+    q:"How do you put all eight to work?", o:["Run the same function on every core, each with its own part of the data","Run it eight times on the first core"], w:"Then the other seven still do nothing.", e:cd("pmap(f)")+" copies the function to every device and runs them <b>in parallel</b>.",
+    a:row(8, "chip", "run all")+'<p class="fx-lab">8 of 8 cores at work</p><ul><li>pmap compiles with XLA too, then runs on several <b>GPUs or TPU cores</b> at the same time.</li><li><b>vmap or pmap?</b> V for one <b>v</b>ery full tray on one device. P for <b>p</b>arallel devices.</li></ul>'}
+];
+function u8(el, done){
+  el.innerHTML = MS.card("Play", "JAX: four little machines", '<p>'+gl("JAX")+' comes from <b>Google Research</b>. You keep writing NumPy-style code. Then you put your function in a machine, and a better function comes out. <b>Try all four.</b></p><div class="fx-mach">'+MACH.map((m,i) => '<button type="button" data-m="'+i+'">'+MS.icon(m.ic, true)+m.n+'<small>'+m.s+'</small></button>').join("")+'</div><div class="fx-room" hidden></div><div class="z2"></div>');
+  const seen = new Set(), R = $(el, ".fx-room");
+  function open(i){ const m = MACH[i]; $$(el, "[data-m]").forEach((x,j) => x.classList.toggle("on", j === i)); R.hidden = false;
+    if(seen.has(i)){ R.innerHTML = '<h3 class="fx-h">'+m.n+'</h3>'+m.a; return; }
+    R.innerHTML = '<h3 class="fx-h">'+m.n+'</h3>'+m.b+'<div class="q"></div><div class="af"></div>';
+    MS.mcq($(R, ".q"), {q:m.q, options:[{t:m.o[0], ok:true, e:m.e},{t:m.o[1], ok:false, e:m.w}]}, () => { $(R, ".af").innerHTML = m.a; seen.add(i); $(el, '[data-m="'+i+'"]').classList.add("seen");
+      if(seen.size === 4){ $(el, ".z2").innerHTML = MS.exam("JAX is <b>a research project, not an official Google product</b>. Expect bugs. The team keeps a <b>\"gotchas\" notebook</b> with common pitfalls.")+MS.today("JAX has grown into one of the big tools for large models, but its own page still says the same. That page now names grad, jit and vmap as the core. For several devices, JAX recommends "+gl("shard_map")+" for new code. <b>pmap still exists, and the exam asks about it.</b>"); done(); } }); }
+  $$(el, "[data-m]").forEach(b => b.onclick = () => open(+b.dataset.m));
+}
+/* ---------- 9: live Python ---------- */
+const MINI = document.getElementById("minijax-src").textContent;
+const SETUP = 'import sys as _sys, types as _types\n_m = _types.ModuleType("minijax")\nexec('+JSON.stringify(MINI)+', _m.__dict__)\n_sys.modules["minijax"] = _m\ndel _m\n';
+const PROBE1 = '__import__("json").dumps([[float(p) if abs(p) < 1e9 else None for p in path], [[x/4, float(demand(x/4))] for x in range(-40, 121)]])';
+const PROBE2 = '__import__("json").dumps([slow, fast, len(temps)])';
+function curve(host, d, tag){
+  if(!d || !d[1] || d[1].some(p => !isFinite(p[1]))){ host.innerHTML = ""; return; }
+  const C = d[1], ys = C.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), X = x => 40+(Math.max(-10, Math.min(30, x))+10)/40*340, Y = y => 170-(y-lo)/((hi-lo) || 1)*140, at2 = x => { const i = Math.max(0, Math.min(160, (x+10)*4)), a = Math.floor(i), b = Math.min(160, a+1); return ys[a]+(ys[b]-ys[a])*(i-a); };
+  const P = d[0].map(x => x === null ? 30 : x), out = P.some(x => x < -10 || x > 30);
+  host.innerHTML = '<svg class="fx-curve" viewBox="0 0 400 205" role="img" aria-label="Your curve, with a ball that follows the steps"><path d="M'+C.map(p => X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join("L")+'" stroke="var(--core)" stroke-width="3.500" fill="none"/>'+[-10,0,10,20,30].map(t => '<text x="'+X(t)+'" y="198" text-anchor="middle">'+t+' °C</text>').join("")+'<text x="46" y="16">demand (kW)</text><g class="tr"></g><circle class="ball" r="9" fill="#c8323c" stroke="#fff" stroke-width="2"/></svg><p class="small k-w" aria-live="polite"></p>';
+  const ball = $(host, ".ball"), tr = $(host, ".tr"), w = $(host, ".k-w"), put = x => { ball.setAttribute("cx", X(x)); ball.setAttribute("cy", Y(at2(x))-9); };
+  put(P[0]); const N = P.length-1, t0 = performance.now(), T = still ? 0 : Math.min(4000, N*180); host.dataset.t = tag;
+  (function fr(now){ if(host.dataset.t !== tag || !ball.isConnected) return; const q = T ? Math.min(1, (now-t0)/T) : 1, i = Math.min(N, Math.max(0, q)*N), a = Math.floor(i), b = Math.min(N, a+1); put(P[a]+(P[b]-P[a])*(i-a)); tr.innerHTML = P.slice(0, a+1).map(x => '<circle cx="'+X(x)+'" cy="'+Y(at2(x))+'" r="3" fill="#c8323c" opacity=".5"/>').join("");
+    if(q < 1) requestAnimationFrame(fr); else w.innerHTML = out ? "The ball jumped off the picture: the steps are <b>too big</b>." : "The ball stopped at <b>"+P[N].toFixed(1)+" °C</b> after "+N+" steps."; })(performance.now());
+}
+function u9(el, done){
+  el.innerHTML = MS.card("Live Python", "Let the ball roll",
+    '<p><b>Box 1: grad.</b> This curve shows how much power one street uses at each temperature. The ball starts at 0 °C. <b>Each step, '+cd("grad")+' tells it which way is down.</b></p><div class="b1"></div><div class="pc" aria-live="off"></div>'+
+    '<div class="n2" hidden><p><b>Box 2: vmap.</b> Now 200,000 temperatures. First one by one, then the whole batch at once. <b>The times are real</b>, measured on your own device.</p><div class="b2"></div><div class="pr"></div></div>'+
+    '<p class="small">'+cd("minijax")+' is our teaching toy, not JAX. Its '+cd("grad")+' really works backwards. Its '+cd("vmap")+' lets NumPy do the batch. It has no '+cd("jit")+' or '+cd("pmap")+'.</p>');
+  const F = s => 'from minijax import grad\n\ndef demand(t):          # made-up: kW at t degrees\n    return 0.4 * t**2 - 6 * t + 80\n\nslope = grad(demand)\n\nt = 0.0\nstep = '+s+'            # how far the ball goes\npath = [t]\nfor i in range(20):\n    t = t - step * slope(t)\n    path.append(t)\n\nprint("stopped at", round(t, 2), "°C")\nprint("slope there:", round(slope(t), 2))';
+  let n = 0;
+  MS.pybox($(el, ".b1"), {setup:SETUP, code:F("0.02"), goal:"abs(slope(t)) < 0.05", goalText:"change "+cd("step")+" until the ball stops at the lowest point, where the slope is 0.", showMe:F("1.0"), probe:PROBE1,
+    onRun:d => curve($(el, ".pc"), d, "r"+(++n)),
+    done:"Too small, and it doesn't get there. Too big, and it jumps away. That's the <b>learning rate</b> from Lesson 2. Now change the curve as well, if you like."
+  }, () => {
+    $(el, ".n2").hidden = false;
+    MS.pybox($(el, ".b2"), {setup:SETUP, runOnly:true, packages:["numpy"], loadMsg:"Loading NumPy… (about 3 MB, first time only)", probe:PROBE2,
+      code:'import time\nimport numpy as np\nfrom minijax import vmap\n\ndef demand(t):\n    return 0.4 * t**2 - 6 * t + 80\n\ntemps = np.linspace(-10, 30, 200_000)\n\nstart = time.perf_counter()\none_by_one = [demand(t) for t in temps]\nslow = time.perf_counter() - start\n\nstart = time.perf_counter()\nwhole_batch = vmap(demand)(temps)\nfast = time.perf_counter() - start\n\nprint("same answers:", np.allclose(one_by_one, whole_batch))',
+      onRun:d => { const h = $(el, ".pr"); if(!d || !(d[0] > 0)){ h.innerHTML = ""; return; } const ms = x => x*1000 < 1 ? "under 1 ms" : Math.round(x*1000)+" ms", r = d[0]/Math.max(d[1], .001);
+        h.innerHTML = '<div class="fx-bars"><div><span>One by one</span><i style="width:100%"></i><b>'+ms(d[0])+'</b></div><div class="q"><span>'+MS.icon("tray")+'Whole batch</span><i style="width:'+Math.max(.5, Math.min(100, d[1]/d[0]*100))+'%"></i><b>'+ms(d[1])+'</b></div></div><p>'+(r >= 2 ? 'The batch was <b>'+(d[1] < .001 ? "more than " : "about ")+Math.round(r)+' times faster</b> on your device.' : 'Not much between them this time. Run it again.')+'</p>'; },
+      done:"Same function, same answers. Real JAX goes further: it compiles the batch with XLA, for a GPU or TPU."
+    }, done);
+  });
+}
+/* ---------- 10: the words behind the machines. The sums of the little model are really worked out */
+const N3 = v => (Math.round(v*100)/100).toFixed(2).replace(/\.?0+$/, "");
+const BP = (() => { const x = [4,2], w = [1,1,2], real = 9, run = w => { const s = w[0]*x[0]+w[1]*x[1]; return {s, y:s*w[2]}; }, a = run(w), e = a.y-real, back = e*w[2], g = [back*x[0], back*x[1], e*a.s], w2 = w.map((v,i) => v-.009*g[i]); return {x, w, real, a, e, back, g, w2, b:run(w2)}; })();
+const HOUSE = '<path d="M-13 1L0-11 13 1V13H-13z" fill="#f0a868" stroke="#8a4a10" stroke-width="1.500"/><rect x="-4" y="3" width="8" height="10" fill="#8a4a10"/>', CAR = '<path d="M-15 6v-6l4-1 4-7h13l5 7 4 1v6z" fill="#4453c4" stroke="#2b2f45" stroke-width="1.300"/><path d="M-5-1l3-5h3v5zM3-1v-5h3l4 5z" fill="#dbe6fb"/><circle cx="-8" cy="7" r="3.500" fill="#2b2f45"/><circle cx="8" cy="7" r="3.500" fill="#2b2f45"/>';
+const PT = {home:[42,56], car:[42,176], sum:[180,116], out:[306,116], w0:[110,83], w1:[110,149], w2:[243,116]};
+function net(k){
+  const nw = k >= 5, w = nw ? BP.w2 : BP.w, r = k >= 6 ? BP.b : BP.a, sum = k >= 0 && k !== 5, out = k >= 1 && k !== 5;
+  const chip = (to, from, t, c) => '<g class="fx-mv" style="--a:'+(PT[from][0]-PT[to][0])+'px;--b:'+(PT[from][1]-PT[to][1])+'px"><g transform="translate('+PT[to][0]+' '+(PT[to][1]-31)+')"><rect x="-'+(t.length*3.6+8)+'" y="-11" width="'+(t.length*7.2+16)+'" height="21" rx="10" fill="'+c+'"/><text y="4" fill="#fff" style="fill:#fff">'+t+'</text></g></g>';
+  const line = (a, b, hot) => '<path d="M'+PT[a].join(" ")+'L'+PT[b].join(" ")+'" class="fx-ln'+(hot ? " "+hot : "")+'"/>';
+  const back1 = k === 3, back2 = k === 4, f1 = k === 0 || k === 6, f2 = k === 1 || k === 6;
+  const knob = (i, on) => '<g transform="translate('+PT["w"+i].join(" ")+')"><rect x="-25" y="-14" width="50" height="28" rx="8" class="fx-kn'+(on ? " hot" : "")+(k === 5 ? " new" : "")+'"/><text y="4">× '+N3(w[i])+'</text></g>';
+  const node = (p, t, v) => '<g transform="translate('+PT[p].join(" ")+')"><circle r="24" class="fx-nd"/><text y="'+(v === "" ? 4 : 5)+'" class="big">'+(v === "" ? "?" : v)+'</text><text y="40">'+t+'</text></g>';
+  return '<svg class="fx-map fx-net" viewBox="0 0 360 232" role="img" aria-label="A model with three weights: homes and cars go in, power comes out">'+line("home","sum", f1 ? "go" : back2 ? "bk" : "")+line("car","sum", f1 ? "go" : back2 ? "bk" : "")+line("sum","out", f2 ? "go" : back1 ? "bk" : "")+
+    '<g transform="translate(42 50)">'+HOUSE+'<text y="31">4 homes</text></g><g transform="translate(42 172)">'+CAR+'<text y="28">2 cars</text></g>'+
+    node("sum", "sum", sum ? N3(k === 6 ? Math.round(r.s*10)/10 : r.s) : "")+node("out", "power (kW)", out ? N3(k === 6 ? Math.round(r.y*10)/10 : r.y) : "")+knob(0, back2)+knob(1, back2)+knob(2, back1)+
+    (k >= 2 ? '<text x="306" y="196" style="fill:var(--ok)">really: '+BP.real+' kW</text>' : '')+
+    (k === 0 ? chip("sum","home","4",  "#1f7a6f")+chip("sum","car","2","#1f7a6f").replace("translate(180 85)","translate(212 92)") : k === 1 ? chip("out","sum","6","#1f7a6f") : k === 2 ? chip("out","out","3 too much","#b3263a") : k === 3 ? chip("w2","out","share "+BP.g[2],"#b3263a") : k === 4 ? chip("w0","sum","share "+BP.g[0],"#b3263a")+chip("w1","sum","share "+BP.g[1],"#b3263a").replace("translate("+PT.w1[0]+" "+(PT.w1[1]-31)+")","translate("+PT.w1[0]+" "+(PT.w1[1]+30)+")") : k === 6 ? chip("out","out","just right","#1f7a6f") : "")+'</svg>';
+}
+function u10(el, done){
+  el.innerHTML = MS.card("Play", "The words behind the machines", '<p>In Part 9 the ball had <b>one</b> number to change. A real model has millions. <b>How does each one find out what to do?</b> Here\'s a tiny model with three weights. It guesses how much power a street needs.</p><div class="n">'+net(-1)+'</div><div class="s1"></div><div class="q fx-gap" hidden></div><div class="s2 fx-gap" hidden></div><div class="z2" hidden></div><div class="z3" hidden></div>');
+  const show = k => { $(el, ".n").innerHTML = net(k); };
+  MS.stepper($(el, ".s1"), {show, lastLabel:"Who's to blame?", caps:[
+    "<b>Forwards.</b> Every number is multiplied by the weight on its line. 4 homes × 1, plus 2 cars × 1, makes <b>6</b>.",
+    "On to the last weight: 6 × 2 = <b>12</b>. That's the model's answer: 12 kW.",
+    "But the street really used <b>9 kW</b>. The answer is <b>3 too high</b>."]}, () => {
+      const q = $(el, ".q"); q.hidden = false; MS.mcq(q, {q:"Look at the two weights on the left. Both are 1. Which one did more to make the answer too high?", options:[
+        {t:"The weight for the homes", ok:true, e:"4 homes go through it, and only 2 cars through the other. So it pushed the answer up twice as much."},
+        {t:"The weight for the cars", ok:false, e:"Only 2 go through it. Through the homes' weight go 4."},
+        {t:"Both just as much", ok:false, e:"The weights are the same, but the numbers that go through them aren't."}]}, () => {
+          const s = $(el, ".s2"); s.hidden = false; $(el, ".s1").hidden = true; s.append($(el, ".n")); /* the picture moves along, so it stays next to its steps */ MS.stepper(s, {show:k => show(k+3), lastLabel:"Got it", caps:[
+            "<b>Now backwards.</b> The mistake, 3, goes back to the <b>last</b> weight first. A 6 went through it, so its share is 3 × 6 = <b>18</b>.",
+            "Then one step further back. The mistake passes the weight of 2 on its way, so it's now 3 × 2 = 6. The homes' weight gets 6 × 4 = <b>24</b>, the cars' weight 6 × 2 = <b>12</b>. You were right about the homes.",
+            "Every weight takes a <b>small step down</b>. The bigger its share, the bigger its step.",
+            "Run it again: <b>9 kW</b>. One trip forwards, one trip back, and every weight knew what to do."]}, trays); }); });
+  let once = false;
+  function trays(){ if(once) return; once = true; const z = $(el, ".z2"); z.hidden = false; let run = 0; const seen = new Set();
+    z.innerHTML = '<div class="af"></div><h3 class="fx-h">vmap or pmap?</h3><p>There are <b>80 photos</b> to label. Your function does one at a time. <b>Try all four ways, and count the turns.</b></p><div class="fx-ways">'+[["code","One by one"],["tray","vmap"],["chips","pmap"],["rocket","Both"]].map((x,i) => '<button type="button" data-w="'+i+'">'+MS.icon(x[0], true)+x[1]+'</button>').join("")+'</div><div class="fx-floor"></div><p class="k-f" aria-live="polite"></p>';
+    $(z, ".af").innerHTML = MS.exam("This is <b>"+gl("back-propagation")+"</b>: the mistake travels back from the answer, and every weight gets its share. It's the same as <b>reverse mode</b>, and it's what "+cd("grad")+" does.");
+    const W = [["1 chip",1,1,80,"<b>80 turns.</b> One chip, one photo each time."],["1 chip, one full tray",1,80,1,"<b>1 big turn.</b> vmap gives one chip the <b>whole tray</b> at once. A full tray takes a bit longer than one photo, but nothing like 80 turns."],["8 chips",8,1,10,"<b>10 turns.</b> pmap puts <b>eight chips</b> to work at the same time. Each has its own ten photos, and does them one by one."],["8 chips, each with a tray",8,10,1,"<b>1 small turn.</b> Eight chips, and each takes its own tray of ten at once. For a really big job, you use both."]];
+    const floor = (chips) => { const per = 80/chips; $(z, ".fx-floor").className = "fx-floor c"+chips; $(z, ".fx-floor").innerHTML = Array.from({length:chips}, () => '<div class="fx-st">'+MS.icon("chip")+'<span>'+Array.from({length:per}, () => '<i>'+MS.icon("picture")+'</i>').join("")+'</span></div>').join(""); };
+    floor(1);
+    $$(z, "[data-w]").forEach(b => b.onclick = () => { const w = +b.dataset.w, me = ++run, [, chips, tray, turns, t] = W[w]; $$(z, "[data-w]").forEach(x => x.classList.toggle("on", x === b)); floor(chips); const S = $$(z, ".fx-st").map(s => $$(s, "i")); let n = 0; const f = $(z, ".k-f");
+      const step = () => { if(me !== run) return; S.forEach(a => a.slice(n*tray, (n+1)*tray).forEach(i => { i.innerHTML = MS.icon("label"); i.className = "ok"; })); n++; f.innerHTML = "Turn "+n; if(n < turns) setTimeout(step, still ? 0 : turns > 20 ? 45 : 250); else { f.innerHTML = MS.tick(true)+t; b.classList.add("seen"); seen.add(w); if(seen.size === 4) words(); } };
+      f.innerHTML = "Ready…"; setTimeout(step, still ? 0 : 500); });
+  }
+  let last = false;
+  function words(){ if(last) return; last = true; const z = $(el, ".z3"); z.hidden = false; z.innerHTML = MS.exam("<b>vmap</b> = automatic vectorisation: a whole <b>batch</b>. <b>pmap</b> = in parallel over several <b>devices</b>.")+'<h3 class="fx-h">Now match the words</h3><div class="m"></div>';
+    MS.match($(z, ".m"), {pairs:[["Back-propagation","The mistake travels back, and every weight gets its share"],["Vectorisation","Do a whole tray at once instead of one by one"],["Compile","Read all the steps first, and make one fast version of them"],["Batch","A group of examples that go through together"],["Device","One GPU or TPU core that does the work"],["TPU core","One of the workers inside Google\'s own chip"]],
+      after:sayBox("Now you know every word in the sort. On you go!")}, done); }
+}
+/* ---------- 11 ---------- */
+function u11(el, done){
+  const i = (n, t, col) => ({t:MS.icon(n)+t, col});
+  el.innerHTML = MS.card("Sort", "Which JAX machine?", '<p>Sort all eight. Not sure any more?</p><details class="fx-look"><summary>Look back at the four machines</summary><div class="fx-lk">'+MACH.map((m,k) => '<div>'+MS.icon(m.ic, true)+'<b>'+m.n+'</b><span>'+["Finds the slope, so a model knows how to learn.","Compiles your function first, so it runs faster.","Gives one device a whole tray of examples.","Puts several devices to work at the same time."][k]+'</span></div>').join("")+'</div></details><div class="s"></div><div class="z2 whole" hidden></div>');
+  MS.sort($(el, ".s"), {
+    columns:[{id:"g", name:"grad", c:"var(--core)"},{id:"j", name:"jit", c:"var(--deep)"},{id:"v", name:"vmap", c:"var(--found)"},{id:"p", name:"pmap", c:"var(--adv)"}],
+    items:[i("loop","Back-propagation","g"),i("stamp","Compile my function with XLA","j"),i("tray","Make a one-example function handle a batch","v"),i("chips","Run on eight TPU cores at once","p"),i("bolt","22 s → 8 s per round","j"),i("slope","The slope of a slope","g"),i("picture","Automatic vectorisation","v"),i("chip","In parallel on several GPUs","p")],
+    allRight:"All eight right: grad to learn, jit for speed, vmap for batches, pmap for many devices."
+  }, () => { const z = $(el, ".z2"); if(z.firstChild) return; z.hidden = false; z.innerHTML = '<h3 class="fx-h">Forward or backward?</h3><p>A model has <b>a million weights</b> going in, and <b>one number</b> coming out: how wrong it is.</p><div class="q"></div><div class="y"></div>';
+    MS.mcq($(z, ".q"), {q:"Which way finds all the slopes fastest?", options:[{t:"Backwards (reverse mode)", ok:true, e:"One trip back from that one number gives the slope of <b>every</b> weight."},{t:"Forwards (forward mode)", ok:false, e:"Forward needs a trip for each input. That's a million trips."}]}, () => {
+      $(z, ".y").innerHTML = MS.exam("<b>Reverse mode</b>: many inputs, few outputs. So it's the one for training, and it's what grad uses. <b>Forward mode</b>: few inputs.")+'<h3 class="fx-h">Two more with two answers</h3>'+two([
+        ["What does vmap do?","It turns a function for one example into one for a batch","It spreads the work over several devices or cores","The <b>batch</b>. Spreading over devices is <b>pmap</b>\'s job."],
+        ["What does JAX run on?","GPUs and TPUs, through XLA","GPUs, TPUs and CPUs. (The introduction says only CPUs and GPUs.)","All three are right. If only one pair is there, look for <b>GPUs and TPUs</b>."]]); count(z, 2, done); }); });
+}
+const PRACTICE = MS_BANK["l9b-ios-jax"]; /* the questions live in assets/bank.js */
+function u12(el, done){
+  el.innerHTML = MS.card("Exam practice", "Eight exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 5 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice($(el, ".p"), {id:"l9b-ios-jax", questions:PRACTICE, passAt:5,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+const chain = a => '<span class="fx-f">'+a.map(x => '<span>'+MS.icon(x[0])+x[1]+'</span>').join(" → ")+'</span>';
+function u13(el, done){
+  el.innerHTML = MS.card("Recap", "Say it, then flip it", '<p>Say each answer out loud, then turn the card.</p><div class="f"></div><div class="casefile">'+MS.char("gevel","The app puts a box round the card, and the research team's experiments run faster. <b>Case closed.</b>")+'</div>');
+  MS.flipcards($(el, ".f"), {cards:[
+    {q:"What does a detector give you that a classifier doesn't?", a:"The place: a bounding box, as well as the label."},
+    {q:"From photo to training file: which formats?", a:chain([["boxed","photo with a box"],["code","Pascal VOC (XML)"],["pile","TFRecord"]])},
+    {q:"What goes into Cloud Storage before training?", a:"The trained checkpoints, the TFRecord files (training and test) and a config file."},
+    {q:"Follow the photo, from the app and back.", a:chain([["phone","Swift app"],["bucket","Firebase Storage"],["bolt","Cloud Function"],["brain","ML Engine"],["database","Firestore"],["phone","app"]])},
+    {q:"When is a box drawn, and with what?", a:"When the model is more than 70% sure. With ImageMagick."},
+    {q:"Name JAX's four machines.", a:'<span class="fx-f"><span>'+MS.icon("slope")+'grad: slope</span><span>'+MS.icon("stamp")+'jit: compile</span><span>'+MS.icon("tray")+'vmap: batch</span><span>'+MS.icon("chips")+'pmap: devices</span></span>'},
+    {q:"What does XLA do?", a:"It's a compiler for linear algebra. It fuses steps, and it runs NumPy code on GPUs and TPUs."},
+    {q:"What did @jit save, and what is JAX officially?", a:"22 seconds a round became 8. A research project, not an official Google product."}
+  ], after:MS.today("Cloud ML Engine is now part of Gemini Enterprise Agent Platform. A small detector can also run on the phone itself.")+sayBox("Next lesson: let Google build the model for you. AutoML.")}, done);
+}
+MS.lesson({
+  hold:{"bounding box":3, "transfer learning":3, "TensorFlow Object Detection API":3, "Pascal VOC":4, "TFRecord":4, "TensorFlow Lite":7, "JAX":8}, id:"l9b-ios-jax", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12,u13],
+  tips:["Press the button and watch the photo.","What, or where?","Data first, app last.","Drag from one corner to the opposite one.","Hide the card slowly. When does it give up?","What wakes the function up?","Where did the photo go?","One function goes in, a better one comes out.","Try a bigger step. Then a much bigger one.","Follow the mistake back.","Learn, compile, batch, or spread?","Each option on its own.","Answer out loud before you turn the card."],
+  finishTitle:"Lesson 9b complete", finishText:'Next: <a href="10a-automl.html">Lesson 10a, AutoML for images and tables</a>. Or back to the <a href="index.html">course home</a>.',
+  finishSay:"Boxes drawn, NumPy flying!", welcome:"Welcome! Today: a phone app that finds things, and faster NumPy.",
+  prev:{href:"09a-hub-js.html", label:"Lesson 9a: TensorFlow Hub and the browser"}, next:{href:"10a-automl.html", label:"Lesson 10a: AutoML for images and tables"}
+});
+})();
+</script>
+</body>
+</html>

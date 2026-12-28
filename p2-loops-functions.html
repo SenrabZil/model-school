@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P2 · Loops and functions · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Python refresher P2: loops, if and else, and functions, with live Python in your browser.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 0 · Start here · Python refresher P2 · about 20 minutes</div>
+    <h1>Loops and functions</h1>
+    <p class="sub">How to make Python repeat, decide, and reuse a recipe.</p>
+  </div>
+</main>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/python.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Python runs in your browser (Pyodide). Examples are made up."});
+const DEMAND = "demand = [300, 285, 278, 275, 280, 300, 350, 410, 430, 415, 400, 390,\n          385, 380, 385, 400, 440, 500, 520, 505, 470, 420, 370, 330]";
+const code = s => '<pre class="code">'+s.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</pre>';
+
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "A thousand payments",
+    '<div class="casefile">'+MS.char("gevel","Every hour, a thousand payments pass my door. Checking them one by one would take all day. <b>Can Python check them all for me?</b>")+'</div>'+
+    sayBox("Yes: with a loop, an <span class=\"cd\">if</span>, and a function. By the end of this lesson you'll have written a tiny fraud checker."));
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "Do it 24 times?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"You want the total of 24 hourly values. Which is the better way?",
+    options:[
+      {t:"Write 24 additions by hand", ok:false, e:"It works, but it's slow, easy to get wrong, and breaks the moment there are 25 values."},
+      {t:"Tell Python to go through the list and add each value", ok:true, e:"That's a loop. The same three lines work for 24 values or 24 million."},
+      {t:"You can't add up a list in Python", ok:false, e:"You can, with a loop or with sum()."}
+    ]
+  }, done);
+}
+function u3(el, done){
+  const V = [300,285,278,275,280,300];
+  el.innerHTML = MS.card("Visual", "Watch a loop run",
+    code("total = 0\nfor mwh in demand:\n    total = total + mwh")+
+    '<div class="boxes">'+V.map((d,i) => '<span class="bx" data-i="'+i+'">'+d+'<small>'+i+'</small></span>').join("")+'</div><p class="runtot">total = 0</p><div class="stp"></div>');
+  const tot = el.querySelector(".runtot"), bx = el.querySelectorAll(".bx");
+  const caps = ["<span class=\"cd\">total</span> starts at 0. The loop hasn't started.",
+    "First pass: <span class=\"cd\">mwh</span> is 300, so total becomes 0 + 300 = 300.",
+    "Second pass: <span class=\"cd\">mwh</span> is 285, so total becomes 300 + 285 = 585.",
+    "And so on, one box at a time. Third pass: 585 + 278 = 863.",
+    "After the last box: total is 1,718. The loop stops by itself.",
+    "<b>The indent matters.</b> The indented line runs once per box. A line that isn't indented runs once, after the loop."];
+  const at = [-1,0,1,2,5,5], tv = [0,300,585,863,1718,1718];
+  MS.stepper(el.querySelector(".stp"), {caps, lastLabel:"Done", show(s){
+    bx.forEach((b,i) => { b.classList.toggle("hi", i === at[s] && s < 5); b.classList.toggle("dim", at[s] >= 0 && s < 5 && i > at[s]); });
+    tot.textContent = "total = "+tv[s].toLocaleString("en-GB");
+  }}, done);
+  el.querySelector(".card").insertAdjacentHTML("afterbegin","");
+}
+function u4(el, done){
+  el.innerHTML = MS.card("Live Python", "Total the day with a loop", '<p>Fill in the line inside the loop, keeping its 4-space indent.</p><div class="pb"></div>');
+  MS.pybox(el.querySelector(".pb"), {
+    code:DEMAND+"\ntotal = 0\nfor mwh in demand:\n    # add mwh to total here\n    \nprint(total)",
+    goal:"total == 9218", goalText:"<span class=\"cd\">total</span> should be 9,218, worked out with the loop.",
+    showMe:DEMAND+"\ntotal = 0\nfor mwh in demand:\n    # add mwh to total here\n    total = total + mwh\nprint(total)",
+    done:"Same answer as <span class=\"cd\">sum(demand)</span>. Now you know what <span class=\"cd\">sum</span> does inside."
+  }, done);
+}
+function u5(el, done){
+  el.innerHTML = MS.card("Live Python", "Making decisions: if",
+    code('if payment["amount"] > 10000:\n    print("Check this one")\nelse:\n    print("Fine")')+
+    '<p><span class="cd">&gt;</span> greater than · <span class="cd">&lt;</span> less than · <span class="cd">&gt;=</span> at least · <span class="cd">==</span> equal to · <span class="cd">!=</span> not equal. Combine with <span class="cd">and</span> (both) and <span class="cd">or</span> (either).</p>'+
+    '<p><b>Your turn.</b> Write the condition after <span class="cd">if</span>.</p><div class="pb"></div>');
+  const P = 'payments = [\n    {"amount": 12500, "new_payee": True,  "hour": 14},\n    {"amount": 3300,  "new_payee": True,  "hour": 23},\n    {"amount": 2800,  "new_payee": False, "hour": 9},\n    {"amount": 45,    "new_payee": False, "hour": 1},\n    {"amount": 900,   "new_payee": True,  "hour": 2},\n]\ncount = 0\nfor p in payments:\n    # count it if it goes to a new payee AND (it\'s over 10,000 OR it\'s at night: hour 22 or later, or before 6)\n    if ';
+  MS.pybox(el.querySelector(".pb"), {
+    code:P+":\n        count = count + 1\nprint(count, \"payments to check\")",
+    goal:"count == 3", goalText:"<span class=\"cd\">count</span> should be 3.",
+    showMe:P+"p[\"new_payee\"] and (p[\"amount\"] > 10000 or p[\"hour\"] >= 22 or p[\"hour\"] < 6):\n        count = count + 1\nprint(count, \"payments to check\")",
+    done:"Gevelje's verdict: three to check, two let through. That's the morning sorted."
+  }, done);
+}
+function u6(el, done){
+  el.innerHTML = MS.card("Live Python", "Functions: name a recipe",
+    '<p>A '+gl("function")+' is a recipe with a name. You write it once with <span class="cd">def</span>, then use it as often as you like.</p>'+
+    code("def daily_total(values):\n    total = 0\n    for v in values:\n        total = total + v\n    return total")+
+    '<p><span class="cd">values</span> is the '+gl("argument")+': what you hand in. '+gl("return","return")+' hands the answer back.</p>'+
+    MS.char("gevel","Here's my suspicion score from Lesson 1, as a function. One line is missing: the night bit.")+'<div class="pb"></div>');
+  const F = 'def suspicion(p):\n    score = 0\n    if p["new_payee"]:\n        score = score + 0.55\n    if p["burst"]:\n        score = score + 0.50\n    score = score + min(p["amount"] / 10000, 1) * 0.35\n    # add 0.20 if it\'s at night\n';
+  const T = '    return score\n\ntest = {"amount": 3300, "new_payee": True, "burst": True, "night": True}\nprint(round(suspicion(test), 2))';
+  MS.pybox(el.querySelector(".pb"), {
+    code:F+"    \n"+T,
+    goal:'round(suspicion(test), 2) == 1.37 and round(suspicion({"amount": 3300, "new_payee": True, "burst": True, "night": False}), 2) == 1.17',
+    goalText:"the test payment should score 1.37 (and 1.17 if it weren't at night).",
+    showMe:F+'    if p["night"]:\n        score = score + 0.20\n'+T,
+    done:"That's the model from Lesson 1, as real code. Over 0.8: flag it."
+  }, done);
+}
+function u7(el, done){
+  el.innerHTML = MS.card("Order", "Build the function", '<p>Put the lines in order. The indentation is shown on each line.</p><div class="o"></div>');
+  const L = s => '<span class="cd cdl">'+s.replace(/^ +/, m => '<span class="ind">'+m+'</span>')+'</span>';
+  MS.order(el.querySelector(".o"), {
+    items:[[L("def count_big(payments):"),""],[L("    count = 0"),""],[L("    for p in payments:"),""],[L('        if p["amount"] > 10000:'),""],[L("            count = count + 1"),""],[L("    return count"),""]],
+    allRight:"A working function.",
+    feedback:"<span class=\"cd\">return</span> sits under <span class=\"cd\">def</span>, not inside the loop. Inside the loop, it would stop after the first payment."
+  }, done);
+}
+function u8(el, done){
+  el.innerHTML = MS.card("Check", "Spot the bug", '<div class="q1"></div><hr class="sep"><div class="q2"></div>');
+  let n = 0; const fin = () => { if(++n === 2) done(); };
+  MS.mcq(el.querySelector(".q1"), {multi:true,
+    q:'Question 1. This should total the list, but prints 330. Why?'+code("total = 0\nfor mwh in demand:\n    total = mwh\nprint(total)"),
+    options:[
+      {t:"Each pass replaces total instead of adding to it.", ok:true, e:"It should be total = total + mwh."},
+      {t:"330 is just the last value in the list.", ok:true, e:"So you see what the last pass stored."},
+      {t:"The loop only runs once.", ok:false, e:"It runs 24 times; each pass overwrites the one before."},
+      {t:"print is in the wrong place.", ok:false, e:"print after the loop is right."}
+    ]}, fin);
+  MS.mcq(el.querySelector(".q2"), {multi:true,
+    q:'Question 2. This function gives back None. Why?'+code("def double(x):\n    x * 2"),
+    options:[
+      {t:"There's no return, so nothing comes back.", ok:true, e:"Without return, a function gives back None."},
+      {t:"x * 2 isn't valid Python.", ok:false, e:"It's valid; the result is just thrown away."},
+      {t:"It should say return x * 2.", ok:true, e:"Yes, that's the fix."},
+      {t:"Functions can't do arithmetic.", ok:false, e:"They can."}
+    ]}, fin);
+}
+const Y = (t,e) => ({t, ok:true, e}), N = (t,e) => ({t, ok:false, e});
+function u9(el, done){
+  el.innerHTML = MS.card("Skills check", "Five quick questions", '<p>Tick all that apply. Aim for 3 or more.</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"p2-loops", passAt:3, questions:[
+    {q:'Which are true about <span class="cd">for v in values:</span>?', options:[Y("The indented lines run once for each item.","That's what a loop does."),Y("v takes each value in turn.","First the first value, then the second, and so on."),N("It runs only if values has 24 items.","It works for any number of items."),Y("It stops by itself after the last item.","No need to tell it to stop.")]},
+    {q:'<span class="cd">hour = 23</span>. Which are True?', options:[Y("hour >= 22","23 is at least 22."),Y("hour > 6 and hour < 24","Both parts are true."),N("hour == 22","23 isn't 22."),Y("hour < 6 or hour >= 22","The second part is true, and or needs only one.")]},
+    {q:"Which are true about functions?", options:[Y("def starts one.","def name(arguments):"),Y("return hands back the answer.","Without it you get None."),N("A function runs as soon as it's defined.","It runs only when it's called."),Y("The same function can be called many times.","That's the point of a recipe.")]},
+    {q:"Which are true about indentation inside a loop?", options:[Y("A line indented 4 spaces under for runs once per item.","It's inside the loop."),N("A line at the same level as for runs once per item.","It's outside the loop: it runs once, after it."),Y("An if inside the loop is indented 4 spaces, and its own lines 8.","Each level adds 4 spaces."),N("Mixing tabs and spaces is always fine.","Python may refuse to run. Stick to spaces.")]},
+    {q:'<span class="cd">def f(x): return x + 1</span>. What is <span class="cd">f(f(1))</span>?', options:[Y("3","f(1) is 2, and f(2) is 3."),N("2","That's only f(1)."),N("1","f adds one each time."),N("An error","Calling a function inside another is fine.")]}
+  ], msgFull:"All five! Loops and functions: sorted.", msgPass:"Good. Read the explanations for any you missed.", msgFail:"Not yet. Scroll back up, then try again."}, done);
+}
+function u10(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got",
+    '<ul class="recap"><li>A <b>loop</b> (<span class="cd">for v in values:</span>) repeats the indented lines once per item.</li>'+
+    '<li><b>if / else</b> makes decisions; <span class="cd">and</span> and <span class="cd">or</span> combine conditions.</li>'+
+    '<li>A <b>function</b> (<span class="cd">def name(arguments):</span> … <span class="cd">return answer</span>) is a reusable recipe.</li>'+
+    '<li><b>Indentation</b> decides what is inside a loop, an if or a function.</li></ul>'+
+    '<div class="casefile">'+MS.char("gevel","A loop to go through them all, an if to decide, and a function to score each one. A thousand payments checked before my coffee's cold. <b>Case closed.</b>")+'</div>'+
+    MS.char("wiek","Next, P3: three years of hourly data. Lists won't do. Time for pandas!"));
+  MS.onVisible(el, done);
+}
+MS.lesson({
+  id:"p2-loops", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10],
+  tips:["Answer Gevelje in the recap.","What happens if there are 25 values?","Watch what the indent does in the last step.","total = total + mwh, indented 4 spaces.","Brackets group the or part: new payee and (big or night).","Night means p[\"night\"] is True: if p[\"night\"]: then add 0.20.","Where must return sit?","Read the code line by line, as Python would.","Check each option on its own.","Keep practising in the Python boxes."],
+  finishTitle:"P2 complete", finishText:'Next: <a href="p3-pandas.html">P3, pandas basics</a>.',
+  finishSay:"P2 done. Loops and functions mastered!", welcome:"Welcome back! Today Python learns to repeat and decide.",
+  prev:{href:"p1-python-basics.html", label:"P1: Variables and lists"}, next:{href:"p3-pandas.html", label:"P3: pandas basics"}
+});
+})();
+</script>
+</body>
+</html>

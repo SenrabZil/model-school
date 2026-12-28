@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 8b · Keras and PyTorch · Model School</title>
+<meta name="claude:search" content="A Model School lesson on Keras and PyTorch, redesigned to be hands-on. Learners cut digits from a meter photo, explore and scale the pixel grid, tap a one-hot label, give each layer of a neural network its job, play with ReLU and softmax, build a compile line from code pieces and train a small network in the page, watching its decision boundary form. Duolingo-style exercises with exam practice for the Google Cloud Machine Learning certificate.">
+<meta name="description" content="From Data to Deep Learning. Lesson 8b of Model School, in the new hands-on style: build, compile and fit a neural network the Keras way, scale it up as an estimator, and run PyTorch on Google Cloud.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 3 · The toolbox · Lesson 8b · about 30 minutes</div>
+    <h1>Keras and PyTorch</h1>
+    <p class="sub">Build a neural network with your own hands, piece by piece.</p>
+  </div>
+</main>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script>
+/* A tiny neural network in plain JavaScript: Dense layers, ReLU, softmax, Adam. Seeded. */
+function rng(seed){ let s = seed >>> 0; return () => { s = (s*1664525 + 1013904223) >>> 0; return s/4294967296; }; }
+function makeData(n, seed){ const r = rng(seed), X = [], Y = [];
+  for(let i = 0; i < n; i++){ const x = r()*2-1, y = r()*2-1, d = Math.hypot(x, y); if(Math.abs(d - .62) < .05){ i--; continue; } X.push([x, y]); Y.push(d < .62 ? 1 : 0); }
+  return {X, Y}; }
+function Net(sizes, seed){
+  const r = rng(seed); this.L = [];
+  for(let l = 1; l < sizes.length; l++){ const a = sizes[l-1], b = sizes[l], lim = Math.sqrt(6/(a+b));
+    const W = Array.from({length:a}, () => Array.from({length:b}, () => (r()*2-1)*lim));
+    this.L.push({W, b:new Array(b).fill(0), mW:W.map(row => row.map(() => 0)), vW:W.map(row => row.map(() => 0)), mb:new Array(b).fill(0), vb:new Array(b).fill(0)}); }
+  this.t = 0;
+}
+Net.prototype.forward = function(x){
+  const acts = [x];
+  this.L.forEach((ly, k) => { const a = acts[acts.length-1], z = ly.b.slice();
+    for(let i = 0; i < a.length; i++) for(let j = 0; j < z.length; j++) z[j] += a[i]*ly.W[i][j];
+    if(k < this.L.length-1) acts.push(z.map(v => v > 0 ? v : 0));
+    else { const m = Math.max(...z), e = z.map(v => Math.exp(v-m)), s = e.reduce((p,q) => p+q, 0); acts.push(e.map(v => v/s)); } });
+  return acts;
+};
+Net.prototype.step = function(Xb, Yb, lr){
+  const gW = this.L.map(ly => ly.W.map(row => row.map(() => 0))), gb = this.L.map(ly => ly.b.map(() => 0));
+  for(let s = 0; s < Xb.length; s++){
+    const acts = this.forward(Xb[s]); let d = acts[acts.length-1].map((p, j) => (p - (j === Yb[s] ? 1 : 0))/Xb.length);
+    for(let k = this.L.length-1; k >= 0; k--){ const a = acts[k], ly = this.L[k];
+      for(let i = 0; i < a.length; i++) for(let j = 0; j < d.length; j++) gW[k][i][j] += a[i]*d[j];
+      for(let j = 0; j < d.length; j++) gb[k][j] += d[j];
+      if(k > 0){ const nd = new Array(a.length).fill(0); for(let i = 0; i < a.length; i++){ if(a[i] <= 0) continue; for(let j = 0; j < d.length; j++) nd[i] += ly.W[i][j]*d[j]; } d = nd; } } }
+  this.t++; const b1 = .9, b2 = .999, c1 = 1 - b1**this.t, c2 = 1 - b2**this.t;
+  this.L.forEach((ly, k) => {
+    ly.W.forEach((row, i) => row.forEach((w, j) => { const g = gW[k][i][j]; ly.mW[i][j] = b1*ly.mW[i][j] + (1-b1)*g; ly.vW[i][j] = b2*ly.vW[i][j] + (1-b2)*g*g; row[j] -= lr*(ly.mW[i][j]/c1)/(Math.sqrt(ly.vW[i][j]/c2) + 1e-8); }));
+    ly.b.forEach((w, j) => { const g = gb[k][j]; ly.mb[j] = b1*ly.mb[j] + (1-b1)*g; ly.vb[j] = b2*ly.vb[j] + (1-b2)*g*g; ly.b[j] -= lr*(ly.mb[j]/c1)/(Math.sqrt(ly.vb[j]/c2) + 1e-8); }); });
+};
+Net.prototype.evaluate = function(X, Y){ let loss = 0, ok = 0;
+  X.forEach((x, i) => { const p = this.forward(x).pop(); loss -= Math.log(Math.max(p[Y[i]], 1e-12)); if((p[1] > p[0] ? 1 : 0) === Y[i]) ok++; });
+  return {loss: loss/X.length, acc: ok/X.length}; };
+
+
+</script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts checked 19 December 2026. The meter photo, the pixel picture, the dots and the training runs are made up, but the network in part 7 really trains, in your browser."});
+const step = (html) => '<div class="step">'+html+'</div>';
+const beyond = (el) => { const t = el.querySelector(".tag"); if(t) t.classList.add("beyond"); };
+
+/* The big picture: an animated overview of the whole lesson, above part 1 */
+function heli(host){
+  const ic = {
+    photo:'<rect x="5" y="11" width="38" height="27" rx="5" fill="#8a8f98"/><rect x="9" y="15" width="30" height="19" rx="3" fill="#f1ede4"/><rect x="12" y="19" width="24" height="10" rx="2" fill="#1d1d1f"/><text x="24" y="27" text-anchor="middle" font-size="7.5" font-family="Consolas,monospace" fill="#ffd166">04719</text><circle cx="37" cy="9" r="4" fill="#ef476f"/>',
+    pix:[0,1,2,3].map(r => [0,1,2,3].map(c => { const on = [0,1,1,1, 0,0,1,0, 0,1,0,0, 0,1,0,0][r*4+c]; return '<rect x="'+(8+c*8.5)+'" y="'+(7+r*8.5)+'" width="7.5" height="7.5" rx="1.5" fill="'+(on ? ["#118ab2","#06a6d6","#073b4c"][(r+c)%3] : "#cfe8f3")+'"/>'; }).join("")).join(""),
+    layers:'<path d="M11 12 24 10M11 12 24 22M11 24 24 10M11 24 24 22M11 24 24 34M11 36 24 22M11 36 24 34M24 10 37 17M24 22 37 17M24 22 37 31M24 34 37 31" stroke="#9b5de5" stroke-width="1.4" opacity=".55"/>'+
+      [[11,12,"#9b5de5"],[11,24,"#9b5de5"],[11,36,"#9b5de5"],[24,10,"#f15bb5"],[24,22,"#f15bb5"],[24,34,"#f15bb5"],[37,17,"#fee440"],[37,31,"#fee440"]].map(([x, y, c]) => '<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="'+c+'" stroke="#5a189a" stroke-width="1"/>').join(""),
+    compile:'<g transform="translate(24 24)">'+[0,45,90,135,180,225,270,315].map(a => '<rect x="-2.5" y="-17" width="5" height="7" rx="1.5" fill="#f77f00" transform="rotate('+a+')"/>').join("")+'<circle r="11" fill="#fcbf49"/><circle r="4.5" fill="#f77f00"/></g>',
+    fit:'<rect x="5" y="6" width="38" height="36" rx="5" fill="#e9f7ef"/><path d="M9 38 H40 M9 38 V9" stroke="#6c757d" stroke-width="1.6"/><path d="M11 13 C17 28 23 32 39 34" fill="none" stroke="#ef476f" stroke-width="3" stroke-linecap="round"/><path d="M11 34 C18 20 26 16 39 13" fill="none" stroke="#06d6a0" stroke-width="3" stroke-linecap="round"/>',
+    cloud:'<path d="M13 35 h23 a8.5 8.5 0 0 0 0-17 a11.5 11.5 0 0 0-22-2 a8.5 8.5 0 0 0-1 19z" fill="#4285f4"/><circle cx="17" cy="28" r="3" fill="#ea4335"/><circle cx="24" cy="28" r="3" fill="#fbbc05"/><circle cx="31" cy="28" r="3" fill="#34a853"/>'
+  };
+  const ST = [
+    {i:"photo", col:"#ef476f", t:"Photo", p:"Part 3", c:"A customer photographs their meter. The reading is <b>04719</b>."},
+    {i:"pix", col:"#118ab2", t:"Pixels", p:"Part 3", c:"Each digit is cut out and turned into <b>64 numbers</b>: how dark each little square is."},
+    {i:"layers", col:"#9b5de5", t:"Layers", p:"Parts 4–5", c:"In Keras you <b>stack layers</b>. Each has a job: spot patterns, combine them, give the answer."},
+    {i:"compile", col:"#f77f00", t:"Compile", p:"Part 6", c:"You tell Keras how to learn: a <b>loss</b> (how wrong), an <b>optimiser</b> (how to fix it) and a <b>metric</b> to watch."},
+    {i:"fit", col:"#06a77d", t:"Train", p:"Part 7", c:"The network sees example after example and <b>nudges its dials</b>. The loss goes down, the accuracy goes up."},
+    {i:"cloud", col:"#4285f4", t:"Scale", p:"Parts 8–12", c:"Then you run it big on <b>Google Cloud</b>, meet <b>PyTorch</b> (same network, its own style) and find it a home."}
+  ];
+  host.innerHTML = '<div class="heli-top"><b>The big picture</b><button class="btn small ghost heli-play">▶ Play</button></div>'+
+    '<ol class="heli-track">'+ST.map((s, k) => '<li><button class="heli-st" style="--sc:'+s.col+'" data-k="'+k+'" aria-label="'+s.t+', '+s.p+'"><svg viewBox="0 0 48 48" aria-hidden="true">'+ic[s.i]+'</svg><b>'+s.t+'</b><small>'+s.p+'</small></button></li>').join("")+
+    '</ol><div class="heli-bar"><i></i></div><p class="heli-cap" aria-live="polite">Tap Play, or tap any step, to see where today\'s lesson goes.</p>';
+  const sts = host.querySelectorAll(".heli-st"), cap = host.querySelector(".heli-cap"), bar = host.querySelector(".heli-bar i"), play = host.querySelector(".heli-play");
+  let timer = null;
+  function show(k){ sts.forEach((b, j) => { b.classList.toggle("on", j === k); b.classList.toggle("past", j < k); });
+    bar.style.width = ((k+1)/ST.length*100)+"%"; cap.innerHTML = '<b>'+(k+1)+'. '+ST[k].t+'.</b> '+ST[k].c; }
+  function stop(){ clearInterval(timer); timer = null; play.textContent = "▶ Replay"; }
+  function run(){ stop(); let k = 0; show(0); play.textContent = "■ Stop";
+    timer = setInterval(() => { k++; if(k >= ST.length){ stop(); cap.innerHTML += ' <span class="small">Now let\'s build it.</span>'; return; } show(k); }, 3200); }
+  play.onclick = () => timer ? stop() : run();
+  sts.forEach(b => b.onclick = () => { stop(); show(+b.dataset.k); });
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!reduce && "IntersectionObserver" in window){
+    const io = new IntersectionObserver(es => { if(es.some(e => e.isIntersecting)){ io.disconnect(); setTimeout(run, 600); } }, {threshold:.6}); io.observe(host); }
+}
+
+
+/* 1 · Case file */
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "A neural network, quickly",
+    '<div class="casefile">'+MS.char("wiek","Customers without a smart meter now <b>photograph their meter</b> in our app. Our data scientist wants a small <b>neural network</b> to read the numbers, built <b>this week</b>. And the new hire only knows <b>PyTorch</b>. Help?")+'</div>'+
+    '<div class="heli" aria-label="The big picture of this lesson"></div>'+
+    sayBox("Today you'll build that network yourself, piece by piece, the Keras way. Then we'll find a home for PyTorch.")+
+    '<div class="whatk"><h4>What is Keras?</h4><div class="kflow">'+
+      '<div><b>You</b><span>write a few lines: which layers, in what order</span></div><i aria-hidden="true">→</i>'+
+      '<div><b>Keras</b><span>turns them into a network</span></div><i aria-hidden="true">→</i>'+
+      '<div><b>TensorFlow</b><span>does the heavy maths underneath</span></div></div>'+
+      '<p>Keras is a set of ready-made building blocks for neural networks, in Python. You choose the blocks and stack them; Keras and TensorFlow handle the maths. PyTorch does the same job in a different style. Lots of teams use one or the other.</p></div>');
+  heli(el.querySelector(".heli"));
+  MS.onVisible(el, done);
+}
+
+/* 2 · Meet Keras: match pairs */
+function u2(el, done){
+  el.innerHTML = MS.card("Match", "Meet Keras",
+    step('<p>Now the words the exam uses for '+gl("Keras")+'. Guess the pairs: wrong guesses are how you learn here.</p><div class="m"></div>'));
+  MS.match(el.querySelector(".m"), {pairs:[
+    ["Keras", "A high-level Python API for neural networks"],
+    ["tf.keras", "Keras inside TensorFlow, plus extra features"],
+    ["Standalone Keras", "The same API, as its own library"],
+    ["A Kaggle kernel", "Keras already installed: nothing to set up"],
+    ["User-friendly, modular, extensible", "How Keras is designed"]
+  ], after:sayBox("In the material, Keras is <b>built on top of TensorFlow</b>. Remember that phrase for the exam.")}, done);
+}
+
+/* 3 · From photo to pixels: cut, explore the grid, guess, divide, one-hot */
+const SEVEN = [0,0,0,0,0,0,0,0, 0,6,15,16,16,16,9,0, 0,1,4,4,9,16,6,0, 0,0,0,0,11,13,0,0, 0,0,0,4,16,5,0,0, 0,0,0,12,12,0,0,0, 0,0,2,16,6,0,0,0, 0,0,7,14,1,0,0,0];
+const READING = ["0","4","7","1","9"];
+function meterSVG(){
+  let d = '';
+  READING.forEach((n, i) => { const x = 55 + i*52;
+    d += '<g class="dg" data-i="'+i+'" tabindex="0" role="button" aria-label="Digit '+(i+1)+' of the reading: '+n+'">'+
+      '<rect x="'+x+'" y="73" width="44" height="54" rx="3" fill="#f7f5ef"/>'+
+      '<text x="'+(x+22)+'" y="114" text-anchor="middle" font-size="40" font-family="Consolas,monospace" fill="#1d1d1f">'+n+'</text>'+
+      '<rect class="fr" x="'+(x-3)+'" y="70" width="50" height="60" rx="4" fill="none"/></g>'; });
+  let sn = '';
+  "4471".split("").forEach((c, i) => { sn += '<text class="sn" data-c="'+c+'" x="'+(64+i*9)+'" y="164" font-size="11" fill="#6b675e" font-family="Consolas,monospace" tabindex="0" role="button" aria-label="Serial number digit '+c+'">'+c+'</text>'; });
+  return '<svg class="mphoto" viewBox="0 0 360 200" role="group" aria-label="Photo of a meter. The reading shows 0 4 7 1 9; there is glare on the last digit.">'+
+    '<defs><linearGradient id="mlight" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>'+
+    '<radialGradient id="mglare"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".6" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'+
+    '<rect width="360" height="200" fill="#c9c3b6"/>'+
+    '<g transform="rotate(-3 180 100)"><rect x="20" y="22" width="320" height="158" rx="16" fill="#e9e6df" stroke="#9a968c" stroke-width="2"/>'+
+    '<text x="42" y="52" font-size="13" fill="#55524b" font-family="sans-serif">kWh</text>'+
+    '<rect x="45" y="63" width="270" height="74" rx="6" fill="#1d1d1f"/>'+d+
+    '<ellipse cx="270" cy="96" rx="30" ry="22" fill="url(#mglare)" pointer-events="none"/>'+
+    '<text x="42" y="164" font-size="10" fill="#6b675e" font-family="sans-serif">No.</text>'+sn+
+    '<text x="104" y="164" font-size="10" fill="#6b675e" font-family="sans-serif">· 230 V · 50 Hz</text></g>'+
+    '<rect width="360" height="200" fill="url(#mlight)" pointer-events="none"/></svg>';
+}
+function tileSVG(i){
+  return '<svg viewBox="0 0 44 54" aria-hidden="true"><rect width="44" height="54" fill="#d6d6d6"/><text x="22" y="41" text-anchor="middle" font-size="40" font-family="Consolas,monospace" fill="#2b2b2b">'+READING[i]+'</text>'+
+    (i === 4 ? '<ellipse cx="26" cy="22" rx="26" ry="20" fill="#fff" opacity=".78"/>' : '')+'</svg>';
+}
+function u3(el, done){
+  el.innerHTML = MS.card("Play", "From photo to pixels",
+    step('<p>Here\'s a customer\'s photo of their meter. The network reads <b>one digit at a time</b>, so first the reading is cut into single digits. <b>Tap the five digits of the reading</b> to cut them out. Careful: not every number in the photo is the reading.</p>'+
+      '<div class="cutwrap"><div>'+meterSVG()+'</div><div class="tray"><h4>Your cut-outs</h4><ol class="cslots">'+READING.map((n, i) => '<li data-i="'+i+'"><span class="cnum">'+(i+1)+'</span><span class="ctile">?</span></li>').join("")+'</ol><p class="small trayfb" aria-live="polite">0 of 5 cut out.</p></div></div><div class="cutsay"></div>')+
+    '<div class="s1" hidden>'+step('<p>Here\'s the 7, turned grey and shrunk to <b>8 × 8 squares</b>. Each square is one small patch of the photo. Its number says <b>how dark</b> that patch is: <b>0</b> = no ink, <b>16</b> = as dark as it gets. (The material\'s '+gl("Fashion-MNIST")+' pictures are 28 × 28, from 0 to <b>255</b>.)</p>'+
+      '<div class="seg pmode" role="group" aria-label="Show the grid as"><button data-m="pic" aria-pressed="false">Picture</button><button data-m="both" aria-pressed="true">Both</button><button data-m="num" aria-pressed="false">Numbers</button></div>'+
+      '<div class="pix"></div><div class="shade" aria-hidden="true"><span>0</span><i></i><span>16</span></div>'+
+      '<p class="small pinfo" aria-live="polite">Tap any square to read it.</p>'+
+      '<p><b>Predict, then try:</b> switch to <b>Numbers</b>. Can you still see the 7?</p><p class="nrev"></p>')+'</div>'+
+    '<div class="s2" hidden>'+step('<p>Networks learn best when the inputs are small numbers. So we divide every pixel by the largest value.</p><div class="g1"></div>')+'</div>'+
+    '<div class="s3" hidden>'+step('<div class="btnrow"><button class="btn small dv">Divide every pixel by 16</button></div><p class="dvn"></p>')+'</div>'+
+    '<div class="s4" hidden>'+step('<p>Now the label. This digit is a <b>7</b>. Keras wants it '+gl("one-hot encoding","one-hot encoded")+': ten boxes, all 0 except one 1. <b>Tap the box that gets the 1.</b></p><div class="hot"></div><p class="hotfb small" aria-live="polite"></p>')+'</div>'+
+    '<div class="aft"></div><p class="small">The meter photo and the digit are made up. The digit is in the style of scikit-learn\'s 8 × 8 digits.</p>');
+  /* cut the digits into the tray, ignore the serial number, then spot the hard one */
+  const cut = new Set(), tfb = el.querySelector(".trayfb"); let phase = "cut";
+  const key = (node, go) => { node.onclick = go; node.onkeydown = (e) => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); go(); } }; };
+  el.querySelectorAll(".mphoto .dg").forEach(g => key(g, () => {
+    if(phase !== "cut") return; const i = +g.dataset.i; if(cut.has(i)) return; cut.add(i); g.classList.add("cut");
+    const li = el.querySelector('.cslots li[data-i="'+i+'"]'); li.querySelector(".ctile").innerHTML = tileSVG(i); li.classList.add("full", "popin");
+    li.setAttribute("aria-label", "Cut-out "+(i+1)+": "+READING[i]);
+    tfb.textContent = cut.size+" of 5 cut out."; MS.mood("think", 400);
+    if(cut.size === READING.length){ phase = "pick";
+      tfb.innerHTML = "<b>All five! Now predict:</b> which cut-out will the network find hardest to read? Tap it.";
+      el.querySelectorAll(".cslots li").forEach(li2 => { li2.tabIndex = 0; li2.setAttribute("role", "button"); li2.classList.add("pickable"); key(li2, () => pick(+li2.dataset.i, li2)); }); }
+  }));
+  el.querySelectorAll(".mphoto .sn").forEach(t => key(t, () => {
+    if(phase !== "cut") return; t.classList.add("bad"); setTimeout(() => t.classList.remove("bad"), 700);
+    tfb.innerHTML = "<b>That's the serial number</b> ("+t.dataset.c+" is part of No. 4471), not the reading. A real meter reader has to learn to ignore it too.";
+    MS.react(false, "Not part of the reading.", -.02); }));
+  function pick(i, li){
+    if(phase !== "pick") return;
+    if(i === 4){ phase = "done";
+      el.querySelectorAll(".cslots li").forEach(x => { x.classList.remove("pickable"); x.removeAttribute("role"); x.tabIndex = -1; x.onclick = null; x.onkeydown = null; });
+      li.classList.add("right");
+      tfb.innerHTML = "✓ <b>The 9.</b> The glare washes out the ink, so its squares get lighter numbers and the shape is half gone. Real apps check for this and ask the customer to take the photo again.";
+      el.querySelector(".cutsay").innerHTML = sayBox("A real meter reader first has to <b>find</b> the digits in the photo and skip the serial number: that's object detection, like drawing the box in Lesson 9b. Then it reads them one by one. Let's follow the <b>7</b>.");
+      MS.react(true, "Sharp eyes!"); el.querySelector(".s1").hidden = false; }
+    else { li.classList.add("bad"); setTimeout(() => li.classList.remove("bad"), 600);
+      tfb.innerHTML = "The "+READING[i]+" is dark and clear, so that one's fine. Look again: one cut-out has a bright patch on it."; MS.react(false, "Look for the bright patch.", -.02); }
+  }
+  /* the grid */
+  const pix = el.querySelector(".pix"); let mode = "both", div = false;
+  const fmt = v => div ? (v/16).toFixed(2).replace(/^0\./, '.').replace(/^\.00$/, '0').replace(/^1\.00$/, '1') : String(v);
+  function draw(){
+    pix.className = "pix m-"+mode;
+    pix.innerHTML = SEVEN.map((v, k) => { const s = v/16, bg = mode === "num" ? "var(--card)" : 'rgba(30,40,80,'+(s*.9+.04)+')', fg = (mode !== "num" && s > .5) ? '#fff' : 'var(--ink)';
+      return '<button data-k="'+k+'" style="background:'+bg+';color:'+fg+'" aria-label="Row '+(Math.floor(k/8)+1)+', column '+(k%8+1)+': '+fmt(v)+'">'+(mode === "pic" ? '' : fmt(v))+'</button>'; }).join("");
+    pix.querySelectorAll("button").forEach(b => b.onclick = () => { const k = +b.dataset.k, v = SEVEN[k];
+      const what = v === 0 ? "blank paper, no ink" : v >= 12 ? (v === 16 ? "the darkest: part of the 7's stroke" : "dark: part of the 7's stroke") : "partly dark: the edge of a stroke";
+      el.querySelector(".pinfo").innerHTML = "Row "+(Math.floor(k/8)+1)+", column "+(k%8+1)+": <b>"+(div ? v+" → "+fmt(v) : v)+"</b>, "+what+".";
+      pix.querySelectorAll("button").forEach(x => x.classList.toggle("sel", x === b)); });
+  }
+  draw();
+  let sawNum = false;
+  el.querySelectorAll(".pmode button").forEach(b => b.onclick = () => {
+    mode = b.dataset.m; el.querySelectorAll(".pmode button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); draw();
+    if(mode === "num" && !sawNum){ sawNum = true;
+      el.querySelector(".nrev").innerHTML = "Hard, isn't it? Without the shading it's just numbers. And that's all the network ever gets: <b>64 numbers, no shape</b>. It has to learn what a 7 looks like from them.";
+      MS.react(true, "Now you see what the network sees."); el.querySelector(".s2").hidden = false; }
+  });
+  MS.guess(el.querySelector(".g1"), {q:"Guess first: after dividing by 16, what does the darkest pixel (16) become?", min:0, max:16, step:.25, start:8, answer:1, tol:.25,
+    fmt:v => (+v).toFixed(2).replace(/\.00$/, ""), reveal:() => '<p>16 ÷ 16 = 1. Every pixel now sits between <b>0 and 1</b>. For Fashion-MNIST you divide by <b>255</b> instead.</p>'}, () => {
+    el.querySelector(".s3").hidden = false;
+    el.querySelector(".dv").onclick = (e) => { e.target.disabled = true; div = true; if(mode === "pic"){ mode = "both"; el.querySelectorAll(".pmode button").forEach(x => x.setAttribute("aria-pressed", x.dataset.m === "both" ? "true" : "false")); } draw();
+      el.querySelector(".shade").innerHTML = '<span>0</span><i></i><span>1</span>';
+      el.querySelector(".dvn").innerHTML = "Same picture, smaller numbers. Read row by row, they make <b>one line of 64 numbers</b>. That line is what goes into the network.";
+      el.querySelector(".s4").hidden = false; };
+  });
+  const hot = el.querySelector(".hot");
+  hot.innerHTML = [...Array(10).keys()].map(i => '<button data-i="'+i+'"><small>'+i+'</small><span>0</span></button>').join("");
+  hot.querySelectorAll("button").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    if(i === 7){ hot.querySelectorAll("button").forEach(x => { x.disabled = true; x.classList.remove("bad"); });
+      b.classList.add("on"); b.querySelector("span").textContent = "1";
+      el.querySelector(".hotfb").innerHTML = "✓ <span class=\"cd\">[0, 0, 0, 0, 0, 0, 0, 1, 0, 0]</span>: box 7 holds the 1 (counting from 0).";
+      el.querySelector(".aft").innerHTML = sayBox("Pixels between 0 and 1, labels one-hot. That's the material's preparation, step for step.");
+      MS.react(true, "Ready to train on!"); done(); }
+    else { b.classList.add("bad"); setTimeout(() => b.classList.remove("bad"), 600); el.querySelector(".hotfb").textContent = i === 6 ? "Close: the boxes count from 0, so the 7 is one further along." : "Not that box. Each box stands for one digit, 0 to 9."; MS.react(false, "Try another box.", -.02); }
+  });
+}
+
+const PAT = [
+  {n:"a bar across the top", c:[[1,1],[1,2],[1,3],[1,4],[1,5],[1,6]]},
+  {n:"a bar across the middle", c:[[4,1],[4,2],[4,3],[4,4],[4,5],[4,6]]},
+  {n:"a bar across the bottom", c:[[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]]},
+  {n:"a line down the left", c:[[1,1],[2,1],[3,1],[4,1],[5,1],[6,1]]},
+  {n:"a line down the right", c:[[1,6],[2,6],[3,6],[4,6],[5,6],[6,6]]},
+  {n:"a slant like /", c:[[1,6],[2,5],[3,4],[4,4],[5,3],[6,3],[7,2]]},
+  {n:"a slant like \\", c:[[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,6]]},
+  {n:"a small ring", c:[[2,2],[2,3],[2,4],[2,5],[3,2],[3,5],[4,2],[4,5],[5,2],[5,3],[5,4],[5,5]]}
+];
+/* a slot-1 node: its weights are 1/n on its gold squares and 0 elsewhere, so the weighted sum is the average darkness of those squares (the match). Its bias is -0.35. ReLU gives the activation. */
+const nodeMatch = j => PAT[j].c.reduce((s, [r, c]) => s + SEVEN[r*8+c]/16, 0)/PAT[j].c.length;
+const NODE_BIAS = -0.35;
+const nodeAct = j => Math.max(0, nodeMatch(j) + NODE_BIAS);
+
+/* Part 4, first step: inside a layer (zoom in), then be one node */
+function insideSVG(){
+  const X = [40, 140, 240, 320], NY = [40, 70, 100, 130, 160];
+  let s = '<g class="il-lines">';
+  for(let c = 0; c < 3; c++) NY.forEach(y1 => NY.forEach(y2 => { s += '<line x1="'+X[c]+'" y1="'+y1+'" x2="'+X[c+1]+'" y2="'+y2+'" class="'+(c === 0 && y2 === 100 ? 'into' : '')+'"/>'; }));
+  s += '</g>';
+  X.forEach((x, c) => NY.forEach(y => { s += '<circle cx="'+x+'" cy="'+y+'" r="8" class="il-n c'+c+(c === 1 && y === 100 ? ' focus' : '')+'"/>'; }));
+  s += '<rect x="122" y="24" width="36" height="152" rx="10" class="il-box"/>'+
+    '<text x="140" y="190" text-anchor="middle" class="il-lab l1">one layer: its nodes all work at the same time</text>'+
+    '<g class="il-det"><text x="96" y="80" class="il-s">each line has</text><text x="96" y="85" class="il-s">its own weight</text>'+
+    '<text x="140" y="112" text-anchor="middle" class="il-s">add up, + bias,</text><text x="140" y="117" text-anchor="middle" class="il-s">then ReLU</text>'+
+    '<path d="M149 100 H178" class="il-out"/><path d="M175 97 178 100 175 103" class="il-out"/><text x="181" y="102" class="il-s">1 number out</text></g>';
+  return s;
+}
+const ZOOM = [[0, 0, 360, 200], [0, 0, 360, 200], [72, 58, 152, 84]];
+const ZCAP = [
+  "<b>The network:</b> columns of circles. Each circle is a "+MS.gl("node")+"; each column is a "+MS.gl("layer")+".",
+  "<b>One layer:</b> a column of nodes. They all get the <b>same</b> numbers from the layer before, and they all work at the same time.",
+  "<b>One node:</b> it takes every number from the layer before and multiplies each one by its own <b>"+MS.gl("weight")+"</b>. It adds them up, adds its <b>"+MS.gl("bias")+"</b>, then applies its <b>activation</b> (ReLU: below 0 becomes 0). Out comes <b>one number</b>."
+];
+
+/* 4 · Stack the layers: give each slot a job, see the Keras code, send the 7 through, guess the dials */
+const PIECES = [
+  {k:"d30r", t:"Dense 30 · ReLU", n:30, a:"relu", code:'Dense(30, activation="relu")'},
+  {k:"d20r", t:"Dense 20 · ReLU", n:20, a:"relu", code:'Dense(20, activation="relu")'},
+  {k:"d10s", t:"Dense 10 · softmax", n:10, a:"softmax", code:'Dense(10, activation="softmax")'},
+  {k:"d10r", t:"Dense 10 · ReLU", n:10, a:"relu", code:'Dense(10, activation="relu")'},
+  {k:"d1r", t:"Dense 1 · ReLU", n:1, a:"relu", code:'Dense(1, activation="relu")'}
+];
+const JOBS = ["Spots simple patterns, like a stroke across the top", "Combines those into bigger shapes", "Gives the answer: a score for each digit, as chances"];
+function u4(el, done){
+  el.innerHTML = MS.card("Build", "Stack the layers",
+    step('<p><b>First, what\'s inside a layer?</b> Zoom in, one level at a time.</p>'+
+      '<div class="seg zlev" role="group" aria-label="Zoom level"><button data-z="0" aria-pressed="true">Network</button><button data-z="1" aria-pressed="false">One layer</button><button data-z="2" aria-pressed="false">One node</button></div>'+
+      '<svg class="insvg z0" viewBox="0 0 360 200" role="img" aria-label="A network, zooming in to one layer and one node">'+insideSVG()+'</svg><p class="zcap" aria-live="polite">'+ZCAP[0]+'</p>')+
+    '<div class="sn" hidden>'+step('<p><b>What a node does, in two steps.</b></p>'+
+      '<div class="ben"></div><div class="bnafter"></div>')+'</div>'+
+    '<div class="sb" hidden>'+step('<p>So a Keras network is a '+gl("Sequential model")+': a stack of layers. The 64 numbers from part 3 go in at the top. The answer comes out at the bottom. Each layer in between has a <b>job</b>: it\'s what its nodes learn to look for.</p>'+
+      '<p><b>Your task:</b> fill the three slots so each layer can do its job. <b>Drag</b> a piece by its ⋮⋮ into a slot, or tap it to fill the next empty slot. Drag a layer to another slot to swap them, or back to the pieces to remove it. The material\'s two middle layers have <b>30</b> nodes, then <b>20</b>.</p>'+
+      '<div class="palette">'+PIECES.map(c => '<button data-k="'+c.k+'" class="dragp"><span class="hdl" aria-hidden="true">⋮⋮</span> '+c.t+'</button>').join("")+'</div>'+
+      '<div class="duo"><div><ol class="slots"><li class="fixed"><b>In</b><span>64 numbers from part 3</span></li>'+
+        JOBS.map((j, i) => '<li data-s="'+i+'"><b>Slot '+(i+1)+'</b><span>'+j+'</span><button class="slb" data-i="'+i+'">empty</button></li>').join("")+
+      '</ol><div class="btnrow"><button class="btn small nchk">Check my network</button></div><p class="nfb small" aria-live="polite"></p></div>'+
+      '<div><p class="small kcap">Your network in Keras, so far:</p><pre class="code kcode"></pre><svg class="netsvg" viewBox="0 0 340 300" role="img" aria-label="Drawing of your network"></svg></div></div>')+'</div>'+
+    '<div class="s2" hidden>'+step('<p><b>Now send the 7 through.</b> Tap <b>Start</b>, then Next layer, and watch what each node does.</p><svg class="flowsvg" viewBox="0 0 640 330" role="img" aria-label="The 7 going through the network, layer by layer"></svg><div class="btnrow"><button class="btn small nxt">Start</button></div><p class="flowcap" aria-live="polite"></p>')+'</div>'+
+    '<div class="s3" hidden>'+step('<div class="g"></div>')+'</div><div class="aft"></div>');
+  /* zoom in */
+  const isvg = el.querySelector(".insvg"); let zcur = ZOOM[0].slice(), zseen = new Set([0]), zanim = 0;
+  function zoomTo(z){
+    const from = zcur.slice(), to = ZOOM[z], t0 = performance.now(); cancelAnimationFrame(zanim);
+    isvg.className.baseVal = "insvg z"+z;
+    const stepf = (now) => { const k = Math.min(1, (now - t0)/700), e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+      zcur = from.map((v, i) => v + (to[i] - v)*e); isvg.setAttribute("viewBox", zcur.join(" ")); if(k < 1) zanim = requestAnimationFrame(stepf); };
+    zanim = requestAnimationFrame(stepf);
+    el.querySelector(".zcap").innerHTML = ZCAP[z]; zseen.add(z);
+    el.querySelectorAll(".zlev button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.z === z ? "true" : "false"));
+    if(z === 2 && el.querySelector(".sn").hidden){ el.querySelector(".sn").hidden = false; beNode(); }
+  }
+  el.querySelectorAll(".zlev button").forEach(b => b.onclick = () => zoomTo(+b.dataset.z));
+  /* be the node: what a node does in two steps, then sort slot-1 nodes into "fires for the 7" and "stays at 0" */
+  function beNode(){
+    const host = el.querySelector(".ben"), CARDS = [0, 5, 1, 3, 6, 2], f2 = v => (Math.round(v*100)/100).toFixed(2);
+    const thumb = (j, big) => { const s = big ? 6 : 3.4, o = 1;
+      return '<svg class="bn-th" viewBox="0 0 '+(8*s+2*o)+' '+(8*s+2*o)+'" aria-hidden="true"><rect x="0" y="0" width="'+(8*s+2*o)+'" height="'+(8*s+2*o)+'" rx="2" class="bn-thbg"/>'+
+        PAT[j].c.map(([r, c]) => '<rect x="'+(o+c*s)+'" y="'+(o+r*s)+'" width="'+(s-.6)+'" height="'+(s-.6)+'" class="bn-thg"/>').join("")+'</svg>'; };
+    const seven = (j) => { const s = 9; let g = SEVEN.map((v, i) => '<rect x="'+((i%8)*s)+'" y="'+(Math.floor(i/8)*s)+'" width="'+(s-1)+'" height="'+(s-1)+'" style="fill:rgba(30,40,80,'+(v/16*.9+.05)+')"/>').join("");
+      if(j !== null) g += PAT[j].c.map(([r, c]) => '<rect x="'+(c*s-1)+'" y="'+(r*s-1)+'" width="'+(s+1)+'" height="'+(s+1)+'" class="bn-ov"/>').join("");
+      return '<svg class="bn-7" viewBox="-2 -2 76 76" aria-hidden="true">'+g+'</svg>'; };
+    host.innerHTML =
+      '<div class="bn-steps"><div class="bn-st"><b>1 · Add up</b><span>Multiply each incoming number by its <b>weight</b>, add them up, add the <b>bias</b>. That gives the node\'s <b>sum</b>.</span></div><i aria-hidden="true">→</i>'+
+      '<div class="bn-st"><b>2 · Activate</b><span>The <b>'+MS.gl("activation function")+'</b> turns the sum into the number the node passes on: its <b>'+MS.gl("activation")+'</b>. With ReLU: sum below 0 → <b>0</b> (the node is <b>off</b>). Sum above 0 → passed on (the node <b>fires</b>).</span></div></div>'+
+      '<p>In slot 1, a node\'s weights are its <b>pattern</b>: the gold squares count, the rest count 0. So its sum says how strongly the 7 has that pattern. <b>Predict:</b> which of these six nodes fire for the 7, and which stay at 0? Look at each gold pattern and the 7.</p>'+
+      '<div class="bn-ref">'+seven(null)+'<span class="small">The 7</span></div><div class="bn-sort"></div>';
+    MS.sort(host.querySelector(".bn-sort"), {
+      columns:[{id:"on", name:"Fires for the 7", c:"var(--gold-dark)"}, {id:"off", name:"Stays at 0", c:"var(--muted)"}],
+      items:CARDS.map(j => ({t:thumb(j, false)+' '+PAT[j].n, col:nodeAct(j) > 0 ? "on" : "off"})),
+      allRight:"All six right: you can read a node's pattern."
+    }, () => {
+      host.insertAdjacentHTML("beforeend", '<div class="bn-rev"><p><b>Now check the sums.</b> Tap a node to lay its pattern over the 7 and follow its two steps.</p>'+
+        '<div class="bn-pick">'+CARDS.map(j => '<button data-j="'+j+'">'+thumb(j, false)+'<span>'+PAT[j].n+'</span></button>').join("")+'</div>'+
+        '<div class="bn-calc"><div class="bn-7w">'+seven(null)+'</div><div class="bn-pipe" aria-live="polite"><p class="small">Tap a node above.</p></div></div></div>');
+      const seen = new Set();
+      host.querySelectorAll(".bn-pick button").forEach(b => b.onclick = () => {
+        const j = +b.dataset.j, m = nodeMatch(j), s = m + NODE_BIAS, a = Math.max(0, s); seen.add(j);
+        host.querySelectorAll(".bn-pick button").forEach(x => x.classList.toggle("on", x === b)); b.classList.add("seen", a > 0 ? "fired" : "offd");
+        host.querySelector(".bn-7w").innerHTML = seven(j);
+        host.querySelector(".bn-pipe").innerHTML =
+          '<div class="bp-row"><span>Weighted inputs: how dark its gold squares are on the 7, on average</span><b>'+f2(m)+'</b></div>'+
+          '<div class="bp-row"><span>+ bias</span><b>'+f2(NODE_BIAS)+'</b></div>'+
+          '<div class="bp-row bp-sum"><span>= sum</span><b>'+f2(s)+'</b></div>'+
+          '<div class="bp-row bp-act '+(a > 0 ? 'on' : 'off')+'"><span>ReLU → activation</span><b>'+f2(a)+'</b></div>'+
+          '<p class="small">'+(a > 0 ? "Sum above 0, so the node <b>fires</b> and passes "+f2(a)+" on to slot 2." : "Sum below 0, so ReLU makes it <b>0</b>: the node is off and passes nothing on.")+'</p>';
+        if(seen.size >= 2 && !el.querySelector(".bnafter").innerHTML){
+          el.querySelector(".bnafter").innerHTML = sayBox("A layer of 30 nodes is <b>30 of these, side by side</b>. Each has its own weights, so each looks for something different, and only some fire. The pattern of which ones fire is what the next layer reads. Training sets all the weights by itself.");
+          MS.react(true, "You read the nodes!"); el.querySelector(".sb").hidden = false; }
+      });
+    });
+  }
+  const slots = [null, null, null], svg = el.querySelector(".netsvg"), fb = el.querySelector(".nfb"), P = k => PIECES.find(c => c.k === k);
+  function drawNet(hl){
+    const cols = [{n:64, a:"input"}].concat(slots.map(k => k ? P(k) : null)).filter(Boolean);
+    const W = 340, H = 300, xs = cols.map((c,i) => 34 + i*(W-110)/Math.max(cols.length-1, 1));
+    const shown = c => c.a === "softmax" ? c.n : Math.min(c.n, 8);
+    const ys = c => { const m = shown(c); return [...Array(m).keys()].map(j => 30 + (j+.5)*(H-70)/m); };
+    const dim = i => hl === undefined || hl === i ? 1 : .25;
+    let h = '';
+    for(let i = 1; i < cols.length; i++){ const a = ys(cols[i-1]), b = ys(cols[i]), op = hl === i ? .4 : hl === undefined ? .13 : .05;
+      a.forEach(y1 => b.forEach(y2 => { h += '<line x1="'+xs[i-1]+'" y1="'+y1+'" x2="'+xs[i]+'" y2="'+y2+'" stroke="currentColor" opacity="'+op+'"/>'; })); }
+    cols.forEach((c,i) => { const col = c.a === "input" ? "var(--muted)" : c.a === "softmax" ? "var(--gold-dark)" : "var(--core)";
+      ys(c).forEach((y, j) => { const win = c.a === "softmax" && hl === i;
+        h += '<circle cx="'+xs[i]+'" cy="'+y+'" r="'+(win && j === 7 ? 9 : 7)+'" style="fill:'+col+';opacity:'+(win ? (j === 7 ? 1 : .3) : dim(i))+'"/>';
+        if(win) h += '<text x="'+(xs[i]+14)+'" y="'+(y+4)+'"'+(j === 7 ? ' font-weight="700"' : ' opacity=".6"')+'>'+j+(j === 7 ? ' 94%' : '')+'</text>'; });
+      h += '<text x="'+xs[i]+'" y="'+(H-22)+'" text-anchor="middle" opacity="'+dim(i)+'">'+c.n+(c.n > shown(c) ? '*' : '')+'</text><text x="'+xs[i]+'" y="'+(H-7)+'" text-anchor="middle" opacity="'+(.7*dim(i))+'">'+(c.a === "input" ? "in" : c.a)+'</text>'; });
+    svg.innerHTML = h + '<text x="8" y="16" opacity=".6">* up to 8 nodes drawn per layer</text>';
+  }
+  function render(){
+    el.querySelectorAll(".slb").forEach(b => { const k = slots[+b.dataset.i]; b.innerHTML = k ? '<span class="hdl" aria-hidden="true">⋮⋮</span> '+P(k).t+' ✕' : "drop a piece here"; b.classList.toggle("full", !!k);
+      b.setAttribute("aria-label", "Slot "+(+b.dataset.i+1)+": "+(k ? P(k).t+". Tap to empty; arrow keys move it up or down" : "empty")); });
+    el.querySelector(".kcode").textContent = 'model = Sequential([\n' + slots.map((k, i) => '    '+(k ? P(k).code : '____')+',').join("\n") + '\n])';
+    drawNet(); fb.textContent = "";
+  }
+  let locked = false;
+  el.querySelectorAll(".palette button").forEach(b => b.onclick = () => { if(b.dataset.dragged){ delete b.dataset.dragged; return; } const i = slots.indexOf(null);
+    if(i < 0){ fb.textContent = "All three slots are full. Drag a layer back to the pieces, or tap a slot to empty it."; return; } slots[i] = b.dataset.k; render(); MS.mood("think", 600); });
+  el.querySelectorAll(".slb").forEach(b => {
+    b.onclick = () => { if(b.dataset.dragged){ delete b.dataset.dragged; return; } slots[+b.dataset.i] = null; render(); };
+    b.onkeydown = (e) => { const i = +b.dataset.i, j = e.key === "ArrowUp" ? i-1 : e.key === "ArrowDown" ? i+1 : -9;
+      if(j < 0 || j > 2 || !slots[i]) return; e.preventDefault(); [slots[i], slots[j]] = [slots[j], slots[i]]; render(); el.querySelector('.slb[data-i="'+j+'"]').focus(); };
+  });
+  /* drag with the pointer (mouse, pen or finger); tapping still works as before */
+  function dragify(node, getKey, from){
+    node.addEventListener("pointerdown", (e) => {
+      if(locked || node.disabled || (from !== null && !slots[from])) return;
+      const sx = e.clientX, sy = e.clientY; let ghost = null, over = null, lastY = sy, raf = 0;
+      const edge = () => { if(!ghost) return; const H = window.innerHeight, d = lastY < 70 ? -1 : lastY > H-70 ? 1 : 0; if(d) window.scrollBy(0, d*12); raf = requestAnimationFrame(edge); };
+      const move = (ev) => { lastY = ev.clientY;
+        if(!ghost){ if(Math.hypot(ev.clientX-sx, ev.clientY-sy) < 6) return;
+          ghost = document.createElement("div"); ghost.className = "dghost"; ghost.textContent = P(getKey()).t; document.body.appendChild(ghost); node.classList.add("dragging"); raf = requestAnimationFrame(edge); }
+        ev.preventDefault(); ghost.style.left = ev.clientX+"px"; ghost.style.top = ev.clientY+"px";
+        const t = document.elementFromPoint(ev.clientX, ev.clientY), li = t && t.closest(".slots li[data-s]"), pal = t && t.closest(".palette");
+        const nu = li && el.contains(li) ? li : (pal && el.contains(pal) && from !== null ? pal : null);
+        if(nu !== over){ over && over.classList.remove("over"); over = nu; over && over.classList.add("over"); }
+      };
+      const up = () => {
+        document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
+        cancelAnimationFrame(raf);
+        if(!ghost) return;
+        ghost.remove(); node.classList.remove("dragging"); node.dataset.dragged = "1"; setTimeout(() => { delete node.dataset.dragged; }, 400);
+        if(!over) return; over.classList.remove("over");
+        const k = getKey();
+        if(over.classList.contains("palette")){ slots[from] = null; }
+        else { const to = +over.dataset.s; if(from === null) slots[to] = k; else if(to !== from){ [slots[to], slots[from]] = [slots[from], slots[to]]; } }
+        render(); MS.mood("think", 600);
+      };
+      document.addEventListener("pointermove", move, {passive:false}); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
+    });
+  }
+  el.querySelectorAll(".palette button").forEach(b => dragify(b, () => b.dataset.k, null));
+  el.querySelectorAll(".slb").forEach(b => dragify(b, () => slots[+b.dataset.i], +b.dataset.i));
+  render();
+  el.querySelector(".nchk").onclick = () => {
+    const want = ["d30r","d20r","d10s"];
+    if(slots.join() === want.join()){
+      locked = true; el.querySelectorAll(".palette button, .slb, .nchk").forEach(b => b.disabled = true);
+      fb.innerHTML = '<span style="color:var(--ok)">✓ Every layer can do its job. And the Keras code is real: it\'s the material\'s network.</span>'; MS.react(true, "That's the network!");
+      el.querySelector(".s2").hidden = false; flow();
+      return;
+    }
+    let why = "Not yet. ";
+    if(slots.includes(null)) why += "Fill all three slots first.";
+    else if(slots[0] === "d10s" || slots[1] === "d10s") why += "Softmax turns numbers into chances that add up to 100%. That's the answer's job, so it belongs in the last slot.";
+    else if(slots[2] === "d1r") why += "One node gives just one number. The answer needs a score for each of the ten digits.";
+    else if(slots[2] === "d10r") why += "Ten nodes is right: one per digit. But ReLU scores don't add up to 100%. The answer layer needs softmax.";
+    else if(slots[2] !== "d10s") why += "The last slot gives the answer: a score for each of the ten digits, as chances.";
+    else if(slots[0] === "d20r" && slots[1] === "d30r") why += "Close: the material goes 30, then 20. Wider first, then narrower.";
+    else why += "The middle layers aren't the material's sizes: 30, then 20.";
+    fb.innerHTML = '<span style="color:var(--bad)">'+why+'</span>'; MS.react(false, "Nearly.", -.02);
+  };
+  /* Send the 7 through: a small worked example. Slot 1 nodes really match patterns against the 7's pixels; slot 2 combines them; slot 3 scores each digit and softmax turns the scores into chances. */
+  const h1 = PAT.map((p, j) => nodeAct(j));
+  const MIX = [
+    {n:"a bar on top AND a slant", w:[1,0,-.5,0,0,1,0,-.5], b:-.4},
+    {n:"a ring AND a line down the right", w:[0,.3,0,0,1,0,0,1], b:-.5},
+    {n:"one straight line down", w:[0,0,0,.6,.6,0,0,0], b:-.3},
+    {n:"bars at the top, middle AND bottom", w:[1,1,1,0,0,0,0,0], b:-.38},
+    {n:"two rings, one on top of the other", w:[0,.5,0,0,0,0,0,1.5], b:-.6},
+    {n:"a slant AND a bar at the bottom", w:[.3,0,1,0,0,1,0,0], b:-.47}
+  ];
+  const h2 = MIX.map(m => Math.max(0, m.w.reduce((s, w, i) => s + w*h1[i], m.b)));
+  const OW = [[0,0,0,0,0,0,0,9,0,0],[0,0,0,0,0,0,0,0,0,4],[0,6,0,0,0,0,0,0,0,0],[0,0,0,3,0,2,0,0,0,0],[0,0,0,0,0,0,0,0,6,0],[0,0,3,0,0,0,0,0,0,0]];
+  OW[0][1] = 1; OW[0][2] = .5;
+  const sc = [...Array(10).keys()].map(d => OW.reduce((s, row, k) => s + row[d]*h2[k], 0)), mx = Math.max(...sc), ex = sc.map(v => Math.exp(v - mx)), es = ex.reduce((a, b) => a + b, 0), pr = ex.map(v => v/es);
+  const pct = v => Math.round(v*100)+"%", f2 = v => v.toFixed(2);
+  const Y1 = j => 26 + j*38, Y2 = j => 44 + j*48, YO = d => 24 + d*29, GX = 20, GY = 110, CS = 10;
+  function flowSVG(){
+    let s = '<g class="fl-l01">'; PAT.forEach((p, j) => { s += '<line x1="'+(GX+8*CS)+'" y1="'+(GY+4*CS)+'" x2="168" y2="'+Y1(j)+'"/>'; }); s += '</g><g class="fl-l12">';
+    PAT.forEach((p, j) => MIX.forEach((m, k) => { s += '<line data-j="'+j+'" data-k="'+k+'" x1="242" y1="'+Y1(j)+'" x2="378" y2="'+Y2(k)+'"/>'; })); s += '</g><g class="fl-l2o">';
+    MIX.forEach((m, k) => OW[k].forEach((w, d) => { if(w) s += '<line data-k="'+k+'" data-d="'+d+'" x1="402" y1="'+Y2(k)+'" x2="470" y2="'+YO(d)+'"/>'; })); s += '</g>';
+    s += '<g class="fl-grid">'+SEVEN.map((v, i) => '<rect class="fg" data-i="'+i+'" x="'+(GX+(i%8)*CS)+'" y="'+(GY+Math.floor(i/8)*CS)+'" width="'+(CS-1)+'" height="'+(CS-1)+'" style="fill:rgba(30,40,80,'+(v/16*.9+.05)+')"/>').join("")+'</g><g class="fl-ov"></g>';
+    s += '<text x="'+(GX+40)+'" y="'+(GY-10)+'" text-anchor="middle" class="fl-t">the 7</text><text x="'+(GX+40)+'" y="'+(GY+8*CS+16)+'" text-anchor="middle" class="fl-t">64 numbers</text>';
+    PAT.forEach((p, j) => { s += '<g class="fl-n1" data-j="'+j+'" tabindex="0" role="button" aria-label="Slot 1 node: looks for '+p.n+'"><rect x="168" y="'+(Y1(j)-12)+'" width="24" height="24" rx="3" class="fl-thb"/>'+
+      p.c.map(([r, c]) => '<rect x="'+(169+c*2.75)+'" y="'+(Y1(j)-11+r*2.75)+'" width="2.5" height="2.5" class="fl-px"/>').join("")+
+      '<circle cx="230" cy="'+Y1(j)+'" r="12" class="fl-c"/><text x="230" y="'+(Y1(j)+4)+'" text-anchor="middle" class="fl-v"></text></g>'; });
+    MIX.forEach((m, k) => { s += '<g class="fl-n2" data-k="'+k+'" tabindex="0" role="button" aria-label="Slot 2 node: fires for '+m.n+'"><circle cx="390" cy="'+Y2(k)+'" r="12" class="fl-c"/><text x="390" y="'+(Y2(k)+4)+'" text-anchor="middle" class="fl-v"></text></g>'; });
+    [...Array(10).keys()].forEach(d => { s += '<g class="fl-o" data-d="'+d+'" tabindex="0" role="button" aria-label="Score for '+d+'"><text x="478" y="'+(YO(d)+4)+'" class="fl-dg">'+d+'</text><rect x="490" y="'+(YO(d)-8)+'" width="0" height="16" rx="3" class="fl-bar"/><text x="496" y="'+(YO(d)+4)+'" class="fl-pc"></text></g>'; });
+    s += '<text x="230" y="318" text-anchor="middle" class="fl-t">slot 1 (8 of 30)</text><text x="390" y="318" text-anchor="middle" class="fl-t">slot 2 (6 of 20)</text><text x="550" y="318" text-anchor="middle" class="fl-t">slot 3: the answer</text>';
+    return s;
+  }
+  const CAPS = [
+    "<b>In:</b> the 7 arrives as its 64 numbers, row by row.",
+    "<b>Slot 1</b> is a "+gl("dense layer")+". Each node holds a little pattern (left of it) and checks how well the 7's pixels match it. A good match makes the node <b>fire</b>. A poor match gives 0: that's ReLU. Tap any node to see its pattern laid over the 7.",
+    "<b>Slot 2:</b> each node listens to all of slot 1 and fires for a <b>combination</b>. Only \"a bar on top AND a slant\" really lights up. Tap a node to see what it's waiting for.",
+    "<b>Slot 3:</b> one score per digit, from the slot 2 nodes that are on. Softmax turns the scores into chances that add up to 100%. The 7 wins, at <b>"+pct(pr[7])+"</b>.",
+    "<b>An honest note:</b> in a real network nobody chooses these patterns. Training finds patterns that work, and they rarely look this tidy. But the sums are the same kind: multiply, add up, switch off below 0, pass it on."
+  ];
+  function flow(){
+    const fs = el.querySelector(".flowsvg"); fs.innerHTML = flowSVG();
+    let s = -1, busy = false; const nxt = el.querySelector(".nxt"), cap = el.querySelector(".flowcap"), ov = fs.querySelector(".fl-ov"), T = [];
+    const later = (fn, ms) => T.push(setTimeout(fn, ms));
+    function overlay(j){ ov.innerHTML = j === null ? "" : PAT[j].c.map(([r, c]) => '<rect x="'+(GX+c*CS-1)+'" y="'+(GY+r*CS-1)+'" width="'+(CS+1)+'" height="'+(CS+1)+'" class="fl-hi"/>').join(""); }
+    function lightN1(j){ const g = fs.querySelector('.fl-n1[data-j="'+j+'"]'), a = h1[j];
+      g.classList.add("seen"); g.classList.toggle("off", a < .05); g.querySelector(".fl-c").style.fillOpacity = a < .05 ? "" : (.25 + .75*Math.min(1, a));
+      g.querySelector(".fl-v").textContent = a < .05 ? "0" : f2(a); g.classList.toggle("dim", a >= .05 && a < .4); }
+    function lightN2(k){ const g = fs.querySelector('.fl-n2[data-k="'+k+'"]'), a = h2[k];
+      g.classList.add("seen"); g.classList.toggle("off", a < .05); g.querySelector(".fl-c").style.fillOpacity = a < .05 ? "" : (.25 + .75*Math.min(1, a));
+      g.querySelector(".fl-v").textContent = a < .05 ? "0" : f2(a); g.classList.toggle("dim", a >= .05 && a < .4); }
+    function pulse(sel, test){ fs.querySelectorAll(sel+" line").forEach(l => l.classList.toggle("pulse", test(l))); }
+    function stage(k){
+      fs.dataset.stage = k; overlay(null); fs.querySelectorAll(".fl-n1").forEach(x => x.classList.remove("pick"));
+      if(k === 0){ fs.querySelectorAll(".fg").forEach((r, i) => { r.style.opacity = 0; later(() => { r.style.opacity = 1; }, Math.floor(i/8)*140); }); later(() => { busy = false; nxt.disabled = false; }, 1200); }
+      if(k === 1){ pulse(".fl-l01", () => true);
+        PAT.forEach((p, j) => later(() => { overlay(j); lightN1(j); cap.innerHTML = "Node "+(j+1)+" looks for <b>"+p.n+"</b>: "+(h1[j] < .05 ? "hardly there, so it stays at <b>0</b>." : "a good match, so it fires: <b>"+f2(h1[j])+"</b>."); }, 300 + j*700));
+        later(() => { overlay(null); pulse(".fl-l01", () => false); cap.innerHTML = CAPS[1]; busy = false; nxt.disabled = false; }, 300 + PAT.length*700 + 600); }
+      if(k === 2){ pulse(".fl-l12", l => h1[+l.dataset.j] > .05 && MIX[+l.dataset.k].w[+l.dataset.j] > 0);
+        MIX.forEach((m, kk) => later(() => lightN2(kk), 500 + kk*350));
+        later(() => { pulse(".fl-l12", () => false); cap.innerHTML = CAPS[2]; busy = false; nxt.disabled = false; }, 500 + MIX.length*350 + 500); }
+      if(k === 3){ pulse(".fl-l2o", l => h2[+l.dataset.k] > .05);
+        [...Array(10).keys()].forEach(d => later(() => { const g = fs.querySelector('.fl-o[data-d="'+d+'"]'); g.querySelector(".fl-bar").setAttribute("width", Math.max(2, pr[d]*110)); const t = g.querySelector(".fl-pc"); t.setAttribute("x", 496 + Math.max(2, pr[d]*110)); t.textContent = pct(pr[d]); g.classList.toggle("win", d === 7); }, 300 + d*120));
+        later(() => { pulse(".fl-l2o", () => false); cap.innerHTML = CAPS[3]; busy = false; nxt.disabled = false; }, 1900); }
+    }
+    fs.querySelectorAll(".fl-n1").forEach(g => { const go = () => { if(busy || s < 1) return; const j = +g.dataset.j; overlay(j); fs.querySelectorAll(".fl-n1").forEach(x => x.classList.toggle("pick", x === g));
+      cap.innerHTML = "This node looks for <b>"+PAT[j].n+"</b> (gold squares on the 7). "+(h1[j] < .05 ? "The 7 hardly has it, so ReLU keeps the node at <b>0</b>." : "The 7 has it, so the node fires: <b>"+f2(h1[j])+"</b>."); };
+      g.onclick = go; g.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); go(); } }; });
+    fs.querySelectorAll(".fl-n2").forEach(g => { const go = () => { if(busy || s < 2) return; const k = +g.dataset.k; overlay(null);
+      pulse(".fl-l12", l => +l.dataset.k === k && MIX[k].w[+l.dataset.j] > 0);
+      cap.innerHTML = "This node waits for <b>"+MIX[k].n+"</b>. "+(h2[k] < .05 ? "Not enough of that in the 7, so it stays at <b>0</b>." : "The 7 has that, so it fires: <b>"+f2(h2[k])+"</b>."); };
+      g.onclick = go; g.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); go(); } }; });
+    fs.querySelectorAll(".fl-o").forEach(g => { const go = () => { if(busy || s < 3) return; const d = +g.dataset.d; cap.innerHTML = "Chance it's a <b>"+d+"</b>: "+pct(pr[d])+". "+(d === 7 ? "The winner." : "All ten add up to 100%."); };
+      g.onclick = go; g.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); go(); } }; });
+    nxt.onclick = () => { if(busy) return; s++; T.forEach(clearTimeout); T.length = 0;
+      if(s < 4){ busy = true; nxt.disabled = true; cap.innerHTML = CAPS[s]; stage(s); nxt.textContent = s < 3 ? "Next layer" : "Next"; }
+      else { cap.innerHTML = CAPS[4]; nxt.disabled = true; el.querySelector(".s3").hidden = false;
+        MS.guess(el.querySelector(".g"), {q:"Every line in the drawing is a <b>weight</b>: a dial the network can turn. Each node also has one extra dial, a <b>bias</b>. Guess: how many dials does this network have in total?", min:0, max:6000, step:10, start:3000, answer:2780, tol:500,
+          reveal:() => '<table class="tbl small"><tr><th>Layer</th><th>Inputs × nodes + biases</th><th>Dials</th></tr><tr><td>Dense 30</td><td>64 × 30 + 30</td><td>1,950</td></tr><tr><td>Dense 20</td><td>30 × 20 + 20</td><td>620</td></tr><tr><td>Dense 10</td><td>20 × 10 + 10</td><td>210</td></tr><tr><th>Total</th><td></td><th>2,780</th></tr></table><p class="small">With Fashion-MNIST\'s 784 pixels, the first layer alone has 784 × 30 + 30 = 23,550.</p>'},
+          () => { el.querySelector(".aft").innerHTML = sayBox("Training means turning all 2,780 dials, a tiny bit at a time. Gewichtje has a lot of cousins."); done(); }); }
+    };
+  }
+}
+
+/* 5 · Two activations: play with ReLU and softmax */
+function u5(el, done){
+  el.innerHTML = MS.card("Play", "Two activations",
+    '<div class="duo"><div>'+step('<p><b>'+gl("ReLU")+'</b>, in the hidden layers: negative in, 0 out. Positive in, the same number out. Drag the input.</p><svg class="relu netsvg" viewBox="0 0 200 140" role="img" aria-label="ReLU graph"></svg><div class="slidrow"><input type="range" class="rin" min="-5" max="5" step=".5" value="-3" aria-label="Input to ReLU"><span class="bigval rv" style="white-space:nowrap">-3 → 0</span></div>')+'</div>'+
+    '<div>'+step('<p><b>'+gl("softmax")+'</b>, in the last layer: turns 10 scores into 10 probabilities that add up to 100%. <b>Raise the score for 7 until the network is at least 90% sure.</b></p><div class="smx"></div><div class="slidrow"><label for="s7"><b>Score for 7:</b></label><input type="range" id="s7" min="0" max="8" step=".1" value="1"><span class="bigval s7v">–</span></div>')+'</div></div>'+
+    '<div class="aft"></div>');
+  const rs = el.querySelector(".relu"), rin = el.querySelector(".rin"), rv = el.querySelector(".rv");
+  function relu(){ const x = +rin.value, y = Math.max(0, x), px = v => 100 + v*18, py = v => 120 - v*20;
+    rs.innerHTML = '<line x1="10" y1="120" x2="190" y2="120" stroke="currentColor" opacity=".3"/><line x1="100" y1="10" x2="100" y2="130" stroke="currentColor" opacity=".3"/>'+
+      '<polyline points="'+px(-5)+','+py(0)+' '+px(0)+','+py(0)+' '+px(5)+','+py(5)+'" fill="none" style="stroke:var(--core)" stroke-width="3"/>'+
+      '<circle cx="'+px(x)+'" cy="'+py(y)+'" r="6" style="fill:var(--gold-dark)"/>';
+    rv.textContent = x+" → "+y; }
+  rin.oninput = relu; relu();
+  const base = [1.2, .4, 1.6, .8, .2, 1.0, .5, 0, 1.4, .9], smx = el.querySelector(".smx"), s7 = el.querySelector("#s7");
+  let ok = false;
+  function soft(){ const z = base.slice(); z[7] = +s7.value; const m = Math.max(...z), e = z.map(v => Math.exp(v-m)), s = e.reduce((a,b) => a+b, 0), p = e.map(v => v/s);
+    smx.innerHTML = p.map((v,i) => '<div class="'+(i === 7 ? 'hi' : '')+'"><i style="height:'+(v*100)+'%"></i><b>'+i+'</b></div>').join("");
+    el.querySelector(".s7v").textContent = Math.round(p[7]*100)+"%";
+    if(p[7] >= .9 && !ok){ ok = true; MS.react(true, "90% sure!");
+      el.querySelector(".aft").innerHTML = sayBox("Notice: raising one score pushed all the other bars down. Softmax shares out 100% between the classes. That's why it goes in the <b>last</b> layer, and ReLU in the hidden ones."); done(); } }
+  s7.oninput = soft; soft();
+}
+
+/* 6 · Compile it: match the three, then build the line */
+function u6(el, done){
+  el.innerHTML = MS.card("Build", "Compile it",
+    step('<p>Before training, you '+gl("compile")+' the model. That needs three things: a '+gl("loss")+', an '+gl("optimiser")+' and a '+gl("metric")+'. Match each one to its job. (Tap a dotted word if you\'re stuck.)</p><div class="m"></div>')+
+    '<div class="s2" hidden>'+step('<p>Now write the line. The labels are categories, so the loss is '+gl("categorical cross-entropy")+'. Use the '+gl("Adam")+' optimiser (in code it\'s spelt <span class="cd">optimizer</span>), and watch '+gl("accuracy")+'.</p><div class="b"></div>')+'</div>');
+  MS.match(el.querySelector(".m"), {pairs:[
+    ["loss", "How wrong the model is: training makes it smaller"],
+    ["optimiser", "How the weights get nudged each step"],
+    ["metric", "What you watch, such as accuracy"]
+  ]}, () => {
+    el.querySelector(".s2").hidden = false;
+    MS.buildLine(el.querySelector(".b"), {code:true,
+      answer:['model.compile(', 'loss="categorical_crossentropy",', 'optimizer="adam",', 'metrics=["accuracy"])'],
+      extra:['loss="mse",', 'activation="softmax",'],
+      after:sayBox("<span class=\"cd\">mse</span> ("+gl("mean squared error")+") is for predicting numbers, like Molenwatt's demand. And activations belong to layers, not to compile.")}, done);
+  });
+}
+
+/* 7 · Let it learn: a real tiny network trains in the page */
+function u7(el, done){
+  el.innerHTML = MS.card("Play", "Let it learn",
+    step('<p>Time to '+gl("fit")+'. Two settings matter: '+gl("epoch","<b>epochs</b>")+' (how many times through all the data) and '+gl("batch size","<b>batch size</b>")+' (how many examples before each nudge of the weights). The material uses <b>2 epochs</b> and a <b>batch size of 128</b>.</p>'+
+      '<p>Our network here is tiny, and its data is 400 made-up dots: is each dot <b>inside</b> the ring or <b>outside</b>? The background shows what the network thinks, everywhere.</p><div class="q"></div>')+
+    '<div class="s2" hidden>'+step('<div class="duo trainer"><div><canvas width="200" height="200"></canvas><p class="small">Gold: "inside". Blue: "outside". Dots: the training data.</p></div>'+
+      '<div><div class="slidrow"><label for="ep"><b>Epochs:</b></label><input type="range" id="ep" min="1" max="30" value="2"><span class="bigval epv">2</span></div>'+
+      '<div class="slidrow"><label for="bs"><b>Batch size:</b></label><select id="bs" style="font:inherit;padding:6px"><option>8</option><option>32</option><option selected>128</option></select></div>'+
+      '<p class="tfstat stp">Weight updates: 8</p><div class="btnrow"><button class="btn small trn">▶ Train</button></div><p class="tfstat trres">Not trained yet.</p><div class="trlog small"></div></div></div><p class="cue"><b>Start with the material\'s settings: 2 epochs, batch size 128. Press Train.</b></p>')+'</div>'+
+    '<div class="aft"></div><p class="small">A real network (2 inputs → 12 ReLU → 12 ReLU → 2 softmax, Adam), training in your browser on made-up dots. It isn\'t Keras, but it does the same maths.</p>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"Predict: with 2 epochs and a batch size of 128, will this network get the ring right?",
+    options:[
+      {t:"Probably not: 400 dots ÷ 128 means only 4 nudges per epoch, so 8 in all", ok:true, e:"Let's see if you're right."},
+      {t:"Yes: 2 epochs is what the material uses, so it must be enough", ok:false, e:"The material had 60,000 pictures: 469 nudges per epoch. Here there are far fewer. Let's see."}
+    ]}, () => { el.querySelector(".s2").hidden = false; setup(); });
+  function setup(){
+    const D = makeData(400, 7), T = makeData(200, 99), cv = el.querySelector("canvas"), ctx = cv.getContext("2d");
+    const ep = el.querySelector("#ep"), bs = el.querySelector("#bs"), stp = el.querySelector(".stp"), res = el.querySelector(".trres"), log = el.querySelector(".trlog"), cue = el.querySelector(".cue");
+    const runs = [];
+    const upd = () => { el.querySelector(".epv").textContent = ep.value; stp.textContent = "Weight updates: "+(+ep.value)*Math.ceil(400/(+bs.value)); };
+    ep.oninput = upd; bs.onchange = upd; upd();
+    function paint(net){
+      const img = ctx.createImageData(200, 200);
+      for(let py = 0; py < 200; py += 4) for(let px = 0; px < 200; px += 4){
+        const x = px/100 - 1, y = py/100 - 1, p = net ? net.forward([x, y]).pop()[1] : .5;
+        const c = [Math.round(70 + p*170), Math.round(110 + p*80), Math.round(200 - p*150)];
+        for(let dy = 0; dy < 4; dy++) for(let dx = 0; dx < 4; dx++){ const o = ((py+dy)*200 + px+dx)*4; img.data[o] = c[0]; img.data[o+1] = c[1]; img.data[o+2] = c[2]; img.data[o+3] = 255; } }
+      ctx.putImageData(img, 0, 0);
+      D.X.forEach((x,i) => { ctx.beginPath(); ctx.arc((x[0]+1)*100, (x[1]+1)*100, 2.4, 0, 7); ctx.fillStyle = D.Y[i] ? "#7a4b00" : "#0c2a66"; ctx.fill(); });
+    }
+    paint(null);
+    el.querySelector(".trn").onclick = async (e) => {
+      const btn = e.target; btn.disabled = true;
+      const E = +ep.value, B = +bs.value, net = new Net([2,12,12,2], 3), r = rng(5);
+      for(let k = 0; k < E; k++){
+        const idx = D.X.map((_,i) => i); for(let i = idx.length-1; i > 0; i--){ const j = Math.floor(r()*(i+1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+        for(let s = 0; s < idx.length; s += B){ const b = idx.slice(s, s+B); net.step(b.map(i => D.X[i]), b.map(i => D.Y[i]), .03); }
+        paint(net); res.textContent = "Epoch "+(k+1)+" of "+E+"…"; await new Promise(f => setTimeout(f, 30));
+      }
+      const ev = net.evaluate(T.X, T.Y), updates = E*Math.ceil(400/B);
+      res.textContent = "Test accuracy: "+Math.round(ev.acc*100)+"% ("+updates+" updates)";
+      runs.push({E, B, acc:ev.acc, updates});
+      log.innerHTML = '<table class="tbl small"><tr><th>Epochs</th><th>Batch</th><th>Updates</th><th>Test accuracy</th></tr>'+runs.map(q => '<tr><td>'+q.E+'</td><td>'+q.B+'</td><td>'+q.updates+'</td><td>'+Math.round(q.acc*100)+'%</td></tr>').join("")+'</table>';
+      btn.disabled = false;
+      const first = runs.find(q => q.E <= 2 && q.B === 128), better = runs.find(q => q.acc >= .9 && (!first || q !== first)) || runs.find(q => first && q !== first && q.acc > first.acc + .15);
+      if(first && !better) cue.innerHTML = "<b>Only "+Math.round(first.acc*100)+"%. About 2 in 3 of the test dots are outside, so that's no better than always guessing 'outside'. Give it more updates: raise the epochs to 20, or keep 2 epochs and pick batch size 8. Train again.</b>";
+      if(better && !el.dataset.d){ el.dataset.d = 1; cue.innerHTML = "<b>✓ "+Math.round(better.acc*100)+"% with "+better.updates+" updates.</b>";
+        el.querySelector(".aft").innerHTML = sayBox("It isn't the number of epochs that counts, it's the number of <b>nudges</b>. Small data needs more epochs or smaller batches. With Fashion-MNIST's 60,000 pictures, 2 epochs of batch 128 already means 938 nudges: enough for the material's <b>84.7%</b>.");
+        MS.react(true, "It learned the ring!"); done(); }
+    };
+  }
+}
+
+/* 8 · Scale it up: build the pipeline, tap the export */
+function u8(el, done){
+  el.innerHTML = MS.card("Build", "Scale it up",
+    step('<p>One computer struggles with <b>big data and many machines</b>. TensorFlow\'s '+gl("estimator","estimators")+' have <b>distributed training</b> built in and make <b>serving</b> easier. So the material turns the Keras model into an estimator with '+gl("model_to_estimator","<span class=\"cd\">model_to_estimator</span>")+'.</p>'+
+      '<p><b>Build the pipeline:</b> put the steps in order.</p><div class="o"></div>')+
+    '<div class="s2" hidden>'+step('<p>Two ways to save. <span class="cd">model.save("name.h5")</span> keeps a Keras model as one '+gl("HDF5")+' file. The estimator\'s '+gl("export_savedmodel","<span class=\"cd\">export_savedmodel</span>")+' needs a '+gl("serving input receiver function")+' and writes something else. <b>Tap the two things it writes</b>, then Check.</p>'+
+      '<div class="files">'+[["saved_model.pb","a file"],["variables/","a folder"],["model.h5","a file"],["model.joblib","a file"]].map((f,i) => '<button data-i="'+i+'"><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true">'+(f[1] === "a folder" ? '<path d="M2 6h11l3 3h16v19H2z" style="fill:var(--gold)"/>' : '<path d="M7 2h14l6 6v20H7z" style="fill:var(--brand-soft);stroke:var(--brand)"/>')+'</svg>'+f[0]+'</button>').join("")+'</div>'+
+      '<div class="btnrow"><button class="btn small fchk">Check</button></div><p class="ffb small" aria-live="polite"></p>')+'</div><div class="aft"></div>');
+  MS.order(el.querySelector(".o"), {items:[
+    ["Build and compile the model in Keras", ""],
+    ["Convert it with model_to_estimator", ""],
+    ["Look up the input name", "model.input_names gives dense_3_input"],
+    ["Write the input function", "with that name as the feature key"],
+    ["Train and evaluate the estimator", ""],
+    ["Export with export_savedmodel", "and a serving input receiver function"],
+    ["Tar the folder and download it", ""]
+  ], feedback:"The input name comes from Keras, so look it up before you write the input function."}, () => {
+    el.querySelector(".s2").hidden = false;
+    const fs = el.querySelectorAll(".files button");
+    fs.forEach(b => b.onclick = () => b.classList.toggle("on"));
+    el.querySelector(".fchk").onclick = () => {
+      const on = [...fs].filter(b => b.classList.contains("on")).map(b => +b.dataset.i).sort().join();
+      if(on === "0,1"){ fs.forEach(b => { b.disabled = true; if(b.classList.contains("on")) b.classList.add("ok"); });
+        el.querySelector(".ffb").innerHTML = '<span style="color:var(--ok)">✓ A <span class="cd">saved_model.pb</span> file and a <span class="cd">variables</span> folder. Zip or tar them to download.</span>';
+        el.querySelector(".aft").innerHTML = sayBox("Keras for the easy building, estimators for the scaling. The material wants you to know both."); MS.react(true, "Exported!"); done(); }
+      else { el.querySelector(".ffb").innerHTML = '<span style="color:var(--bad)">Not quite. '+(on.includes("2") ? "The .h5 file is what Keras's model.save writes. " : "")+(on.includes("3") ? ".joblib is scikit-learn (Lesson 8a). " : "")+'Look for a file and a folder.</span>'; MS.react(false, "Look again.", -.02); }
+    };
+  });
+}
+
+/* 9 · Exam trap */
+function u9(el, done){
+  el.innerHTML = MS.card("Exam trap", "Keras and estimators today",
+    MS.trap({title:"Keras and estimators today",
+      says:"Keras is built on top of TensorFlow. Convert Keras models with <span class=\"cd\">model_to_estimator</span> to scale them up. Export with <span class=\"cd\">export_savedmodel</span>.",
+      right:"Estimators were <b>removed from TensorFlow in version 2.16 (2024)</b>, so <span class=\"cd\">model_to_estimator</span> no longer exists. <b>Keras 3</b> became TensorFlow's default in 2.16, and runs on <b>TensorFlow, JAX or PyTorch</b>. And <span class=\"cd\">dense_3_input</span> isn't fixed: it depends on how many layers have been made in the session.",
+      exam:"Answer as the material says: <span class=\"cd\">model_to_estimator</span>, <span class=\"cd\">model.input_names</span>, HDF5 for Keras, SavedModel for estimators."}));
+  MS.onVisible(el, done);
+}
+
+/* 10 · Beyond the exam: the same network in Keras and PyTorch */
+const KL = ['model = Sequential([', '    Dense(30, activation="relu"),', '    Dense(20, activation="relu"),', '    Dense(10, activation="softmax"),', '])'];
+const PL = ['model = nn.Sequential(', '    nn.Linear(64, 30),', '    nn.ReLU(),', '    nn.Linear(30, 20),', '    nn.ReLU(),', '    nn.Linear(20, 10),', ')'];
+const KTWIN = [[0], [1,2], [3,4], [5], [6]];
+const KNOTE = [
+  "Both start a <b>stack of layers</b>. Keras calls it <span class=\"cd\">Sequential</span>; PyTorch calls it <span class=\"cd\">nn.Sequential</span>.",
+  "One Keras line becomes <b>two</b>. <span class=\"cd\">nn.Linear</span> is PyTorch's dense layer, and ReLU gets <b>its own line</b>. And look: <b>64</b>. PyTorch wants you to say how many numbers come in.",
+  "The same pattern again: 30 numbers in, 20 out, then ReLU on its own line.",
+  "20 in, 10 out: one score per digit. But wait. Where has the <b>softmax</b> gone?",
+  "Both close the stack. Keras uses a list in square brackets; PyTorch passes the layers straight in."
+];
+function u10(el, done){
+  el.innerHTML = MS.card("Beyond the exam", "Same network, two styles",
+    step('<p>Wiekje\'s new hire writes '+gl("PyTorch")+'. Here\'s the network you built in Part 4, written both ways. <b>Tap each Keras line</b> to find its twin.</p>'+
+      '<div class="codepair twostyle"><div class="lst"><h4>Keras</h4>'+KL.map((l, i) => '<button class="cl kl" data-i="'+i+'">'+l.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</button>').join("")+'</div>'+
+      '<div class="lst"><h4>PyTorch</h4>'+PL.map((l, i) => '<span class="cl pl" data-i="'+i+'">'+l.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</span>').join("")+'</div></div>'+
+      '<p class="tsnote" aria-live="polite">Tap a line on the Keras side.</p><p class="small tscount">0 of 5 lines matched.</p>')+
+    '<div class="s2" hidden>'+step('<div class="q"></div>')+'</div><div class="aft"></div>');
+  beyond(el); const seen = new Set(), note = el.querySelector(".tsnote");
+  el.querySelectorAll(".kl").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i; seen.add(i);
+    el.querySelectorAll(".kl").forEach(x => x.classList.toggle("on", x === b)); b.classList.add("seen");
+    el.querySelectorAll(".pl").forEach(x => x.classList.toggle("on", KTWIN[i].includes(+x.dataset.i)));
+    KTWIN[i].forEach(j => el.querySelector('.pl[data-i="'+j+'"]').classList.add("seen"));
+    note.innerHTML = KNOTE[i]; el.querySelector(".tscount").textContent = seen.size+" of 5 lines matched.";
+    MS.mood("think", 500);
+    if(seen.size === KL.length && el.querySelector(".s2").hidden){
+      el.querySelector(".s2").hidden = false;
+      MS.mcq(el.querySelector(".q"), {
+        q:"Predict: the PyTorch version has no softmax. Why not?",
+        options:[
+          {t:"On purpose: PyTorch's usual loss for categories adds the softmax itself during training", ok:true, e:"Yes. <span class=\"cd\">nn.CrossEntropyLoss</span> takes the raw scores and does the softmax inside. Want chances afterwards? Call <span class=\"cd\">softmax</span> on the output yourself."},
+          {t:"It's a mistake: without softmax the network can't learn", ok:false, e:"It learns fine. The softmax happens inside the loss, nn.CrossEntropyLoss."},
+          {t:"nn.Linear always does a softmax as well", ok:false, e:"nn.Linear only multiplies and adds. The softmax is inside the loss, nn.CrossEntropyLoss."}
+        ]}, () => {
+          el.querySelector(".aft").innerHTML = sayBox("Keras: you say <b>what</b> you want, and it fills in the details. PyTorch: you spell out more, such as input sizes and each activation. More typing, more control.")+
+            '<p><span class="today">Today</span>PyTorch started in the AI research lab at Meta (then Facebook). Since September 2022 it has been run by the PyTorch Foundation, part of the Linux Foundation. Google Cloud is one of its founding members.</p>';
+          MS.react(true, "Two styles, one network!"); done(); });
+    }
+  });
+}
+
+/* 11 · Beyond the exam: write PyTorch's training loop, then run it */
+function u11(el, done){
+  el.innerHTML = MS.card("Beyond the exam", "Write the training loop",
+    step('<p>In Keras, one line trains the model: <span class="cd">model.fit(…)</span>. In PyTorch you write the <b>training loop</b> yourself. Each time round the loop, the same four steps. <b>Put them in order.</b></p><div class="o"></div>')+
+    '<div class="s2" hidden>'+step('<p>Here\'s the whole loop. One extra line comes first: <span class="cd">optimizer.zero_grad()</span> clears the old nudges. Forget it and PyTorch adds the new nudges on top of the old ones.</p>'+
+      '<pre class="code">for epoch in range(20):\n    for x, y in batches:\n        optimizer.zero_grad()   # clear\n        out = model(x)          # predict\n        loss = loss_fn(out, y)  # how wrong\n        loss.backward()         # work out the nudges\n        optimizer.step()        # nudge</pre>'+
+      '<p><b>Now run it</b> on the ring network from Part 7. Each time round uses a batch of 32 dots.</p>'+
+      '<div class="duo trainer"><div><canvas width="200" height="200"></canvas><p class="small">Gold: "inside". Blue: "outside".</p></div>'+
+      '<div><ol class="loopring">'+[["clear","zero_grad()"],["predict","model(x)"],["how wrong","loss_fn(out, y)"],["work out nudges","backward()"],["nudge","step()"]].map((s, i) => '<li data-i="'+i+'"><b>'+s[0]+'</b><span class="cd">'+s[1]+'</span></li>').join("")+'</ol>'+
+      '<div class="btnrow"><button class="btn small r1">Go round once</button><button class="btn small r50">Go round 50 times</button></div>'+
+      '<p class="tfstat lstat">Times round: 0 · loss: – · test accuracy: –</p></div></div>')+'</div><div class="aft"></div>');
+  beyond(el);
+  MS.order(el.querySelector(".o"), {items:[
+    ["Predict", "out = model(x)"],
+    ["Measure how wrong", "loss = loss_fn(out, y)"],
+    ["Work out the nudges", "loss.backward()"],
+    ["Nudge the weights", "optimizer.step()"]
+  ], feedback:"You can't measure how wrong a prediction is before you make it. And you can't nudge before you know which way."}, () => {
+    el.querySelector(".s2").hidden = false; setup(); });
+  function setup(){
+    const D = makeData(400, 7), T = makeData(200, 99), cv = el.querySelector("canvas"), ctx = cv.getContext("2d"), net = new Net([2,12,12,2], 4), r = rng(11);
+    const lis = el.querySelectorAll(".loopring li"), stat = el.querySelector(".lstat"), b1 = el.querySelector(".r1"), b50 = el.querySelector(".r50");
+    let rounds = 0, finished = false, busy = false;
+    function paint(){
+      const img = ctx.createImageData(200, 200);
+      for(let py = 0; py < 200; py += 4) for(let px = 0; px < 200; px += 4){
+        const p = net.forward([px/100 - 1, py/100 - 1]).pop()[1], c = [Math.round(70 + p*170), Math.round(110 + p*80), Math.round(200 - p*150)];
+        for(let dy = 0; dy < 4; dy++) for(let dx = 0; dx < 4; dx++){ const o = ((py+dy)*200 + px+dx)*4; img.data[o] = c[0]; img.data[o+1] = c[1]; img.data[o+2] = c[2]; img.data[o+3] = 255; } }
+      ctx.putImageData(img, 0, 0);
+      D.X.forEach((x, i) => { ctx.beginPath(); ctx.arc((x[0]+1)*100, (x[1]+1)*100, 2.4, 0, 7); ctx.fillStyle = D.Y[i] ? "#7a4b00" : "#0c2a66"; ctx.fill(); });
+    }
+    function once(){ const b = [...Array(32)].map(() => Math.floor(r()*400)); net.step(b.map(i => D.X[i]), b.map(i => D.Y[i]), .03); rounds++; }
+    function report(){ const tr = net.evaluate(D.X, D.Y), te = net.evaluate(T.X, T.Y); stat.textContent = "Times round: "+rounds+" · loss: "+tr.loss.toFixed(3)+" · test accuracy: "+Math.round(te.acc*100)+"%"; paint(); return te.acc; }
+    function check(acc){ if(finished || !(acc >= .9 || rounds >= 100)) return; finished = true;
+      el.querySelector(".aft").innerHTML = sayBox("That's what <span class=\"cd\">model.fit</span> does for you in Keras: this exact loop, again and again. PyTorch makes you write it, so you can change any step. That's one reason researchers like it.");
+      MS.react(true, "Round and round!"); done(); }
+    const wait = ms => new Promise(f => setTimeout(f, ms));
+    report();
+    b1.onclick = async () => { if(busy) return; busy = true; b1.disabled = b50.disabled = true;
+      for(let i = 0; i < lis.length; i++){ lis.forEach((l, j) => l.classList.toggle("on", j === i)); if(i === 4) once(); await wait(380); }
+      lis.forEach(l => l.classList.remove("on")); check(report()); busy = false; b1.disabled = b50.disabled = false; };
+    b50.onclick = async () => { if(busy) return; busy = true; b1.disabled = b50.disabled = true;
+      for(let k = 0; k < 50; k++){ lis.forEach((l, j) => l.classList.toggle("on", j === k % 5)); once(); if(k % 5 === 4){ report(); await wait(40); } }
+      lis.forEach(l => l.classList.remove("on")); check(report()); busy = false; b1.disabled = b50.disabled = false; };
+  }
+}
+
+/* 12 · PyTorch: find each need a home */
+function u12(el, done){
+  el.innerHTML = MS.card("Sort", "A home for PyTorch",
+    step('<p>Back to the exam. Wiekje\'s new hire wants '+gl("PyTorch")+' on Google Cloud, and the material gives four places. Drag each need to the place that meets it.</p><div class="s"></div>'));
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"c", name:"Colab", c:"var(--core)"},{id:"k", name:"Kaggle kernels", c:"var(--found)"},{id:"v", name:"Deep Learning VM", c:"var(--deep)"},{id:"t", name:"TPUs and TensorBoard", c:"var(--adv)"}],
+    items:[
+      {t:"Open a notebook straight from GitHub", col:"c"},{t:"Just sign in with a Google account", col:"c"},
+      {t:"Start from a community notebook with discussion", col:"k"},{t:"Thousands of shared kernels to copy", col:"k"},
+      {t:"PyTorch and NVIDIA drivers ready installed", col:"v"},{t:"Full control, work saved on the machine", col:"v"},
+      {t:"Support being built with the PyTorch team", col:"t"},{t:"Ideas welcome in the PyTorch-TPU group", col:"t"}
+    ],
+    allRight:"All eight right. And Wiekje's new hire can open Colab today."
+  }, done);
+}
+
+const PRACTICE = MS_BANK["l8b-keras-pytorch"]; /* the questions live in assets/bank.js */
+function u13(el, done){
+  el.innerHTML = MS.card("Exam practice", "Twelve exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 8 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"l8b-keras-pytorch", questions:PRACTICE, passAt:8,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+
+/* 14 · Recap as flip cards */
+function u14(el, done){
+  el.innerHTML = MS.card("Recap", "Say it, then flip it",
+    '<p>Answer each card out loud (or in your head), then tap to check. Remembering beats rereading.</p><div class="f"></div>');
+  MS.flipcards(el.querySelector(".f"), {cards:[
+    {q:"How does the material prepare Fashion-MNIST?", a:"Divide the pixels by 255; one-hot the labels into arrays of 10."},
+    {q:"The material's network, layer by layer?", a:"Dense 30 ReLU → Dense 20 ReLU → Dense 10 softmax."},
+    {q:"The three things compile needs?", a:"A loss (categorical cross-entropy), an optimiser, and metrics (accuracy)."},
+    {q:"The material's fit settings, and its accuracy?", a:"2 epochs, batch size 128; 84.7% on the test set."},
+    {q:"From Keras to an estimator, and the exports?", a:"model_to_estimator; input name from model.input_names (dense_3_input). Keras: HDF5 via model.save. Estimator: export_savedmodel + serving function → saved_model.pb + variables/."},
+    {q:"PyTorch's training loop, each time round?", a:"zero_grad (clear the old nudges), predict, loss, backward (work out the nudges), step (nudge). In Keras, fit does all this for you."},
+    {q:"Four homes for PyTorch on Google Cloud?", a:"Colab (GitHub import), Kaggle kernels, Deep Learning VMs (PyTorch, NVIDIA drivers), TPU and TensorBoard support on the way."}
+  ], after:'<p><span class="today">Today</span>Estimators were removed in TensorFlow 2.16 (2024); Keras 3 runs on TensorFlow, JAX or PyTorch. PyTorch runs on Cloud TPUs (PyTorch/XLA, generally available since 2020).</p>'+
+    '<div class="casefile">'+MS.char("wiek","A meter-photo reader built in a week, and the new hire is happy in Colab. <b>Case closed.</b>")+'</div>'}, done);
+}
+
+MS.lesson({
+  hold:{"Keras":3, "TensorFlow":3}, id:"l8b-keras-pytorch", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12,u13,u14],
+  tips:["Answer Wiekje in the recap.","Wrong guesses are fine: they're how matching works.","Skip the serial number. Then look for the glare.","Each slot has a job: the answer goes last.","Push the 7 slider right and watch the others.","Loss, optimiser, metric, in that order.","Count the nudges, not the epochs.","Name first, then the input function.","Old exam, new library.","Tap every Keras line. Then: where's the softmax?","Predict before you measure. Then go round.","No setup, community, control, or the future?","Each option on its own.","Say it before you flip it."],
+  finishTitle:"Lesson 8b complete", finishText:'Next: <a href="09a-hub-js.html">Lesson 9a, TensorFlow Hub and the browser</a>. Or back to the <a href="index.html">course home</a>.',
+  finishSay:"Built with your own hands!", welcome:"Welcome! Today you build a neural network yourself.",
+  prev:{href:"08a-sklearn.html", label:"Lesson 8a: scikit-learn"}, next:{href:"09a-hub-js.html", label:"Lesson 9a: TensorFlow Hub and the browser"}
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 7a · BigQuery and BigQuery ML · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 7a of Model School: BigQuery public datasets, what a query costs, and machine learning in plain SQL with BigQuery ML.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 2 · Working with data · Lesson 7a · about 22 minutes</div>
+    <h1>BigQuery and BigQuery ML</h1>
+    <p class="sub">Free data to practise on, and machine learning without leaving the database.</p>
+  </div>
+</main>
+
+<script type="text/plain" id="minibq-src">
+"""minibq: a teaching toy for Model School. It understands a small part of BigQuery ML
+(CREATE MODEL ... OPTIONS(model_type='logistic_reg'), ML.EVALUATE, ML.PREDICT) and trains a real
+logistic regression on a small SQLite table. It is not BigQuery."""
+import sqlite3, re, math, random
+
+con = sqlite3.connect(":memory:")
+models = {}
+last = None
+
+def _make_visits():
+    rnd = random.Random(7)
+    systems = [("Windows", 0, .34), ("Macintosh", 0, .2), ("Android", 1, .2), ("iOS", 1, .16), ("Linux", 0, .05), ("Chrome OS", 0, .05)]
+    countries = [("United States", .9), ("Netherlands", .3), ("United Kingdom", .2), ("Canada", .3), ("India", -.9), ("Germany", 0), ("Japan", -.4), ("Brazil", -.6)]
+    weights = [.38, .1, .1, .08, .12, .08, .07, .07]
+    rows = []
+    for i in range(2000):
+        r = rnd.random(); acc = 0
+        for name, mob, w in systems:
+            acc += w
+            if r <= acc: break
+        country, cboost = rnd.choices(countries, weights)[0]
+        pv = max(1, int(rnd.expovariate(1/9)) + 1)
+        pv = min(pv, 80)
+        z = -4.2 + .16 * pv + cboost - .5 * mob
+        p = 1 / (1 + math.exp(-z))
+        t = (1 + int(rnd.random() * 2.2)) if rnd.random() < p else 0
+        rows.append((i + 1, name, mob, country, pv, t))
+    con.execute("CREATE TABLE visits (visit_id INTEGER, os TEXT, is_mobile INTEGER, country TEXT, pageviews INTEGER, transactions INTEGER)")
+    con.executemany("INSERT INTO visits VALUES (?,?,?,?,?,?)", rows)
+_make_visits()
+
+class Result:
+    def __init__(self, cols, rows, kind="query"):
+        self.columns, self.rows, self.kind = cols, rows, kind
+    def to_string(self):
+        if not self.columns: return "(No rows.)"
+        def f(v):
+            if isinstance(v, float): return "%.3f" % v
+            return "NULL" if v is None else str(v)
+        shown = self.rows[:15]
+        w = [max([len(c)] + [len(f(r[i])) for r in shown]) for i, c in enumerate(self.columns)]
+        line = "  ".join(c.ljust(w[i]) for i, c in enumerate(self.columns))
+        out = [line, "  ".join("-" * x for x in w)]
+        for r in shown:
+            out.append("  ".join(f(v).ljust(w[i]) for i, v in enumerate(r)))
+        if len(self.rows) > 15: out.append("… %d rows in all" % len(self.rows))
+        return "\n".join(out)
+    def __repr__(self): return self.to_string()
+
+def _sqlite(sql):
+    # BigQuery's IF(cond, a, b) is IIF in SQLite
+    return re.sub(r"\bIF\s*\(", "IIF(", sql, flags=re.I)
+
+def _run(sql):
+    try:
+        cur = con.execute(_sqlite(sql))
+    except sqlite3.Error as e:
+        raise ValueError("The SQL couldn't run (" + str(e) + "). Check the blanks, commas and brackets.") from None
+    cols = [d[0] for d in cur.description] if cur.description else []
+    return cols, [list(r) for r in cur.fetchall()]
+
+def _inner(text, start):
+    """Text inside the brackets that open at text[start] == '('."""
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "(": depth += 1
+        elif text[i] == ")":
+            depth -= 1
+            if depth == 0: return text[start + 1:i], i
+    raise ValueError("A bracket isn't closed. Count the ( and the ).")
+
+class _Model:
+    def __init__(self, name, label):
+        self.name, self.label = name, label
+    def _encode_fit(self, cols, rows):
+        self.features = [c for c in cols if c != self.label]
+        self.kinds, self.levels, self.stats = {}, {}, {}
+        for j, c in enumerate(cols):
+            if c == self.label: continue
+            vals = [r[j] for r in rows]
+            if any(isinstance(v, str) for v in vals):
+                self.kinds[c] = "cat"; self.levels[c] = sorted(set(v for v in vals if v is not None))[1:]
+            else:
+                nums = [float(v or 0) for v in vals]; m = sum(nums) / len(nums)
+                sd = math.sqrt(sum((v - m) ** 2 for v in nums) / len(nums)) or 1.0
+                self.kinds[c] = "num"; self.stats[c] = (m, sd)
+    def _x(self, cols, r):
+        d = dict(zip(cols, r)); x = [1.0]
+        for c in self.features:
+            if c not in d: raise KeyError("The model needs the column " + c + ", but the query doesn't give it.")
+            if self.kinds[c] == "cat": x += [1.0 if d[c] == lv else 0.0 for lv in self.levels[c]]
+            else: m, sd = self.stats[c]; x.append((float(d[c] or 0) - m) / sd)
+        return x
+    def train(self, cols, rows):
+        li = cols.index(self.label)
+        ys = [float(r[li]) for r in rows]
+        if set(ys) - {0.0, 1.0}: raise ValueError("For logistic_reg the label must be 0 or 1.")
+        self._encode_fit(cols, rows)
+        X = [self._x(cols, r) for r in rows]
+        k = len(X[0]); w = [0.0] * k; lam = 1.0; history = []
+        for it in range(1, 8):   # Newton steps (iteratively reweighted least squares)
+            g = [lam * wi for wi in w]; g[0] = 0.0
+            H = [[0.0] * k for _ in range(k)]
+            for i in range(k): H[i][i] = lam if i else 1e-6
+            loss = 0.0
+            for x, y in zip(X, ys):
+                z = sum(a * b for a, b in zip(w, x)); p = 1 / (1 + math.exp(-max(-30, min(30, z))))
+                loss -= y * math.log(max(p, 1e-12)) + (1 - y) * math.log(max(1 - p, 1e-12))
+                e = p - y; s = p * (1 - p)
+                for i in range(k):
+                    xi = x[i]
+                    if xi == 0.0: continue
+                    g[i] += e * xi; sx = s * xi; Hi = H[i]
+                    for j in range(i, k):
+                        if x[j] != 0.0: Hi[j] += sx * x[j]
+            for i in range(k):
+                for j in range(i): H[i][j] = H[j][i]
+            step = _solve(H, g); w = [a - b for a, b in zip(w, step)]
+            history.append((it, loss / len(X)))
+            if len(history) > 1 and history[-2][1] - history[-1][1] < 1e-3: break
+        self.w = w; self.history = history
+    def prob(self, cols, r):
+        z = sum(a * b for a, b in zip(self.w, self._x(cols, r)))
+        return 1 / (1 + math.exp(-max(-30, min(30, z))))
+
+def _solve(A, b):
+    n = len(b); M = [row[:] + [b[i]] for i, row in enumerate(A)]
+    for c in range(n):
+        p = max(range(c, n), key=lambda r: abs(M[r][c])); M[c], M[p] = M[p], M[c]
+        if abs(M[c][c]) < 1e-12: continue
+        for r in range(c + 1, n):
+            f = M[r][c] / M[c][c]
+            if f:
+                for j in range(c, n + 1): M[r][j] -= f * M[c][j]
+    x = [0.0] * n
+    for c in range(n - 1, -1, -1):
+        if abs(M[c][c]) < 1e-12: continue
+        x[c] = (M[c][n] - sum(M[c][j] * x[j] for j in range(c + 1, n))) / M[c][c]
+    return x
+
+def _create(sql, quiet):
+    m = re.match(r"\s*CREATE\s+(?:OR\s+REPLACE\s+)?MODEL\s+`?([\w.]+)`?\s*OPTIONS\s*\(", sql, re.I)
+    if not m: raise ValueError("Start with CREATE MODEL name OPTIONS(...) AS SELECT ...")
+    name = m.group(1).split(".")[-1]
+    opts, end = _inner(sql, m.end() - 1)
+    t = re.search(r"model_type\s*=\s*['\"](\w+)['\"]", opts, re.I)
+    if not t: raise ValueError("OPTIONS needs a model_type, for example model_type='logistic_reg'.")
+    if t.group(1).lower() != "logistic_reg":
+        raise ValueError("minibq only knows model_type='logistic_reg'. Real BigQuery ML knows many more, such as linear_reg.")
+    lab = re.search(r"input_label_cols\s*=\s*\[\s*['\"](\w+)['\"]\s*\]", opts, re.I)
+    rest = sql[end + 1:]
+    a = re.match(r"\s*AS\s*(.*)$", rest, re.I | re.S)
+    if not a: raise ValueError("After OPTIONS(...) comes AS and then the SELECT query.")
+    cols, rows = _run(a.group(1))
+    label = lab.group(1) if lab else "label"
+    if label not in cols:
+        raise ValueError("BigQuery ML can't tell which column to predict. Name it label, or set input_label_cols in OPTIONS.")
+    mod = _Model(name, label); mod.train(cols, rows); models[name] = mod
+    if quiet: return None
+    print("Training… %d iterations. Model %s created." % (len(mod.history), name))
+    return Result(["iteration", "training_loss"], [[i, l] for i, l in mod.history], "training")
+
+def _model_and_query(sql, fn):
+    m = re.search(r"ML\." + fn + r"\s*\(", sql, re.I)
+    if not m: return None
+    call, call_end = _inner(sql, m.end() - 1)
+    mm = re.match(r"\s*MODEL\s+`?([\w.]+)`?\s*,\s*\(", call, re.I | re.S)
+    if not mm: raise ValueError("Write ML." + fn + "(MODEL name, (SELECT ...)).")
+    name = mm.group(1).split(".")[-1]
+    if name not in models: raise ValueError("There's no model called " + name + ". Run CREATE MODEL first.")
+    inner, _ = _inner(call, mm.end() - 1)
+    return models[name], inner, m.start(), call_end
+
+def query(sql, quiet=False):
+    """Run one BigQuery ML statement (or a plain SELECT) and return the result table."""
+    global last
+    s = sql.strip().rstrip(";")
+    if re.match(r"\s*CREATE\b", s, re.I):
+        last = _create(s, quiet); return last
+    for fn in ("EVALUATE", "PREDICT"):
+        found = _model_and_query(s, fn)
+        if not found: continue
+        mod, inner, a, b = found
+        cols, rows = _run(inner)
+        probs = [mod.prob(cols, r) for r in rows]
+        con.execute("DROP TABLE IF EXISTS _ml")
+        if fn == "EVALUATE":
+            if mod.label not in cols: raise ValueError("ML.EVALUATE needs the label column in the query, to compare with.")
+            li = cols.index(mod.label); ys = [r[li] for r in rows]
+            tp = sum(1 for y, p in zip(ys, probs) if y == 1 and p >= .5)
+            fp = sum(1 for y, p in zip(ys, probs) if y == 0 and p >= .5)
+            fn_ = sum(1 for y, p in zip(ys, probs) if y == 1 and p < .5)
+            tn = len(ys) - tp - fp - fn_
+            prec = tp / (tp + fp) if tp + fp else 0.0; rec = tp / (tp + fn_) if tp + fn_ else 0.0
+            f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
+            ll = -sum(math.log(max(p, 1e-12)) if y == 1 else math.log(max(1 - p, 1e-12)) for y, p in zip(ys, probs)) / len(ys)
+            pos = [p for y, p in zip(ys, probs) if y == 1]; neg = [p for y, p in zip(ys, probs) if y == 0]
+            order = sorted(neg); auc = 0.0
+            import bisect
+            for p in pos: auc += bisect.bisect_left(order, p) + .5 * (bisect.bisect_right(order, p) - bisect.bisect_left(order, p))
+            auc = auc / (len(pos) * len(neg)) if pos and neg else 0.0
+            ecols = ["precision", "recall", "accuracy", "f1_score", "log_loss", "roc_auc"]
+            con.execute("CREATE TABLE _ml (" + ", ".join(c + " REAL" for c in ecols) + ")")
+            con.execute("INSERT INTO _ml VALUES (?,?,?,?,?,?)", [prec, rec, (tp + tn) / len(ys), f1, ll, auc])
+        else:
+            pcol = "predicted_" + mod.label
+            out = [c for c in cols]
+            con.execute("CREATE TABLE _ml (" + ", ".join('"' + c + '"' for c in out + [pcol, pcol + "_prob"]) + ")")
+            con.executemany("INSERT INTO _ml VALUES (" + ",".join("?" * (len(out) + 2)) + ")",
+                            [list(r) + [1 if p >= .5 else 0, p] for r, p in zip(rows, probs)])
+        outer = s[:a] + "_ml" + s[b + 1:]
+        c2, r2 = _run(outer)
+        last = Result(c2, r2, fn.lower()); return last
+    c2, r2 = _run(s)
+    last = Result(c2, r2); return last
+
+</script>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/python.js"></script>
+<script src="assets/crowd.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.toy = {"Live Python":"minibq"};
+MS.shell({note:"Facts checked 19 December 2026. The tree table, the table sizes in the cost meter and Grachtenbank's visits are made up. The SQL boxes use SQLite in your browser, and the BigQuery ML box uses minibq, a teaching toy."});
+
+/* ===== The made-up tree table, built here so the page knows the right answers ===== */
+function rng(seed){ return () => { seed = (seed*1664525 + 1013904223) % 4294967296; return seed/4294967296; }; }
+const SPECIES = [["London planetree",.24,.08],["Honeylocust",.17,.05],["Callery pear",.15,.28],["Pin oak",.12,.06],["Norway maple",.11,.22],["Littleleaf linden",.09,.07],["Japanese zelkova",.07,.04],["Cherry",.05,.12]];
+const BOROUGHS = [["Queens",.3],["Brooklyn",.26],["Staten Island",.16],["Bronx",.15],["Manhattan",.13]];
+const TREES = (function(){
+  const r = rng(2015), out = [];
+  const pick = list => { let x = r(), a = 0; for(const it of list){ a += it[1]; if(x <= a) return it; } return list[list.length-1]; };
+  for(let i=1; i<=1200; i++){
+    const sp = pick(SPECIES), bo = pick(BOROUGHS);
+    let year = r() < .45 ? 2005 : 2015;
+    if(bo[0] === "Brooklyn" && year === 2005 && r() < .3) year = 2015;
+    const h = r() < sp[2] ? "Poor" : (r() < .3 ? "Fair" : "Good");
+    out.push([i, sp[0], bo[0], year, h, Math.round(8 + r()*70)]);
+  }
+  return out;
+})();
+const TREE_SETUP = 'con.execute("CREATE TABLE trees (tree_id INTEGER, species TEXT, borough TEXT, census_year INTEGER, health TEXT, diameter_cm INTEGER)")\n'+
+  'con.executemany("INSERT INTO trees VALUES (?,?,?,?,?,?)", _json.loads('+JSON.stringify(JSON.stringify(TREES))+'))';
+const countBy = (rows, key) => { const m = {}; rows.forEach(t => { m[key(t)] = (m[key(t)] || 0) + 1; }); return m; };
+const POOR = Object.entries(countBy(TREES.filter(t => t[4] === "Poor"), t => t[1])).sort((a,b) => b[1]-a[1]);
+const BK = countBy(TREES.filter(t => t[2] === "Brooklyn"), t => t[3]);
+const SQLNOTE = '<p class="small">SQLite in your browser, not BigQuery. For these queries the SQL is the same.</p>';
+
+/* ===== minibq: the teaching toy, loaded fresh before every run ===== */
+const MINI = document.getElementById("minibq-src").textContent;
+const SETUP = 'import sys as _sys, types as _types\n_m = _types.ModuleType("minibq")\nexec('+JSON.stringify(MINI)+', _m.__dict__)\n_sys.modules["minibq"] = _m\nimport minibq as _bq\ndel _m';
+const CREATE = 'CREATE MODEL sample_model\nOPTIONS(model_type=\'logistic_reg\') AS\nSELECT\n  IF(transactions > 0, 1, 0) AS label,\n  os, is_mobile, country, pageviews\nFROM visits';
+const SETUP_MODEL = SETUP+'\n_bq.query('+JSON.stringify(CREATE)+', quiet=True)';
+const TOY = '<p class="small"><span class="cd">minibq</span> is a teaching toy. Real BigQuery ML runs the same statements at warehouse scale.</p>';
+
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "We speak SQL",
+    '<div class="casefile">'+MS.char("gevel","Grachtenbank\'s analysts live in the data warehouse. They write SQL all day, but none of them knows Python. <b>Can they do machine learning without leaving the database? And can they practise on data that isn\'t ours?</b>")+'</div>'+
+    sayBox("Yes and yes. BigQuery has free public datasets to practise on, and BigQuery ML trains models with plain SQL."));
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "Who pays?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"You query one of BigQuery's public datasets. Who pays for storing it?",
+    options:[
+      {t:"You do, per gigabyte stored", ok:false, e:"Not for public datasets."},
+      {t:"Google does; you pay only for the queries you run", ok:true, e:"And the first terabyte of queries each month is free."},
+      {t:"Nobody: public data is stored for free by the government", ok:false, e:"Google hosts it in BigQuery."}
+    ],
+    after:"So you can practise on huge datasets for nothing, as long as your queries stay under 1 TB a month."
+  }, done);
+}
+function u3(el, done){
+  el.innerHTML = MS.card("Read", "BigQuery public datasets",
+    '<ul><li><b>What:</b> datasets hosted by Google in '+gl("BigQuery")+', its data warehouse, ready to query or to use in your own applications.</li>'+
+    '<li><b>Cost:</b> Google pays for storage; you pay per query, with a '+gl("free tier")+' of <b>1 TB a month</b>.</li>'+
+    '<li><b>How many:</b> nearly <b>40</b> '+gl("public dataset","public datasets")+' at the time, each with several tables, used by projects around the world. Each comes with explanations to help you understand the tables and start querying.</li>'+
+    '<li><b>Two examples from the material:</b><ul><li>The <b>New York City tree census</b>: which species grow in the city, and how that has changed over time.</li><li><b>Open Images</b>: about <b>9 million</b> URLs of annotated images in <b>6,000</b> categories, so you can ask, for example, how many images show a certain object.</li></ul></li>'+
+    '<li><b>Combine</b> them with Datalab, Facets and TensorFlow. Start on the Public Datasets page in BigQuery.</li></ul>'+
+    '<p><span class="today">Today</span>The programme is much larger now. The 1 TB free tier still applies, and the BigQuery sandbox lets you start without a credit card.</p>');
+  MS.onVisible(el, done);
+}
+/* ===== The park: one little tree per row, drawn on the page ===== */
+const LOOK = {"London planetree":["round","#4d9b45"],"Honeylocust":["oval","#b9b32c"],"Callery pear":["drop","#1f8a7a"],"Pin oak":["cone","#2c6b3a"],"Norway maple":["round","#b5482f"],"Littleleaf linden":["heart","#7cc152"],"Japanese zelkova":["fan","#e08a2e"],"Cherry":["puff","#ea7fb0"]};
+function drawTree(c, sp, health, z){
+  const L = LOOK[sp], u = z/20; c.save(); c.scale(u, u); c.lineCap = "round";
+  c.strokeStyle = "#8a5a33"; c.lineWidth = 2.6; c.beginPath(); c.moveTo(0, 9); c.lineTo(0, 0); c.stroke();
+  if(health === "Poor"){
+    c.lineWidth = 1.6; c.beginPath(); [[-6,-4],[6,-5],[-3,-8],[3.500,-9]].forEach(p => { c.moveTo(0, 1); c.lineTo(p[0], p[1]); }); c.stroke();
+    c.fillStyle = L[1]; [[-6,-5],[6,-6]].forEach(p => { c.beginPath(); c.arc(p[0], p[1], 1.9, 0, 7); c.fill(); });
+  } else {
+    c.fillStyle = L[1]; c.globalAlpha = health === "Fair" ? .6 : 1; c.beginPath();
+    if(L[0] === "round") c.arc(0, -3, 6.800, 0, 7);
+    else if(L[0] === "oval") c.ellipse(0, -3, 5, 7.200, 0, 0, 7);
+    else if(L[0] === "drop"){ c.moveTo(0, -11); c.quadraticCurveTo(8.500, 0, 0, 3.500); c.quadraticCurveTo(-8.500, 0, 0, -11); }
+    else if(L[0] === "cone"){ c.moveTo(0, -11); c.lineTo(7, 3.500); c.lineTo(-7, 3.500); c.closePath(); }
+    else if(L[0] === "heart"){ c.moveTo(0, 4); c.bezierCurveTo(-11, -4, -5, -12, 0, -7); c.bezierCurveTo(5, -12, 11, -4, 0, 4); }
+    else if(L[0] === "fan"){ c.moveTo(0, 3.500); c.lineTo(-8, -6); c.quadraticCurveTo(0, -12.500, 8, -6); c.closePath(); }
+    else [[-4,-2],[4,-2],[0,-7]].forEach(p => { c.moveTo(p[0]+4.200, p[1]); c.arc(p[0], p[1], 4.200, 0, 7); });
+    c.fill();
+  }
+  c.restore();
+}
+const treeCanvas = (sp, health, z) => { const c = document.createElement("canvas"), k = 3; c.width = c.height = z*k; const x = c.getContext("2d"); x.scale(k, k); x.translate(z/2, z/2); drawTree(x, sp, health, z*.95); return c; };
+const treeImg = (sp, health, z) => '<img alt="" width="'+z+'" height="'+z+'" src="'+treeCanvas(sp, health, z).toDataURL()+'">';
+const COLS = ["tree_id","species","borough","census_year","health","diameter_cm"];
+const iconCache = {};
+const groupIcon = (col, name) => { const k = col+name; if(k in iconCache) return iconCache[k]; return iconCache[k] = col === "species" && LOOK[name] ? treeCanvas(name, "Good", 24) : col === "health" ? treeCanvas("London planetree", name, 24) : null; };
+/* Turn a simple query into scenes. The picture follows the learner's own query and its real answer. */
+function scenes(res, sql, ask){
+  const q = sql.replace(/--.*$/gm, " ").replace(/\s+/g, " ").trim().replace(/;$/, "").trim();
+  const m = q.match(/^select (.+?) from trees(?: where (.+?))?(?: group by (\w+))?(?: order by (.+?))?(?: limit (\d+))?$/i); if(!m || /\b(having|join|union|select)\b/i.test(q.slice(7))) return null;
+  const S = [], sel = m[1], where = m[2], col = m[3] && COLS.find(c => c === m[3].toLowerCase()); if(m[3] && !col) return null;
+  let left = TREES.length, keep = null;
+  if(where){ const r = ask("SELECT group_concat(tree_id) FROM trees WHERE "+where); if(!r) return null; keep = new Set(String(r.rows[0][0] || "").split(",").filter(Boolean).map(Number)); left = keep.size;
+    S.push({sql:"WHERE", keep, cap:'<b>WHERE</b> keeps the trees that match: <b>'+left+'</b> of 1,200. The others fade away.'}); }
+  if(!col){ if(!S.length) return null; return S; }
+  const ci = COLS.indexOf(col), by = t => t.row[ci], names = new Set(TREES.filter(t => !keep || keep.has(t[0])).map(t => String(t[ci]))); if(names.size > 12 || !names.size) return S.length ? S : null;
+  const gi = res.cols.findIndex(c => c.toLowerCase() === col), vi = res.cols.findIndex((c,i) => i !== gi && typeof (res.rows[0] || [])[i] === "number");
+  const order = gi >= 0 ? res.rows.map(r => String(r[gi])) : null, values = {}; if(gi >= 0 && vi >= 0) res.rows.forEach(r => { values[String(r[gi])] = r[vi]; });
+  S.push({sql:"GROUP BY", col, by, cap:'<b>GROUP BY '+col+'</b> sends each tree to its own group: <b>'+names.size+'</b> groups.'});
+  const count = /count\s*\(/i.test(sel);
+  if(count) S.push({sql:"COUNT", count:true, grow:true, values:{}, cap:'<b>COUNT(*)</b> counts the trees in each group.'});
+  else if(vi >= 0) S.push({sql:"SELECT", count:true, grow:true, values, cap:'<b>SELECT</b> works out one answer for each group.'});
+  if(m[4] && order) S.push({sql:"ORDER BY", order, cap:'<b>ORDER BY</b> puts the groups in line'+(/desc/i.test(m[4]) ? ', biggest number first.' : '.')});
+  if(m[5] && order && order.length < names.size) S.push({sql:"LIMIT", order, only:order, cap:'<b>LIMIT '+m[5]+'</b> keeps only the first '+order.length+'. The other groups leave.'});
+  return S;
+}
+function u4(el, done){
+  el.innerHTML = MS.card("Live SQL", "Count the trees",
+    '<p>Welcome to the park. Every little tree is <b>one row</b> in a made-up table called <span class="cd">trees</span>: 1,200 rows in five boroughs. <b>Tap a tree</b> to see its row.</p>'+
+    '<div class="park-top"></div>'+
+    '<div class="prk-h"><span>Health:</span>'+["Good","Fair","Poor"].map(h => '<span>'+treeImg("London planetree", h, 30)+h+'</span>').join("")+'</div>'+
+    '<p><b>First, a guess.</b> Which species is the most common? Tap it.</p><div class="prk-g">'+SPECIES.map(s => '<button type="button" data-s="'+s[0]+'">'+treeImg(s[0], "Good", 44)+'<span>'+s[0]+'</span></button>').join("")+'</div>'+
+    '<div class="n1" hidden><p>Now let SQL count. The columns are <span class="cd">tree_id</span>, <span class="cd">species</span>, <span class="cd">borough</span>, <span class="cd">census_year</span> (2005 or 2015), <span class="cd">health</span> (Good, Fair or Poor) and <span class="cd">diameter_cm</span>.</p>'+
+    '<p class="small"><b>SQL in one line:</b> SELECT picks the columns, FROM names the table, WHERE keeps some rows, GROUP BY makes groups, ORDER BY sorts, LIMIT keeps the first few.</p>'+
+    '<p><b>Box 1.</b> The five most common species. Press Run, then watch the park.</p><div class="b1"></div><div class="aft1"></div></div>'+
+    '<div class="n2" hidden><p><b>Box 2.</b> Now count only the trees in poor health.</p><div class="b2"></div></div>'+
+    '<div class="n3" hidden><p><b>Box 3.</b> Has the number of trees in Brooklyn gone up or down between 2005 and 2015? Fill in the WHERE.</p><div class="b3"></div></div>'+
+    '<div class="n4" hidden></div>'+SQLNOTE);
+  const park = MS.crowd(el.querySelector(".park-top"), {items:TREES.map(t => ({id:t[0], row:t})), home:t => t.row[2], cell:[15, 10.500], kind:t => t.row[1]+t.row[4],
+    draw:(c, t, z) => drawTree(c, t.row[1], t.row[4], z), icon:groupIcon, label:"A park with 1,200 little trees, one for each row of the table, in five boroughs. The table under each query gives the same answer.",
+    tip:t => '<div class="prk-r">'+treeImg(t.row[1], t.row[4], 40)+'<table><tr>'+COLS.map(c => '<th>'+c+'</th>').join("")+'</tr><tr>'+t.row.map(v => '<td>'+v+'</td>').join("")+'</tr></table></div>'});
+  const act = (res, sql, ask, box) => {
+    const S = scenes(res, sql, ask); box.after(park.el);
+    if(S){ park.play(S); setTimeout(() => park.el.scrollIntoView({behavior:"smooth", block:"start"}), 350); }
+    else { park.reset(); park.say("This query is hard to act out, so the park stays as it is. Your answer is in the table."); }
+  };
+  let guess = null;
+  el.querySelectorAll(".prk-g button").forEach(b => b.onclick = () => { if(guess) return; guess = b.dataset.s; b.classList.add("sel"); el.querySelectorAll(".prk-g button").forEach(x => x.disabled = true); el.querySelector(".n1").hidden = false; MS.mood("think", 1500); MS.say("Good. Let's see what the query says."); });
+  MS.sqlbox(el.querySelector(".b1"), {setup:TREE_SETUP, runOnly:true, onResult:act,
+    code:'SELECT species, COUNT(*) AS trees\nFROM trees\nGROUP BY species\nORDER BY trees DESC\nLIMIT 5;',
+    done:"One row per species, biggest group first."
+  }, () => {
+    const all = Object.entries(countBy(TREES, t => t[1])).sort((a,b) => b[1]-a[1]), at = all.findIndex(x => x[0] === guess);
+    el.querySelector(".aft1").innerHTML = '<p>'+(at === 0 ? "<b>Your guess was right:</b> the "+guess+" is the most common, with "+all[0][1]+" trees." : "You guessed the "+guess+": number "+(at+1)+", with "+all[at][1]+" trees. The most common is the <b>"+all[0][0]+"</b>, with "+all[0][1]+".")+'</p>';
+    el.querySelector(".n2").hidden = false;
+    MS.sqlbox(el.querySelector(".b2"), {setup:TREE_SETUP, onResult:act,
+      code:'SELECT species, COUNT(*) AS trees\nFROM trees\nGROUP BY species\nORDER BY trees DESC\nLIMIT 5;',
+      goalText:'count only trees in <b>Poor</b> health, by species. The top row should be the species with the most trees in poor health.',
+      check:res => res.rows.length > 0 && res.rows[0][0] === POOR[0][0] && res.rows[0][1] === POOR[0][1],
+      showMe:'SELECT species, COUNT(*) AS trees\nFROM trees\nWHERE health = \'Poor\'\nGROUP BY species\nORDER BY trees DESC\nLIMIT 5;',
+      done:"WHERE comes before GROUP BY: first keep the rows you want, then count them. A different species tops this list."
+    }, () => {
+      el.querySelector(".n3").hidden = false;
+      MS.sqlbox(el.querySelector(".b3"), {setup:TREE_SETUP, onResult:act,
+        code:'SELECT census_year, COUNT(*) AS trees\nFROM trees\nWHERE ____\nGROUP BY census_year;',
+        goalText:'two rows, one per census year, counting only trees in Brooklyn.',
+        check:res => res.rows.length === 2 && res.rows.every(r => BK[r[0]] === r[1]),
+        showMe:'SELECT census_year, COUNT(*) AS trees\nFROM trees\nWHERE borough = \'Brooklyn\'\nGROUP BY census_year;'
+      }, () => {
+        const n4 = el.querySelector(".n4"); n4.hidden = false;
+        MS.mcq(n4, {q:"Look at your two rows. Did Brooklyn's tree count go up?",
+          options:[{t:"Up", ok:true, e:"From "+BK[2005]+" in 2005 to "+BK[2015]+" in 2015 (in this made-up table)."},{t:"Down", ok:false, e:"Compare the two counts again: 2015 is bigger."}],
+          after:"That's the tree-census question from the material, answered with four lines of SQL."
+        }, done);
+      });
+    });
+  });
+}
+/* Made-up table: 2 billion rows, 12 columns, 800 GB. BigQuery reads by column. */
+const QUERIES = [
+  {sql:"SELECT *\nFROM big_trees", gb:800, note:"All 12 columns read. Most of the free month gone at once."},
+  {sql:"SELECT species, health\nFROM big_trees", gb:130, note:"Only 2 columns read."},
+  {sql:"SELECT species\nFROM big_trees\nLIMIT 10", gb:65, note:"<b>Surprise:</b> you see 10 rows, but the whole species column is still read. LIMIT cuts the rows you see, not the data read."},
+  {sql:"SELECT species\nFROM big_trees\nWHERE census_year = 2015", gb:33, note:"The table is split (partitioned) by year, so only the 2015 part of one column is read."}
+];
+function u5(el, done){
+  el.innerHTML = MS.card("Play", "Query cost meter",
+    '<p>A made-up public table <span class="cd">big_trees</span>: 2 billion rows, 12 columns, <b>800 GB</b> in all. BigQuery stores data <b>by column</b> ('+gl("columnar storage")+'), so a query is charged for the columns it reads, not the rows it returns.</p>'+
+    '<p>Run all four queries and watch the meter. It shows each query against the month\'s <b>1 TB free allowance</b>.</p>'+
+    '<div class="qcost">'+QUERIES.map((q,i) => '<div class="qc" data-i="'+i+'"><pre class="term">'+q.sql+'</pre><button class="btn small qrun">▶ Run</button><div class="qmeter"><div class="track"><div class="fill"></div></div><span class="qgb">Scanned: ?</span></div><p class="small qnote" hidden></p></div>').join("")+'</div><div class="aft"></div>');
+  const seen = new Set();
+  el.querySelectorAll(".qc").forEach(c => {
+    c.querySelector(".qrun").onclick = () => {
+      const q = QUERIES[+c.dataset.i];
+      c.querySelector(".fill").style.width = (q.gb/1000*100)+"%";
+      c.querySelector(".qgb").innerHTML = "Scanned: <b>about "+q.gb+" GB</b>, "+Math.round(q.gb/10)+"% of the free month";
+      const n = c.querySelector(".qnote"); n.innerHTML = q.note; n.hidden = false;
+      c.classList.add("ran"); seen.add(c.dataset.i);
+      if(+c.dataset.i === 2) MS.mood("worry", 1800);
+      if(seen.size === 4 && !el.dataset.d){ el.dataset.d = 1;
+        el.querySelector(".aft").innerHTML = '<p>Over the free terabyte, you pay per terabyte scanned. Check the estimate BigQuery shows before you run a query.</p>'+
+          sayBox("Pick your columns. <span class=\"cd\">SELECT *</span> is the most expensive habit in BigQuery.")+
+          '<p class="small">The sizes are made up; the behaviour is how BigQuery\'s on-demand pricing works.</p>';
+        done(); }
+    };
+  });
+}
+function u6(el, done){
+  el.innerHTML = MS.card("Read", "BigQuery ML",
+    '<p>'+gl("BigQuery ML")+' lets you create and run machine-learning models with <b>standard SQL</b>, inside BigQuery. No data moves to another platform.</p>'+
+    '<p>The material names <b>three model types</b>:</p>'+
+    '<table class="tbl"><tr><th>Model</th><th>Predicts</th><th>The material\'s examples</th></tr>'+
+    '<tr><td>'+gl("linear regression","Linear regression")+'</td><td>A number</td><td>Insurance premiums, home values</td></tr>'+
+    '<tr><td>Binary '+gl("logistic regression")+'</td><td>One of two classes</td><td>Does a machine need maintenance? Cat or dog?</td></tr>'+
+    '<tr><td>Multiclass logistic regression</td><td>One of more than two classes</td><td>Buy, hold or sell a stock; traffic light, medium, heavy or a parking lot</td></tr></table>'+
+    '<p>You can use it from the <b>BigQuery UI</b>, the <b>command line</b> or the <b>API</b>, with identical queries.</p>'+
+    '<p><span class="today">Today</span>BigQuery ML supports many more models: k-means, boosted trees, matrix factorisation, time-series forecasting, AutoML, imported TensorFlow and ONNX models, and more.</p>');
+  MS.onVisible(el, done);
+}
+const TYPES = [
+  {t:"Linear regression", e:"Predicts a number."},
+  {t:"Binary logistic regression", e:"Picks one of two classes."},
+  {t:"Multiclass logistic regression", e:"Picks one of more than two classes."}
+];
+function u7(el, done){
+  el.innerHTML = MS.card("Check", "Which model type?", '<p>Three quick questions, one answer each.</p><div class="q1"></div><div class="q2"></div><div class="q3"></div>');
+  const Q = [["Predict next month's electricity bill in euros.",0],["Will this customer buy: yes or no?",1],["Is this payment normal, suspicious or fraud?",2]];
+  function ask(i){
+    if(i === 3){ done(); return; }
+    MS.mcq(el.querySelector(".q"+(i+1)), {q:(i+1)+". "+Q[i][0], options:TYPES.map((o,j) => ({t:o.t, ok:j === Q[i][1], e:o.e}))}, () => ask(i+1));
+  }
+  ask(0);
+}
+function u8(el, done){
+  el.innerHTML = MS.card("Live Python", "Mini BigQuery ML",
+    '<p>A made-up table <span class="cd">visits</span>: 2,000 visits to Grachtenbank\'s website, in the spirit of the material\'s Google Analytics sample. Columns: <span class="cd">os</span>, <span class="cd">is_mobile</span>, <span class="cd">country</span>, <span class="cd">pageviews</span>, and <span class="cd">transactions</span> (how many purchases the visit made).</p>'+
+    '<p>The SQL sits inside <span class="cd">bq.query("""…""")</span>. In BigQuery you\'d type just the SQL.</p>'+
+    '<p><b>Box 1: '+gl("CREATE MODEL")+'.</b> Fill in the blank so BigQuery ML knows which column to predict.</p><div class="pb1"></div>'+
+    '<div class="n2" hidden><p><b>Box 2: '+gl("ML.EVALUATE")+'.</b> How good is the model? Press Run.</p><div class="pb2"></div></div>'+
+    '<div class="n3" hidden><p><b>Box 3: '+gl("ML.PREDICT")+'.</b> Fill in both blanks: wrap the query in ML.PREDICT, and sort so the country with the most predicted purchases comes first.</p><div class="pb3"></div></div>'+TOY);
+  MS.pybox(el.querySelector(".pb1"), {packages:["sqlite3"], setup:SETUP,
+    code:'import minibq as bq\nbq.query("""\nCREATE MODEL sample_model\nOPTIONS(model_type=\'logistic_reg\') AS\nSELECT\n  IF(transactions > 0, 1, 0) AS ____,\n  os, is_mobile, country, pageviews\nFROM visits\n""")',
+    goal:"'sample_model' in _bq.models", goalText:'the model trains. The blank is the name of the column to predict.',
+    showMe:'import minibq as bq\nbq.query("""\n'+CREATE+'\n""")',
+    done:"Naming the column <span class=\"cd\">label</span> tells BigQuery ML what to predict. The other columns are the inputs."
+  }, () => {
+    el.querySelector(".n2").hidden = false;
+    MS.pybox(el.querySelector(".pb2"), {packages:["sqlite3"], setup:SETUP_MODEL, runOnly:true,
+      code:'import minibq as bq\nbq.query("""\nSELECT * FROM ML.EVALUATE(MODEL sample_model, (\n  SELECT IF(transactions > 0, 1, 0) AS label,\n         os, is_mobile, country, pageviews\n  FROM visits))\n""")',
+      done:"One row of metrics. Accuracy looks high, but recall shows the model misses many buyers: most visits buy nothing, so \"no\" is an easy guess. You'll meet these metrics properly later."
+    }, () => {
+      el.querySelector(".n3").hidden = false;
+      MS.pybox(el.querySelector(".pb3"), {packages:["sqlite3"], setup:SETUP_MODEL,
+        code:'import minibq as bq\nbq.query("""\nSELECT country, SUM(predicted_label) AS total\nFROM ____(MODEL sample_model, (\n  SELECT os, is_mobile, country, pageviews\n  FROM visits))\nGROUP BY country\nORDER BY total ____\n""")',
+        goal:"_bq.last is not None and _bq.last.kind == 'predict' and 'country' in _bq.last.columns and len(_bq.last.rows) == 8 and all(a[-1] >= b[-1] for a, b in zip(_bq.last.rows, _bq.last.rows[1:]))",
+        goalText:'one row per country, with the most predicted purchases first.',
+        showMe:'import minibq as bq\nbq.query("""\nSELECT country, SUM(predicted_label) AS total\nFROM ML.PREDICT(MODEL sample_model, (\n  SELECT os, is_mobile, country, pageviews\n  FROM visits))\nGROUP BY country\nORDER BY total DESC\n""")',
+        done:"Create, evaluate, predict: three SQL statements, and the data never left the warehouse."
+      }, done);
+    });
+  });
+}
+function u9(el, done){
+  el.innerHTML = MS.card("Exam traps", "Two things to get exactly right",
+    MS.trap({title:"which column is predicted?",
+      says:"If a column is named <span class=\"cd\">label</span>, BigQuery ML knows that's the one to predict. Otherwise, set the "+gl("input_label_cols")+" option in CREATE MODEL.",
+      right:"Exactly that.",
+      exam:"\"BigQuery ML always predicts the last column in the query\" is false."})+
+    MS.trap({title:"evaluate and predict",
+      says:"ML.EVALUATE wraps the original query and passes in the model. ML.PREDICT wraps the same query and passes in the model.",
+      right:"Yes. In the material, training progress is shown in the model's <b>Model Stats</b> tab while CREATE MODEL runs.",
+      exam:"\"ML.EVALUATE needs the data exported to Cloud Storage first\" is false."}));
+  MS.onVisible(el, done);
+}
+function u10(el, done){
+  el.innerHTML = MS.card("Sort", "Public datasets or BigQuery ML?", '<div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"p", name:"Public datasets", c:"var(--found)"},{id:"m", name:"BigQuery ML", c:"var(--core)"},{id:"b", name:"Both", c:"var(--deep)"}],
+    items:[
+      {t:"Google pays for storage", col:"p"},{t:"CREATE MODEL", col:"m"},{t:"1 TB of queries free each month", col:"b"},{t:"NYC tree census", col:"p"},
+      {t:"ML.PREDICT", col:"m"},{t:"Runs in standard SQL", col:"b"},{t:"Open Images, 9 million URLs", col:"p"},{t:"input_label_cols", col:"m"}
+    ],
+    allRight:"All eight in the right place. The free terabyte covers any BigQuery query, BigQuery ML included."
+  }, done);
+}
+const PRACTICE = MS_BANK["l7a-bigquery"]; /* the questions live in assets/bank.js */
+function u11(el, done){
+  el.innerHTML = MS.card("Exam practice", "Eight exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 5 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"l7a-bigquery", questions:PRACTICE, passAt:5,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+function u12(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got",
+    '<ul class="recap"><li><b>Public datasets:</b> hosted by Google in BigQuery; Google pays for storage; you pay per query; <b>1 TB a month free</b>. Nearly 40 then; the NYC tree census; Open Images (about 9 million URLs, 6,000 categories).</li>'+
+    '<li><b>Cost:</b> BigQuery reads by column. Choose your columns; LIMIT doesn\'t cut the data scanned.</li>'+
+    '<li><b>BigQuery ML:</b> models in standard SQL. Linear regression (a number), binary logistic regression (two classes), multiclass logistic regression (more). <span class="cd">CREATE MODEL … OPTIONS(model_type=\'logistic_reg\')</span>; the column named <span class="cd">label</span> (or <span class="cd">input_label_cols</span>); Model Stats; <span class="cd">ML.EVALUATE</span>; <span class="cd">ML.PREDICT</span>. UI, command line or API.</li></ul>'+
+    '<div class="casefile">'+MS.char("gevel","My analysts built a model before lunch, in SQL, without moving a byte. <b>Half the case closed.</b>")+'</div>'+
+    sayBox("The other half: thousands of receipt photos with no labels. That's Lesson 7b."));
+  MS.onVisible(el, done);
+}
+MS.lesson({
+  id:"l7a-bigquery", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12],
+  tips:["Answer Gevelje in the recap.","Storage and queries are paid for differently.","Two examples: trees and images.","Add a WHERE before the GROUP BY.","Watch what LIMIT does to the meter.","A number, two classes or more?","Count the possible answers.","What should the blank column be called?","Same query, wrapped twice.","Is it about the data, or about the model?","Each option on its own.","Review the new words in the Glossary."],
+  finishTitle:"Lesson 7a complete", finishText:'Next: <a href="07b-labelling.html">Lesson 7b, Labelling data</a>. Or back to the <a href="index.html">course home</a>.',
+  finishSay:"SQL and machine learning: done!", welcome:"Welcome! Today we do machine learning in SQL.",
+  prev:{href:"06b-sharing.html", label:"Lesson 6b: Datasets to share"}, next:{href:"07b-labelling.html", label:"Lesson 7b: Labelling data"}
+});
+})();
+</script>
+</body>
+</html>

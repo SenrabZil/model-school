@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P4b · Notebooks in the cloud · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Python refresher P4b: Colab, upgrading Colab with a Deep Learning VM, Kaggle Kernels and Google Cloud Datalab, for the EITC/AI/GCML exam.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 0 · Start here · Python refresher P4b · about 22 minutes · 4 exam topics</div>
+    <h1>Notebooks in the cloud</h1>
+    <p class="sub">Colab, Kaggle and Datalab, and how to borrow a bigger machine.</p>
+  </div>
+</main>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/python.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts checked 18 December 2026. The Colab screen is a simplified drawing, not a screenshot."});
+
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Too big for my laptop",
+    '<div class="casefile">'+MS.char("wiek","Three years of hourly data, plus the weather for every Dutch town. Downloading it takes ages, and training makes my laptop hot enough to fry an egg. <b>Is there a better way?</b>")+'</div>'+
+    sayBox("Put the notebook in the cloud. Google gives you three ways: Colab, Kaggle and Datalab. Let's try each."));
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "Data to notebook, or notebook to data?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"Your data is huge and stored in Google's cloud. What's usually faster and cheaper?",
+    options:[
+      {t:"Download the data to your laptop", ok:false, e:"Streaming big data down is slow and can cost money."},
+      {t:"Run the notebook in the cloud, next to the data", ok:true, e:"That's the idea behind Datalab: bring the compute to the data."},
+      {t:"Email the data to yourself", ok:false, e:"Not for gigabytes, and not for sensitive data."}
+    ]
+  }, done);
+}
+const SPOTS = [
+  ["No setup","Colab opens in the browser, with many Python libraries already installed. Nothing to install or maintain. It's Jupyter, made for machine-learning teaching and research."],
+  ["Google Drive","Your notebook is saved to Google Drive. Share it and get comments, like a Google Doc."],
+  ["Revision history","See earlier versions of the notebook, download one, or go back to it."],
+  ["Runtime → Change runtime type","Pick a <b>GPU</b>: free, with no credit card or sign-up. <b>TPUs</b>, Google's own machine-learning chips, are there too. <span class=\"today\">Today</span>Still free, but which GPU you get, and for how long, isn't guaranteed."],
+  ["Table of contents","The first icon on the left: clickable headings, built from your Markdown headings."],
+  ["Code snippets and Files","Ready-made samples (uploading files, charts, even taking a photo with the camera), each linking to its own notebook to try. And a file browser, so you don't keep typing <span class=\"cd\">!ls</span>."]
+];
+function u3(el, done){
+  el.innerHTML = MS.card("Play", "A tour of Colab",
+    '<p>A simplified drawing of the Colab screen. Tap the six numbered spots.</p>'+
+    '<div class="mock"><div class="mtop"><b>CO</b> my_forecast.ipynb <button class="hs" data-i="1">2</button> <span style="margin-left:auto">File · Edit · <b>Runtime</b> <button class="hs" data-i="3">4</button> · Tools</span> <button class="hs" data-i="2">3</button></div>'+
+    '<div class="mbody"><div class="mside"><span>☰</span><button class="hs" data-i="4">5</button><span>⟨⟩</span><button class="hs" data-i="5">6</button><span>📁</span></div>'+
+    '<div class="mmain"><div class="mcell">import pandas as pd  <button class="hs" data-i="0">1</button></div><div class="mcell">## Molenwatt demand</div></div></div></div>'+
+    '<div class="hsinfo"><span class="hint">Tap a number.</span></div><div class="aft"></div>');
+  const seen = new Set(), info = el.querySelector(".hsinfo");
+  el.querySelectorAll(".hs").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i; seen.add(i); b.classList.add("seen");
+    info.innerHTML = '<div class="tileinfo"><b>'+(i+1)+' · '+SPOTS[i][0]+'</b><p style="margin:4px 0 0">'+SPOTS[i][1]+'</p></div>';
+    if(seen.size === SPOTS.length && !el.dataset.done){ el.dataset.done = "1"; el.querySelector(".aft").innerHTML = sayBox("Colab: Jupyter with nothing to set up, saved to Drive, with a free GPU or TPU when you need one."); MS.react(true, "Tour complete!", .02); done(); }
+  });
+}
+function u4(el, done){
+  el.innerHTML = MS.card("Order", "Upgrading Colab with more power",
+    '<p>Colab\'s free machine is fine for learning. For a big model, connect Colab to a stronger machine of your own in Google Cloud. Put the steps in order.</p><div class="o"></div>');
+  MS.order(el.querySelector(".o"), {
+    items:[
+      ["In the Cloud Marketplace, create a "+"<b>Deep Learning VM</b>","Example: colab-box, with 16 CPUs, 60 GB of memory and two V100 GPUs."],
+      ["Wait while the VM starts",""],
+      ["In your <b>local</b> terminal (not Cloud Shell), run the port-forwarding command","It links the VM's Jupyter server to your own computer."],
+      ["In Colab's upper-right menu, choose <b>Connect to a local runtime</b>",""],
+      ["Colab now runs on the VM","Colab's screen in front, two V100 GPUs behind it."]
+    ],
+    allRight:"Colab, supercharged.",
+    feedback:"Colab can use any "+gl("runtime","local runtime")+", such as a Jupyter server on your laptop. "+gl("port forwarding","Port forwarding")+" makes the VM look local. That's the trick. <span class=\"today\">Today</span>Deep Learning VM Images still exist, and Colab can still connect to a local runtime."
+  }, done);
+}
+const PIX = [
+"_px = []",
+"for _r in range(28):",
+"    for _c in range(28):",
+"        _v = 0",
+"        if 3 <= _r <= 6 and 8 <= _c <= 19: _v = 220",
+"        if 7 <= _r <= 25 and (8 <= _c <= 12 or 15 <= _c <= 19): _v = 200",
+"        if 7 <= _r <= 9 and 13 <= _c <= 14: _v = 190",
+"        _px.append(_v)",
+"pixels = _px"
+].join("\n");
+function u5(el, done){
+  el.innerHTML = MS.card("Live Python", "Kaggle Kernels and the fashion dataset",
+    '<p>'+gl("Kaggle Kernels")+' are Jupyter notebooks that run in your browser on Kaggle\'s cloud servers. Sign up at Kaggle, pick a dataset, and start a kernel with a few clicks. The dataset is <b>already loaded</b>, so nothing large has to travel over the network, and no setup is needed. <span class="today">Today</span>Called <b>Kaggle Notebooks</b>; the menu says "Code".</p>'+
+    '<p>The example is a <b>fashion</b> dataset: <b>60,000</b> greyscale images of clothes and accessories in <b>10</b> categories. Each image was <b>28 × 28</b> pixels, flattened into <b>784</b> columns of a CSV file. The material explores it with pandas (<span class="cd">head()</span>, <span class="cd">describe()</span>) and draws items with <b>matplotlib</b>.</p>'+
+    '<p><b>Try it.</b> The page has made one made-up item as 784 numbers (0 is white, 255 is black). Run the code to fold it back into 28 rows of 28.</p><div class="pb"></div><div class="aft"></div>');
+  MS.pybox(el.querySelector(".pb"), {
+    setup:PIX, runOnly:true,
+    code:'print(len(pixels), "numbers")\n# Fold the 784 numbers back into 28 rows of 28\nrows = [pixels[i*28:(i+1)*28] for i in range(28)]\nfor r in rows:\n    print("".join("#" if v > 128 else "." for v in r))',
+    done:"784 numbers in a row, folded back into 28 × 28: a pair of trousers. That's all a flattened image is."
+  }, () => {
+    el.querySelector(".aft").innerHTML = MS.trap({title:"The \"index\" column",
+      says:"The CSV has a column \"representing the index of each fashion item\".",
+      right:"In the real fashion dataset, that column is the <b>label</b>: which of the 10 categories the item is.",
+      exam:"If asked about the dataset's structure: 784 pixel columns, plus one column for the item's category (the \"index\", in the material's words)."});
+    done();
+  });
+}
+function u6(el, done){
+  el.innerHTML = MS.card("Explore", "Datalab: a notebook next to the data", '<p>Open all six.</p><div class="t"></div><div class="aft"></div>');
+  MS.tiles(el.querySelector(".t"), {tiles:[
+    {title:"What it is", c:"var(--found)", body:"<p>Built on Jupyter, running on a virtual machine in Google Cloud. Extras: easy sign-in to BigQuery, fast access to Cloud Storage, SQL support.</p>"},
+    {title:"Starting it", c:"var(--found)", body:"<p><span class=\"cd\">gcloud components install datalab</span>, then one command creates the VM, sets up the network and installs TensorFlow, pandas, NumPy and more.</p>"},
+    {title:"The service account", c:"var(--core)", body:"<p>The notebook runs as a <b>service account</b>, already signed in to the project. To reach data in <b>another</b> project, give access to the service account, not to your own user.</p>"},
+    {title:"Saving money", c:"var(--core)", body:"<p>The VM shuts down by itself after <b>30 minutes</b> without use. You can change or switch off that timeout in Settings.</p>"},
+    {title:"%%bq", c:"var(--deep)", body:"<p>A cell starting with <span class=\"cd\">%%bq</span> sends SQL to BigQuery, with syntax highlighting.</p>"},
+    {title:"The GitHub example", c:"var(--adv)", body:"<p>Languages in GitHub commits, from a BigQuery public dataset. pandas <span class=\"cd\">pivot</span> builds a table of users and 25 languages; correlations are drawn with matplotlib. C and C++ go together; Ruby and PHP rarely do.</p>"}
+  ]}, () => {
+    el.querySelector(".aft").innerHTML = '<p><span class="today">Today</span>Datalab is retired. Its successor is <b>Vertex AI Workbench</b>, now part of Gemini Enterprise Agent Platform.</p>'+
+      MS.trap({title:"How do you start Datalab?",
+        says:"First: install the component and start it with one command. Later: \"create a new notebook instance in the Cloud Console\".",
+        right:"The command route is Datalab as shown in the video. The console route describes its successors (AI Platform Notebooks, then Vertex AI Workbench).",
+        exam:"<span class=\"cd\">gcloud components install datalab</span> is Datalab's install command. Both statements appear in the material, so read the question's wording."});
+    done();
+  });
+}
+function u7(el, done){
+  el.innerHTML = MS.card("Sort", "Which notebook has this?", '<div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"j", name:"Jupyter on your computer", c:"var(--found)"},{id:"c", name:"Colab", c:"var(--core)"},{id:"k", name:"Kaggle", c:"var(--deep)"},{id:"d", name:"Datalab", c:"var(--adv)"}],
+    items:[
+      {t:"Runs on localhost:8888", col:"j"},{t:"Needs pip install jupyter, or Anaconda", col:"j"},
+      {t:"Saves to Google Drive, with revision history", col:"c"},{t:"Free GPU from Runtime → Change runtime type", col:"c"},
+      {t:"Dataset preloaded, chosen from the site's library", col:"k"},
+      {t:"Started with gcloud components install datalab", col:"d"},{t:"Shuts down after 30 minutes idle", col:"d"},{t:"%%bq sends SQL to BigQuery", col:"d"}
+    ],
+    allRight:"All eight in the right place."
+  }, done);
+}
+const PRACTICE = MS_BANK["p4b-cloud"]; /* the questions live in assets/bank.js */
+function u8(el, done){
+  el.innerHTML = MS.card("Exam practice", "Twelve exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 8 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"p4b-cloud", questions:PRACTICE, passAt:8,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+function u9(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got",
+    '<ul class="recap"><li><b>Colab:</b> no setup, Drive, sharing and revision history, a free GPU or TPU, and a left menu with contents, snippets and files.</li>'+
+    '<li><b>More power:</b> a Deep Learning VM (colab-box: 16 CPUs, 60 GB, two V100s), port forwarding in your <b>local</b> terminal, then "connect to a local runtime".</li>'+
+    '<li><b>Kaggle Kernels</b> (now Notebooks): browser notebooks with the dataset preloaded. Fashion: 60,000 images, 10 categories, 28 × 28 → 784 columns.</li>'+
+    '<li><b>Datalab:</b> Jupyter on a cloud VM next to the data; <span class="cd">gcloud components install datalab</span>; service account; 30-minute shutdown; <span class="cd">%%bq</span>. Today: Vertex AI Workbench.</li></ul>'+
+    '<div class="casefile">'+MS.char("wiek","My laptop can cool down. The notebook goes to the data, and Colab can borrow a VM when I need more power. <b>Case closed.</b>")+'</div>'+
+    sayBox('That\'s Module 0 done. On to <a href="01-what-is-ml.html">Lesson 1</a>, or straight to <a href="02-seven-steps.html">Lesson 2</a> if you\'ve done Lesson 1.'));
+  MS.onVisible(el, done);
+}
+MS.lesson({
+  hold:{"Datalab":3}, id:"p4b-cloud", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9],
+  tips:["Answer Wiekje in the recap.","Which is bigger: the data or the notebook?","Tap all six numbers on the drawing.","Local terminal, not Cloud Shell.","28 × 28 = 784.","Service account, not user account.","Each card names something only one notebook has.","Each option on its own.","Try Colab: it's free."],
+  finishTitle:"P4b complete", finishText:'Module 0 done. Next: <a href="01-what-is-ml.html">Lesson 1, What is machine learning?</a>',
+  finishSay:"P4b done. Four more exam topics covered!", welcome:"Welcome! Let's move the notebook to the cloud.",
+  prev:{href:"p4a-notebooks-local.html", label:"P4a: Notebooks on your computer"}, next:{href:"01-what-is-ml.html", label:"Lesson 1: What is ML?"}
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model School · From Data to Deep Learning</title>
+<meta name="claude:search" content="Model School course site, version 1.11, for review: an interactive study aid for the EITCA/AI Google Cloud Machine Learning exam. Course home with a daily streak and lesson list, a workflow dashboard that drills down from job to code, a timed practice exam and hands-on lessons.">
+<meta name="description" content="From Data to Deep Learning. An interactive study aid for the 12 exams of the EITCA/AI Artificial Intelligence Academy, starting with Google Cloud Machine Learning.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="stage"><span class="herogw" data-size="110"></span></div>
+    <div class="txt">
+      <div class="eyebrow">A study aid for the EITCA/AI Academy</div>
+      <h1>Model School</h1>
+      <p class="sub" style="font-size:1.1rem">From Data to Deep Learning</p>
+      <p class="actlink">Ready for the exam? <a href="https://eitca.org/?p=104546" target="_blank" rel="noopener noreferrer">EITC/AI/GCML on eitca.org <span aria-hidden="true">↗</span></a> <span class="small">(sign in, then My Account · opens in a new tab)</span></p>
+      <p class="actlink">Not sure yet? <a href="practice-exam.html">Take the timed practice exam</a> <span class="small">(15 questions, 30 minutes)</span> or run the <a href="exam-sprint.html">Exam sprint</a> <span class="small">(Lessons 11 to 15 in short)</span></p>
+      <p class="actlink hlj"><span class="hlb"></span>Short on time? <a href="#highlights">See the highlights</a></p>
+    </div>
+  </section>
+
+  <div class="card" id="intro"></div>
+
+  <section class="card" id="highlights" style="margin-top:18px" aria-labelledby="hlh"></section>
+
+  <div class="card" id="streak" style="margin-top:18px"></div>
+
+  <div class="card" style="margin-top:18px">
+    <span class="tag">What you'll learn</span>
+    <h2>By the end of the first certificate, you'll be able to:</h2>
+    <ul class="learn">
+      <li style="--c:var(--found)">Explain what machine learning is: training, then prediction.</li>
+      <li style="--c:var(--found)">Walk through Google's seven steps, from gathering data to predicting.</li>
+      <li style="--c:var(--core)">Pick the right Google tool for a job: a ready-made API, AutoML or your own model.</li>
+      <li style="--c:var(--core)">Read the old product names in the exam and know what they're called today.</li>
+      <li style="--c:var(--deep)">Spot the exam traps, where the official material contradicts itself.</li>
+      <li style="--c:var(--adv)">Answer "tick all that apply" questions the way the exam scores them: all or nothing.</li>
+    </ul>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <span class="tag">Another way in</span>
+    <h2>Start from the job, not the lesson</h2>
+    <p class="hlline" id="hlwf"></p>
+    <p>The <a href="workflow.html">workflow dashboard</a> shows the nine jobs in every machine-learning project. Pick one and drill down: what it's for, how it works, how you'd do it today, and what the exam calls it.</p>
+    <div class="btnrow"><a class="btn small" href="workflow.html" style="text-decoration:none">Open the workflow dashboard</a></div>
+  </div>
+
+  <div class="cert1"><div class="eyebrow">Certificate 1 of 12</div><h2>Google Cloud Machine Learning</h2><p class="sub">The lessons below are for this one, EITC/AI/GCML. (Lesson 14b is an extra.) The other eleven certificates are planned.</p></div>
+  <div id="modules"></div>
+
+  <div class="card" style="margin-top:18px" id="trk">
+    <span class="tag">Your exams</span>
+    <h2>The 12 certificates</h2>
+    <p>Each certificate has its own exam: 15 questions, 30 minutes, 9 to pass, all or nothing. Free retakes. <a href="00-the-map.html">Lesson 0</a> explains it all.</p>
+  </div>
+
+  <p style="margin-top:18px"><a href="about.html">Who made this, and how it was checked: About the course and its author →</a></p>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/icons.js"></script>
+<script>
+(function(){
+"use strict";
+MS.shell({tip:"Start with Lesson 0, the map. It takes about ten minutes.", note:"Exam rules and product names checked 16 December 2026: always check eitca.org for the current rules."});
+document.getElementById("intro").innerHTML = MS.sayBox("Hi! I'm "+MS.gl("Gewichtje")+", Dutch for \"little weight\". Every machine-learning model is full of weights, and learning means nudging them. I'll grow and shrink as you go. "+
+  "The EITCA/AI Academy has twelve exams. This school starts with the first, Google Cloud Machine Learning, one idea at a time. The other eleven will follow. The examples are Dutch throughout: Molenwatt, an energy supplier, and Grachtenbank, a bank. Both are made up.");
+document.querySelector("#intro .say").style.margin = "0";
+
+/* highlights: the block near the top, and a lightbulb with one line on each highlighted lesson */
+const HL = MS_COURSE.highlights, bulbLine = id => { const h = HL.find(x => x.id === id); return h ? MS.icon("bulb")+'<span>'+h.line+'</span>' : ''; };
+document.getElementById("highlights").innerHTML = '<div class="hl-h">'+MS.icon("bulb", true)+'<div><h2 id="hlh">Highlights</h2><p>Eight things to try. Each link opens the right part straight away.</p></div></div>'+
+  '<div class="hl-g">'+HL.map(h => '<a href="'+h.href+'">'+MS.icon(h.icon, true)+'<span><b>'+h.title+'</b><span class="d">'+h.line+'</span><small>'+h.where+'</small></span></a>').join("")+'</div>';
+document.querySelector(".hlb").innerHTML = MS.icon("bulb");
+document.getElementById("hlwf").innerHTML = bulbLine("workflow");
+
+/* daily streak */
+(function(){
+  const s = MS.streak(), L = ["Su","Mo","Tu","We","Th","Fr","Sa"];
+  const name = k => { const p = k.split("-"); return L[new Date(+p[0], p[1]-1, +p[2], 12).getDay()]; };
+  document.getElementById("streak").innerHTML = '<span class="tag">Your streak</span><div class="strk"><div class="strk-n">'+MS.gwStatic(52)+'<div><b>'+s.n+'</b> '+(s.n === 1 ? "day" : "days")+' in a row'+(s.best > s.n ? '<div class="small">Your best: '+s.best+'</div>' : '')+'</div></div>'+
+    '<div class="strk-d">'+s.week.map(d => '<span class="'+(d.on ? "on" : "")+(d.now ? " now" : "")+'" aria-label="'+d.k+(d.on ? ": done" : ": nothing finished")+'"><i>'+(d.on ? MS.gwStatic(24) : "")+'</i>'+(d.now ? "Today" : name(d.k))+'</span>').join("")+'</div></div>'+
+    '<p class="small" style="margin:10px 0 0">'+(s.today ? "Today counts. Come back tomorrow for the next one." : s.n ? "Finish one part today to keep it going." : "Finish one part of any lesson and today counts.")+' Saved on this device only.</p>';
+})();
+
+/* lesson list with progress from this device */
+let html = "";
+MS_COURSE.modules.forEach(m => {
+  html += '<section class="module" style="--c:'+m.c+'"><h2><span class="mnum">'+m.num+'</span>'+m.name+'</h2><div class="lessons">';
+  m.lessons.forEach(l => {
+    const p = MS.load(MS.progressKey(l.id), null);
+    const pr = MS.load("modelschool:"+l.id+":practice", null);
+    let st = "", cls = "";
+    if(!l.href){ st = '<span class="st2">Coming soon</span>'; cls = " soon"; }
+    else if(p && p.total && p.done.length >= p.total){ st = '<span class="st2 done">✓ Done'+(pr ? ' · best '+pr.best+'/'+pr.total : '')+'</span>'; cls = " done"; }
+    else if(p && p.done && p.done.length){ st = '<span class="st2 going">'+p.done.length+' of '+p.total+' parts</span>'; }
+    else if(l.id === "exam" && pr){ st = '<span class="st2'+(pr.best >= 9 ? " done" : " going")+'">Best '+pr.best+'/'+pr.total+'</span>'; }
+    else { st = '<span class="st2">Start</span>'; }
+    const inner = '<span class="lnum">'+l.num+'</span><span class="lt"><b>'+l.title+'</b><small>'+(l.sub ? l.sub+' · ' : '')+'about '+l.mins+' min</small>'+(bulbLine(l.id) ? '<span class="hlline">'+bulbLine(l.id)+'</span>' : '')+'</span>'+st;
+    html += l.href ? '<a class="lrow'+cls+'" href="'+l.href+'">'+inner+'</a>' : '<div class="lrow'+cls+'" aria-disabled="true">'+inner+'</div>';
+  });
+  html += '</div></section>';
+});
+document.getElementById("modules").innerHTML = html;
+MS.tracker(document.getElementById("trk"), {noLine:true});
+setTimeout(() => MS.say("Welcome to Model School!"), 600);
+})();
+document.querySelectorAll(".herogw").forEach(s => { s.outerHTML = MS.gw(+s.dataset.size, "gw float unit-gw", "Gewichtje, a little golden weight with a smiling face"); });
+</script>
+</body>
+</html>

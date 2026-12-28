@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P3 · pandas basics · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Python refresher P3: pandas DataFrames, filtering, sorting, new columns and groupby, with live Python in your browser.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 0 · Start here · Python refresher P3 · about 20 minutes</div>
+    <h1>pandas basics</h1>
+    <p class="sub">Working with whole tables of data in a few lines of Python.</p>
+  </div>
+</main>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/python.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Python and pandas run in your browser (Pyodide). The tables are made up."});
+const code = s => '<pre class="code">'+s.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</pre>';
+/* Made-up tables, built before the learner's code runs */
+const SETUP = [
+"import pandas as pd",
+"_p = [300,285,278,275,280,300,350,410,430,415,400,390,385,380,385,400,440,500,520,505,470,420,370,330]",
+"_t = [2,1,1,0,0,0,1,2,3,4,5,6,7,7,7,6,5,4,3,3,2,2,1,1]",
+"_rows = []",
+"for _d, _f, _dt in [('Mon', 1.0, 0), ('Sat', 0.88, 1)]:",
+"    for _h in range(24):",
+"        _rows.append({'hour': _h, 'day': _d, 'temp': _t[_h] + _dt, 'demand': round(_p[_h] * _f)})",
+"df = pd.DataFrame(_rows)",
+"df_pay = pd.DataFrame({",
+"    'amount':    [12500, 3300, 2800, 1250, 900, 45, 4100, 640, 1200, 15000],",
+"    'new_payee': [True, True, False, False, True, False, True, False, True, False],",
+"    'hour':      [14, 23, 9, 8, 2, 1, 16, 11, 22, 11],",
+"})"
+].join("\n");
+
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Three years in one table",
+    '<div class="casefile">'+MS.char("wiek","Three years of hourly demand is more than 26,000 rows, with the temperature and the day of the week for each. A list can't hold columns. <b>What can?</b>")+'</div>'+
+    sayBox(gl("pandas")+". It's a Python library for tables. Data scientists use it every day, and so will you in Lessons 6 and 8."));
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Read", "A DataFrame is a table",
+    code('import pandas as pd\ndf = pd.DataFrame({\n    "hour":   [0, 8, 18, 0, 8, 18],\n    "day":    ["Mon", "Mon", "Mon", "Sat", "Sat", "Sat"],\n    "temp":   [2, 4, 3, 1, 5, 4],\n    "demand": [300, 430, 520, 290, 360, 470],\n})')+
+    '<ul><li><span class="cd">import pandas as pd</span> loads the library under the short name <span class="cd">pd</span>.</li>'+
+    '<li>A '+gl("DataFrame")+' is a table: <b>columns</b> with names, <b>rows</b> with an '+gl("index")+' (0, 1, 2… on the left).</li>'+
+    '<li>Each column on its own is a '+gl("Series")+'.</li></ul>'+
+    sayBox("Think of a spreadsheet you can talk to in Python."));
+  MS.onVisible(el, done);
+}
+function u3(el, done){
+  el.innerHTML = MS.card("Live Python", "Look before you leap",
+    '<p>The page has already made a table called <span class="cd">df</span>: two made-up days (a Monday and a Saturday), every hour, with the temperature and the demand. Press Run.</p><div class="pb"></div>'+
+    '<p class="small">pandas is big: the first Run loads about 25 MB, so give it a little time.</p>');
+  MS.pybox(el.querySelector(".pb"), {
+    pandas:true, setup:SETUP, runOnly:true,
+    code:"print(df.head())\nprint(df.describe())",
+    done:"<span class=\"cd\">head()</span> shows the first 5 rows. <span class=\"cd\">describe()</span> gives count, mean, min, max and more for every number column. That's step 2 of the seven steps: look at your data."
+  }, done);
+}
+function u4(el, done){
+  el.innerHTML = MS.card("Predict", "What will describe() leave out?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"describe() summarised the table. Which column did it skip?",
+    options:[
+      {t:"day", ok:true, e:"It's text. describe() summarises number columns unless you ask otherwise."},
+      {t:"demand", ok:false, e:"A number column: it's summarised."},
+      {t:"temp", ok:false, e:"A number column too."}
+    ]
+  }, done);
+}
+function u5(el, done){
+  el.innerHTML = MS.card("Live Python", "Choose, filter, sort",
+    '<ul><li><span class="cd">df["demand"]</span> picks a column.</li><li><span class="cd">df[df["temp"] &lt; 3]</span> keeps the rows where the condition is True.</li><li><span class="cd">df.sort_values("demand", ascending=False)</span> sorts, biggest first.</li></ul><div class="pb"></div>');
+  MS.pybox(el.querySelector(".pb"), {
+    pandas:true, setup:SETUP,
+    code:'cold = df[df["temp"] < 3]\nprint(len(cold), "cold hours")\n# Make busiest: the 3 rows with the highest demand\nbusiest = \nprint(busiest)',
+    goal:'len(busiest) == 3 and busiest["demand"].iloc[0] == df["demand"].max()', goalText:"<span class=\"cd\">busiest</span> should hold the 3 busiest hours, busiest first.",
+    showMe:'cold = df[df["temp"] < 3]\nprint(len(cold), "cold hours")\n# Make busiest: the 3 rows with the highest demand\nbusiest = df.sort_values("demand", ascending=False).head(3)\nprint(busiest)',
+    done:"The evening peak again: 18:00 and 19:00 on Monday. pandas found it in one line."
+  }, done);
+}
+function u6(el, done){
+  el.innerHTML = MS.card("Live Python", "New columns and groupby",
+    '<p>One line adds a column. '+gl("groupby")+' splits the table into groups and summarises each one. Press Run, then answer the question underneath.</p><div class="pb"></div><div class="q" hidden></div>');
+  let ran = false, answered = false; const fin = () => { if(ran && answered) done(); };
+  MS.pybox(el.querySelector(".pb"), {
+    pandas:true, setup:SETUP, runOnly:true,
+    code:'df["weekend"] = df["day"].isin(["Sat", "Sun"])\nprint(df.groupby("weekend")["demand"].mean())'
+  }, () => {
+    ran = true; const qq = el.querySelector(".q"); qq.hidden = false;
+    MS.mcq(qq, {q:"Is the average demand lower at the weekend?", options:[
+      {t:"Yes", ok:true, e:"The True row (weekend) has the lower average."},
+      {t:"No", ok:false, e:"Look again: the True row is the weekend, and its average is lower."}
+    ], after:"Wiekje: \"Lower at the weekend: offices and factories are closed. The model should know that.\""}, () => { answered = true; fin(); });
+  });
+}
+function u7(el, done){
+  el.innerHTML = MS.card("Live Python", "Gevelje's payments table",
+    MS.char("gevel","Here are ten made-up payments in a table called <span class=\"cd\">df_pay</span>. How much went to new payees?")+'<div class="pb"></div>');
+  MS.pybox(el.querySelector(".pb"), {
+    pandas:true, setup:SETUP,
+    code:'print(df_pay)\nnew = df_pay[df_pay["new_payee"]]\n# Make total_new the sum of the amounts paid to new payees\ntotal_new = \nprint(total_new)',
+    goal:"total_new == 22000", goalText:"<span class=\"cd\">total_new</span> should be the sum of the new-payee amounts.",
+    showMe:'print(df_pay)\nnew = df_pay[df_pay["new_payee"]]\n# Make total_new the sum of the amounts paid to new payees\ntotal_new = new["amount"].sum()\nprint(total_new)',
+    done:"€22,000 to new payees in ten payments. Gevelje says: worth a look."
+  }, done);
+}
+function u8(el, done){
+  el.innerHTML = MS.card("Sort", "Which pandas tool?", '<div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"l", name:"Look", c:"var(--found)"},{id:"c", name:"Choose rows", c:"var(--core)"},{id:"s", name:"Change or summarise", c:"var(--adv)"}],
+    items:[{t:"df.head()", col:"l"},{t:"df.describe()", col:"l"},{t:"df.tail()", col:"l"},{t:"df[df[\"temp\"] < 3]", col:"c"},{t:"df.sort_values(\"demand\")", col:"s"},{t:"df[\"weekend\"] = …", col:"s"},{t:"df.groupby(\"day\")[\"demand\"].mean()", col:"s"}],
+    allRight:"All seven in the right place.",
+    notes:["<b>df.tail()</b> shows the last rows: it's for looking, like head().","<b>sort_values</b> changes the order of the rows, so it counts as changing, not choosing."]
+  }, done);
+}
+const Y = (t,e) => ({t, ok:true, e}), N = (t,e) => ({t, ok:false, e});
+function u9(el, done){
+  el.innerHTML = MS.card("Skills check", "Five quick questions", '<p>Tick all that apply. Aim for 3 or more.</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"p3-pandas", passAt:3, questions:[
+    {q:"Which are true about a DataFrame?", options:[Y("It has named columns.","Yes."),Y("Each row has an index.","The numbers on the left."),Y("One column on its own is a Series.","Yes."),N("All columns must hold the same type.","Each column can have its own type: numbers, text, True/False.")]},
+    {q:"Which keep only the hours below 0°C?", options:[Y("df[df[\"temp\"] < 0]","The condition goes inside df[...]."),N("df[\"temp\"] < 0","That gives a column of True/False values, not the rows."),N("df.temp(< 0)","Not valid Python."),Y("df.query(\"temp < 0\")","Another way, also correct.")]},
+    {q:"What does df.head() do?", options:[Y("Shows the first 5 rows.","Yes."),N("Shows the column names only.","It shows whole rows."),N("Deletes all but 5 rows.","It only shows; the table is unchanged."),Y("Can show more: df.head(10).","Yes.")]},
+    {q:"Which are true about describe()?", options:[Y("It gives the mean of number columns.","Yes."),Y("It gives min and max.","Yes."),N("It changes the table.","It only reports."),Y("It's a quick way to look at data before training.","Step 2 of the seven steps.")]},
+    {q:"df.groupby(\"day\")[\"demand\"].mean() gives…", options:[Y("the average demand for each day.","One average per group."),N("the total demand.","That would be .sum()."),N("one number for the whole table.","One per day."),N("the rows sorted by day.","groupby summarises; it doesn't sort the rows.")]}
+  ], msgFull:"All five! pandas basics: sorted.", msgPass:"Good. Read the explanations for any you missed.", msgFail:"Not yet. Scroll back up, then try again."}, done);
+}
+function u10(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got",
+    '<ul class="recap"><li><span class="cd">import pandas as pd</span>; a <b>DataFrame</b> is a table with named columns and an index.</li>'+
+    '<li>Look: <span class="cd">head()</span>, <span class="cd">describe()</span>. Choose: <span class="cd">df["col"]</span>, <span class="cd">df[condition]</span>. Sort: <span class="cd">sort_values()</span>. Summarise: <span class="cd">groupby(...).mean()</span>.</li>'+
+    '<li>A new column is one line: <span class="cd">df["weekend"] = …</span></li></ul>'+
+    '<div class="casefile">'+MS.char("wiek","Three years of demand in one table, with a weekend column and averages per day. That's my data prepared. <b>Case closed.</b>")+'</div>'+
+    sayBox('Next, <a href="p4a-notebooks-local.html">P4a</a>: the notebooks data scientists work in, and how to set them up. That one counts for the exam.'));
+  MS.onVisible(el, done);
+}
+MS.lesson({
+  id:"p3-pandas", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10],
+  tips:["Answer Wiekje in the recap.","Columns have names; rows have an index.","Just press Run and read.","Which column isn't numbers?","df.sort_values(\"demand\", ascending=False).head(3)","Compare the two averages: False is weekdays, True is the weekend.","Pick the column, then .sum(): new[\"amount\"].sum()","Does it show, pick, or change?","Each option on its own.","Lesson 6 goes much further with pandas."],
+  finishTitle:"P3 complete", finishText:'Next: <a href="p4a-notebooks-local.html">P4a, Notebooks on your computer</a>.',
+  finishSay:"P3 done. You speak pandas!", welcome:"Welcome to pandas! Tables, at last.",
+  prev:{href:"p2-loops-functions.html", label:"P2: Loops and functions"}, next:{href:"p4a-notebooks-local.html", label:"P4a: Notebooks on your computer"}
+});
+})();
+</script>
+</body>
+</html>

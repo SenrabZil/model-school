@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 8a · scikit-learn · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 8a of Model School: try several models with scikit-learn, then put the best one online with Cloud ML Engine.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+.lp-ch{display:grid;gap:8px;margin-bottom:8px}.lp-ch button{border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--card);color:var(--ink);padding:9px 12px;min-height:44px;text-align:left}.lp-ch .win{border-color:var(--ok);background:var(--ok-soft)}.lp-ch .mine{border-color:var(--bad);background:var(--bad-soft)}.lp-af:empty,.tp:empty,.ph-h:empty{display:none}
+.pic{scroll-margin-top:90px}.pm-sc{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:10px 0;background:var(--card)}.pm-sc svg{display:block;width:100%;height:auto;max-width:560px;margin:0 auto}.pm-sc text{text-anchor:middle;font-size:11px;font-weight:700;fill:var(--ink)}.pm-sc .g{font-size:12px}.pm-sc use{cursor:pointer}.pm-l{width:18px;height:18px;vertical-align:-4px}
+.pm-t{border-collapse:collapse;margin:8px 0 14px}.pm-t th,.pm-t td{border:1px solid var(--line);padding:6px 10px;text-align:left}.pm-t .now td{background:var(--gold-soft)}
+.pm-w{list-style:none;padding:0;margin:12px 0}.pm-w li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 16px;position:relative;max-width:26em;animation:pmin .35s ease both}.pm-w li:not(:last-child)::after{content:"↓";position:absolute;left:1.500em;bottom:-18px;color:var(--muted);line-height:1}.pm-w .s{background:var(--gold-soft)}.pm-w .bad{background:var(--bad-soft);border-color:var(--bad)}.pm-w .ok{background:var(--ok-soft);border-color:var(--ok)}@keyframes pmin{from{opacity:0;transform:translateY(-8px)}}
+@media (max-width:560px){.pm-t th,.pm-t td{padding:5px 6px;font-size:.84rem}}@media (prefers-reduced-motion: reduce){.pm-w li{animation:none}}
+.pm-k{border-left:5px solid var(--gold);background:var(--gold-soft);border-radius:0 10px 10px 0;padding:10px 14px}
+</style>
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 3 · The toolbox · Lesson 8a · about 26 minutes</div>
+    <h1>scikit-learn</h1>
+    <p class="sub">Try several models in an afternoon, then put the best one online.</p>
+  </div>
+</main>
+
+<script type="text/plain" id="pay-src">
+import random as _r, math as _m
+import pandas as pd
+def _make_payments():
+    rnd = _r.Random(8); rows = []
+    for i in range(1000):
+        night = rnd.random() < .22
+        hour = rnd.choice([0, 1, 2, 3, 4, 5, 23]) if night else rnd.randint(7, 22)
+        new_payee = 1 if rnd.random() < .25 else 0
+        amount = round(min(9900, rnd.lognormvariate(5.2, 1.2)), 2)
+        today = 1 + int(rnd.expovariate(1/1.6))
+        z = -4.5 + 3*night + 2.5*new_payee + 3*(amount/1000) + .5*today
+        rows.append((amount, hour, new_payee, today, 1 if rnd.random() < 1/(1+_m.exp(-z)) else 0))
+    return pd.DataFrame(rows, columns=["amount", "hour", "new_payee", "payments_today", "suspicious"])
+payments = _make_payments()
+import warnings as _w; _w.filterwarnings("ignore")
+import numpy as _np; _np.random.seed(3)
+</script>
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/python.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts checked 19 December 2026. Grachtenbank's payments are made up. The Python boxes run real scikit-learn in your browser."});
+
+const PAY = document.getElementById("pay-src").textContent;
+const LOAD = "Loading Python, pandas and scikit-learn… (about 40 MB, first time only)";
+const PKG = ["scikit-learn"];
+const SPLIT = 'from sklearn.model_selection import train_test_split\nX = payments[["amount", "hour", "new_payee", "payments_today"]]\ny = payments["suspicious"]\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)\n';
+const NOTE = '<p class="small">Real scikit-learn, running in your browser. The payments are made up.</p>';
+
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "Which model, and then what?",
+    '<div class="casefile">'+MS.char("gevel","My analysts have a small table of payments, each marked normal or suspicious. They want to try <b>several kinds of model this afternoon</b>, not just one, and then put the best one <b>online</b> so the payments system can ask it questions. <b>Can one library do the trying, and can Google host the result?</b>")+'</div>'+
+    sayBox("scikit-learn for the trying. Cloud ML Engine for the hosting."));
+  MS.onVisible(el, done);
+}
+function u2(el, done){
+  el.innerHTML = MS.card("Predict", "What's in a name?", '<div class="q"></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"scikit-learn started life under another name. Where does the \"scikit\" come from?",
+    options:[
+      {t:"It's short for \"SciPy Toolkit\"", ok:true, e:"It began as <b>scikits.learn</b>, a "+gl("Google Summer of Code")+" project: one of several toolkits built around SciPy."},
+      {t:"It's short for \"science kit for learning\", a school product", ok:false, e:"A nice guess, but no."},
+      {t:"It's named after its inventor, Professor Scikit", ok:false, e:"There's no Professor Scikit."}
+    ],
+    after:"Today it's one of the best-documented and best-loved machine-learning libraries in Python."
+  }, done);
+}
+function u3(el, done){
+  el.innerHTML = MS.card("Read", "Why people love scikit-learn",
+    '<ul><li><b>Many models, one way of working.</b> '+gl("scikit-learn")+' has a large collection of algorithms, and most can be swapped in by changing a single line. That makes it a good place to <b>build intuition</b>: try a model, change a setting, see what happens.</li>'+
+    '<li><b>The jobs around the model.</b> It also handles what comes before and after training: <b>loading and handling datasets</b>, <b>preprocessing pipelines</b> and <b>metrics</b>. All in one library.</li>'+
+    '<li><b>The material\'s example:</b> a Kaggle kernel with a table of <b>zoo animals</b>. The task: sort each animal into one of <b>seven classes</b>. The data is loaded with pandas; the column to predict is the class type.</li>'+
+    '<li><b>Split in one line.</b> Earlier lessons shuffled and split the data by hand with pandas. '+gl("train_test_split","<span class=\"cd\">train_test_split</span>")+' does both at once, and gives you training and test sets for the features and the labels.</li>'+
+    '<li><b>The model:</b> a '+gl("Support Vector Classifier (SVC)")+'. Then three verbs: '+gl("fit","<span class=\"cd\">fit</span>")+' (train), '+gl("score","<span class=\"cd\">score</span>")+' (evaluate) and <span class="cd">predict</span>.</li></ul>'+
+    sayBox("The verbs match the seven steps. That's why scikit-learn feels easy: the code reads like the workflow."));
+  MS.onVisible(el, done);
+}
+const still = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = v => Math.max(0, Math.min(1, v)), ease = k => k < .5 ? 2*k*k : 1-2*(1-k)*(1-k), mix = (a, b, k) => a+(b-a)*k;
+/* runs f(0…1) for ms milliseconds; straight to the end when motion is reduced. Stops when a newer one starts on the same element */
+const anim = (el, ms, f) => new Promise(res => { const id = el._an = (el._an || 0)+1; if(still()){ f(1); res(); return; } const t0 = performance.now(), mv = t => { if(!el.isConnected || el._an !== id) return; const k = clamp((t-t0)/ms); f(k); if(k < 1) requestAnimationFrame(mv); else res(); }; requestAnimationFrame(mv); });
+const pickOne = (host, opts, right, then) => { host.innerHTML = '<div class="lp-ch">'+opts.map((o,i) => '<button type="button" data-i="'+i+'">'+o[0]+'</button>').join("")+'</div><p class="lp-af" aria-live="polite"></p>';
+  host.querySelectorAll("button").forEach(b => b.onclick = () => { const i = +b.dataset.i, ok = i === right; host.querySelectorAll("button").forEach(z => { z.disabled = true; if(+z.dataset.i === right) z.classList.add("win"); }); if(!ok) b.classList.add("mine"); host.querySelector(".lp-af").innerHTML = (ok ? "<b>✓ Right.</b> " : "<b>✗ Not this one.</b> ")+opts[i][1]; MS.react(ok); then(ok); }); };
+/* the picture: the 200 test payments as people. Who is stopped comes from the learner's own model (probe) */
+const FACE = '<defs><g id="pm-h"><circle r="5.400" fill="#9fc3f5" stroke="#2f5fb0"/><circle cx="-1.900" cy="-1" r=".8" fill="#142850"/><circle cx="1.900" cy="-1" r=".8" fill="#142850"/><path d="M-2.300 1.500q2.300 2.200 4.600 0" fill="none" stroke="#142850" stroke-width=".9"/></g><g id="pm-f"><circle r="5.400" fill="#b23a62" stroke="#7c1f3f"/><path d="M-5-2.300h10v2.700h-10z" fill="#1d1420"/><circle cx="-2" cy="-1" r=".8" fill="#fff"/><circle cx="2" cy="-1" r=".8" fill="#fff"/></g></defs>';
+const SNAP = '__import__("json").dumps({"n": type(model).__name__, "p": [int(v) for v in model.predict(X_test)], "y": [int(v) for v in y_test], "s": float(model.score(X_test, y_test)), "x": [[float(q) for q in r] for r in X_test.values], "t": len(X_train)})';
+const NAMES = {SVC:"SVC", DecisionTreeClassifier:"Decision tree", RandomForestClassifier:"Random forest"};
+/* the tree's own questions for the payment the learner typed */
+const WALK = ['_seen = []', '_pred = model.predict', 'def _spy(X, *a, **k):', '    _seen.append(X)', '    return _pred(X, *a, **k)', 'model.predict = _spy', 'def _walk():', '    import json, numpy as np', '    x = np.array(_seen[-1], dtype=float)', '    t = model.tree_', '    out = []', '    for i in model.decision_path(x).indices:', '        f = int(t.feature[i])', '        if f >= 0: out.append([f, float(t.threshold[i]), bool(x[0][f] <= t.threshold[i])])', '    return json.dumps({"x": [float(v) for v in x[0]], "q": out, "a": int(_pred(x)[0])})', ''].join("\n");
+function u4(el, done){
+  const code1 = 'from sklearn.model_selection import train_test_split\nfrom sklearn.svm import SVC\n\nX = payments[["amount", "hour", "new_payee", "payments_today"]]\ny = payments["suspicious"]\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)\n\nmodel = SVC()\nmodel.fit(X_train, y_train)\nprint("Accuracy:", model.score(X_test, y_test))';
+  const tree = code1.replace("from sklearn.svm import SVC", "from sklearn.tree import DecisionTreeClassifier").replace("model = SVC()", "model = DecisionTreeClassifier()"), forest = code1.replace("from sklearn.svm import SVC", "from sklearn.ensemble import RandomForestClassifier").replace("model = SVC()", "model = RandomForestClassifier()");
+  el.innerHTML = MS.card("Live Python", "Try three models",
+    '<p>A made-up table <span class="cd">payments</span> with 1,000 rows. Columns: <span class="cd">amount</span> (euros), <span class="cd">hour</span> (0–23), <span class="cd">new_payee</span> (1 if the payee is new), <span class="cd">payments_today</span>, and <span class="cd">suspicious</span> (1 or 0), the label.</p>'+
+    '<p><b>Box 1.</b> Split, fit an SVC, score it. Press Run. (The first run loads scikit-learn, so give it a moment.)</p><div class="b1"></div>'+
+    '<div class="pic" hidden><h3>What does the model do with the 200 test payments?</h3><p class="small">Every face is one payment: <svg class="pm-l" viewBox="-7 -7 14 14">'+FACE+'<use href="#pm-h"/></svg> an honest customer, <svg class="pm-l" viewBox="-7 -7 14 14"><use href="#pm-f"/></svg> a fraudster. The model doesn\'t see the masks. We do. Tap a face to see the payment.</p><div class="pm-sc"></div><p class="tp" aria-live="polite"></p><div class="btnrow"><button class="btn small ghost ag" hidden>↻ Play it again</button></div><div class="bd"></div></div><div class="q"></div>'+
+    '<div class="n2" hidden><p><b>Box 2.</b> Swap the SVC for a decision tree. Change the import line and the model line, nothing else.</p><div class="b2"></div></div>'+
+    '<div class="n3" hidden><p><b>Box 3.</b> One more swap: a <b>random forest</b>. That\'s many trees, each trained on a different part of the data. They vote. It lives in <span class="cd">sklearn.ensemble</span>, and it\'s called <span class="cd">RandomForestClassifier</span>. <span class="small">(Our own addition, beyond the exam.)</span></p><div class="b3"></div></div>'+
+    '<div class="n4" hidden><p><b>Box 4.</b> Ask the tree about one new payment: <b>€4,900</b> at 3 a.m. to a new payee, the 6th payment today. Fill in the amount.</p><div class="b4"></div><ol class="pm-w"></ol></div>'+NOTE);
+  const $ = q => el.querySelector(q), board = {}; let D = null, asked = false, P = [];
+  const home = i => [12+(i%25)*13.900, 12+Math.floor(i/25)*13.500];
+  function place(d){ let L = 0, R = 0; const ix = d.p.map((_,i) => i).sort((a,b) => d.y[b]-d.y[a]); P = []; ix.forEach(i => { if(d.p[i]){ P[i] = [238+(R%8)*14, 172+Math.floor(R/8)*13.500]; R++; } else { P[i] = [12+(L%15)*14, 172+Math.floor(L/15)*13.500]; L++; } }); }
+  function draw(k){ /* k: 0 everybody waits … 1 everybody through the gate */
+    const d = D, g = NAMES[d.n] || d.n; let s = '<svg viewBox="0 0 360 352" role="img" aria-label="'+(k < 1 ? "200 payments walk through the gate of the model" : "The model let some through and stopped the others")+'">'+FACE+'<rect x="2" y="160" width="218" height="188" rx="8" fill="#1f7a4d" opacity=".10"/><rect x="226" y="160" width="132" height="188" rx="8" fill="#c8323c" opacity=".10"/><text x="111" y="156">let through</text><text x="292" y="156">stopped</text>'+(k < 1 ? "" : '<text x="180" y="66" opacity=".7">All 200 payments have been through.</text>');
+    const m = d.p.map((_,i) => { const q = clamp(k*1.250 - Math.floor(i/10)*.0125), a = home(i), b = P[i]; let x, y; if(q < .5){ const e = ease(q*2); x = mix(a[0], 180, e); y = mix(a[1], 130, e); } else { const e = ease(q*2-1); x = mix(180, b[0], e); y = mix(130, b[1], e); } return '<use href="#pm-'+(d.y[i] ? "f" : "h")+'" data-i="'+i+'" x="0" y="0" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')"/>'; }).join("");
+    $(".pm-sc").innerHTML = s+m+'<rect x="118" y="118" width="124" height="24" rx="7" fill="var(--gold-soft)" stroke="var(--gold-dark)" stroke-width="2"/><text x="180" y="134.500" class="g">'+g+'</text></svg>'; }
+  const cnt = d => { const c = {tp:0, fp:0, fn:0, tn:0}; d.y.forEach((y,i) => c[(d.p[i] ? (y ? "tp" : "fp") : (y ? "fn" : "tn"))]++); return c; };
+  $(".pm-sc").onclick = e => { const u = e.target.closest("use"); if(!u || !D) return; const i = +u.dataset.i, x = D.x[i]; $(".tp").innerHTML = "€"+x[0].toLocaleString("en-GB", {maximumFractionDigits:2})+" at "+x[1]+":00, "+(x[2] ? "a new payee" : "a payee they know")+", payment "+x[3]+" of the day. "+(D.y[i] ? "<b>Fraud</b>" : "<b>Honest</b>")+", and the model "+(D.p[i] ? "stopped it." : "let it through."); };
+  async function show(d){ D = d; place(d); $(".pic").hidden = false; $(".ag").hidden = true; $(".tp").textContent = ""; await anim(el, 5200, draw); if(D !== d) return; const c = cnt(d); board[d.n] = {s:d.s, c}; if(!still()) $(".ag").hidden = false;
+    $(".tp").innerHTML = "The model caught <b>"+c.tp+" of the "+(c.tp+c.fn)+" fraudsters</b>. The other "+c.fn+" walked straight through. It also stopped "+c.fp+" honest customers.";
+    $(".bd").innerHTML = '<table class="pm-t"><tr><th>Model</th><th>Accuracy</th><th>Fraud caught</th><th>Honest stopped</th></tr>'+Object.keys(board).map(n => { const b = board[n]; return '<tr class="'+(n === d.n ? "now" : "")+'"><td>'+(NAMES[n] || n)+'</td><td>'+b.s.toFixed(3).replace(/0$/, "")+'</td><td><b>'+b.c.tp+'</b> of '+(b.c.tp+b.c.fn)+'</td><td>'+b.c.fp+'</td></tr>'; }).join("")+'</table>'; }
+  $(".ag").onclick = () => D && show(D);
+  const seen = d => { $(".pic").scrollIntoView({block:"start", behavior:still() ? "auto" : "smooth"}); return show(d); };
+  let first = null;
+  MS.pybox($(".b1"), {pandas:true, packages:PKG, loadMsg:LOAD, setup:PAY, runOnly:true, code:code1, probe:SNAP,
+    onRun:(d, r) => { if(r.error || !d) return; first = d; if(asked) seen(d); },
+    done:"An accuracy between 0 and 1: the share of test payments the SVC got right."
+  }, () => { if(!first || asked){ $(".n2").hidden = false; box2(); return; } asked = true; const d = first, right = d.y.filter((y,i) => y === d.p[i]).length, A = (1-d.y.reduce((a,b) => a+b, 0)/d.y.length);
+    $(".q").innerHTML = '<p>The split put '+num(d.t)+' payments in the training set and kept '+d.y.length+' apart for the test. The SVC got '+right+' of those '+d.y.length+' right. <b>Is '+d.s.toFixed(3)+' good enough for Gevelje?</b></p><div class="q1"></div><div class="q2"></div>';
+    pickOne($(".q1"), [["Yes, that's about 7 out of 10","Let's see which ones it got wrong."],["I'd first want to see what it gets wrong","A score alone doesn't tell you that."]], 1, async () => { $(".pic").after($(".q")); await seen(d);
+      $(".q2").innerHTML = '<p>Now a really lazy model: it says "fine" to <b>every</b> payment, without looking. <b>What\'s its accuracy?</b></p><div class="q3"></div>';
+      pickOne($(".q3"), [["0: it does nothing","It's right about every honest customer."],[A.toFixed(3)+", almost as good as the SVC","Most payments are honest, so \"fine\" is usually right. It never catches a single fraudster."],["0.5, like tossing a coin","It isn't guessing. It always says the same, and most payments are honest."]], 1, () => { $(".q3").insertAdjacentHTML("beforeend", '<p class="pm-k"><b>Don\'t look at the score alone.</b> Ask who is caught, and who is stopped by mistake.</p>'); $(".n2").hidden = false; box2(); }); }); });
+  const num = v => v.toLocaleString("en-GB");
+  function box2(){ if(el.dataset.b2) return; el.dataset.b2 = 1; const start = code1.replace("from sklearn.svm import SVC", "from sklearn.svm import SVC\n# from sklearn.tree import DecisionTreeClassifier");
+    MS.pybox($(".b2"), {pandas:true, packages:PKG, loadMsg:LOAD, setup:PAY, code:start, probe:SNAP, onRun:(d, r) => { if(!r.error && d) seen(d); },
+      goal:"type(model).__name__ == 'DecisionTreeClassifier' and hasattr(model, 'tree_')", goalText:'<span class="cd">model</span> is a <span class="cd">DecisionTreeClassifier()</span>, fitted and scored.', showMe:tree,
+      done:"Same split, same fit, same score: only the model changed. On this data the tree catches far more fraud, but it also stops more honest customers. On other data the SVC might win. That's why you try several."
+    }, () => { $(".n3").hidden = false;
+      MS.pybox($(".b3"), {pandas:true, packages:PKG, loadMsg:LOAD, setup:PAY, code:tree, probe:SNAP, onRun:(d, r) => { if(!r.error && d) seen(d); },
+        goal:"type(model).__name__ == 'RandomForestClassifier' and hasattr(model, 'estimators_')", goalText:'<span class="cd">model</span> is a <span class="cd">RandomForestClassifier()</span>, fitted and scored.', showMe:forest,
+        done:"Two lines again. The best accuracy so far, and fewer honest customers stopped than with one tree. Which one you choose depends on what a mistake costs."
+      }, () => { $(".n4").hidden = false;
+        MS.pybox($(".b4"), {pandas:true, packages:PKG, loadMsg:LOAD, setup:PAY+SPLIT+'from sklearn.tree import DecisionTreeClassifier\nmodel = DecisionTreeClassifier()\nmodel.fit(X_train, y_train)\n'+WALK,
+          code:'# model is the fitted decision tree from Box 2\nanswer = model.predict([[____, 3, 1, 6]])\nprint(answer)', probe:'_walk()', onRun:(d, r) => { if(!r.error && d) walk(d); },
+          goal:"int(answer[0]) == 1", goalText:'the tree answers <span class="cd">[1]</span>: suspicious.', showMe:'# model is the fitted decision tree from Box 2\nanswer = model.predict([[4900, 3, 1, 6]])\nprint(answer)',
+          done:"<span class=\"cd\">[1]</span>: suspicious. Fit, score, predict: the same three verbs, whichever model you choose."
+        }, done); }); }); }
+  function walk(d){ const eur = v => "€"+v.toLocaleString("en-GB", {maximumFractionDigits:2}), T = [t => "Is the amount "+eur(t)+" or less?", t => "Is the hour "+Math.floor(t)+" or earlier?", t => t < 1 ? "Is it a payee they already know?" : "New payee?", t => "Is it payment "+Math.floor(t)+" of the day, or earlier?"], V = [v => eur(v), v => v+":00", v => v ? "a new payee" : "a payee they know", v => "payment "+v];
+    const L = ['<li class="s"><b>The payment:</b> '+d.x.map((v,i) => V[i](v)).join(", ")+'</li>'].concat(d.q.map(q => '<li>'+T[q[0]](q[1])+' <b>'+(q[2] ? "Yes" : "No")+'</b></li>'), ['<li class="e '+(d.a ? "bad" : "ok")+'"><b>'+(d.a ? "Suspicious" : "Fine")+'</b></li>']), w = $(".pm-w"); w.innerHTML = ""; w._r = (w._r || 0)+1; const id = w._r; let i = 0;
+    const step = () => { if(!w.isConnected || w._r !== id || i >= L.length) return; w.insertAdjacentHTML("beforeend", L[i++]); still() ? step() : setTimeout(step, 650); }; step(); }
+}
+function u5(el, done){
+  el.innerHTML = MS.card("Order", "The workflow in scikit-learn's words", '<p>Put the steps in order.</p><div class="o"></div>');
+  MS.order(el.querySelector(".o"), {items:[
+    ["Load the table with pandas", ""],
+    ["train_test_split", "shuffle and split into training and test sets"],
+    ["Create the model", "for example SVC()"],
+    ["fit", "on the training set"],
+    ["score", "on the test set"],
+    ["predict", "on new data"]
+  ], feedback:"Splitting comes before fitting: the test set has to stay unseen."}, done);
+}
+function u6(el, done){
+  el.innerHTML = MS.card("Read", "Putting a scikit-learn model online",
+    '<p>The material\'s second video takes the trained model to '+gl("Cloud ML Engine")+':</p>'+
+    '<ul><li><b>Export it</b> with <span class="cd">joblib.dump</span>. The material imports '+gl("joblib")+' from <span class="cd">sklearn.externals</span>. In the video, the model was trained in a <b>Kaggle kernel</b> and the file downloaded from the kernel\'s output.</li>'+
+    '<li><b>ML Engine used to serve only TensorFlow models.</b> Now it also serves <b>scikit-learn</b> and '+gl("XGBoost")+'. So you can move between the three without rebuilding your plumbing.</li>'+
+    '<li><b>Upload</b> the file to '+gl("Cloud Storage")+'. It must be named '+gl("model.joblib","<span class=\"cd\">model.joblib</span>")+', inside a folder whose name you\'ll remember.</li>'+
+    '<li><b>Create a model and a version</b> on ML Engine. Say it\'s a <b>scikit-learn</b> model, and choose the ML Engine '+gl("runtime version")+' and the <b>Python version</b> you used to export the model.</li>'+
+    '<li><b>Ask for predictions</b> by sending the data as a <b>simple array in a JSON file</b>: one row per payment.</li>'+
+    '<li>Once it works, you can <b>automate</b> these steps for future models.</li></ul>');
+  MS.onVisible(el, done);
+}
+function u7(el, done){
+  el.innerHTML = MS.card("Play", "Ship it to ML Engine",
+    '<p>Take Grachtenbank\'s winning model from the notebook to a live service. Pick the right move at each step. A wrong pick tells you why.</p><div class="c"></div>');
+  MS.chooser(el.querySelector(".c"), {steps:[
+    {q:"1. Save the trained model.", opts:[
+      {t:'<span class="cd">joblib.dump(model, "model.joblib")</span>', ok:true, e:"joblib writes the trained model, weights and all, to a file."},
+      {t:'<span class="cd">print(model)</span> and copy what it shows', ok:false, e:"That prints a short description, not the trained model."}]},
+    {q:"2. Name the file.", opts:[
+      {t:'<span class="cd">model.joblib</span>', ok:true, e:"The exact name ML Engine looks for."},
+      {t:'<span class="cd">grachtenbank_final_v2.joblib</span>', ok:false, e:"ML Engine looks for the exact name model.joblib."}]},
+    {q:"3. Where does the file go?", opts:[
+      {t:"A folder in a Cloud Storage bucket", ok:true, e:"ML Engine reads the model from Cloud Storage."},
+      {t:"Attached to an email to Google", ok:false, e:"No: you upload it to Cloud Storage yourself."},
+      {t:"Into a BigQuery table", ok:false, e:"BigQuery holds tables of data, not model files."}]},
+    {q:"4. Create a model, then a version. Which framework?", opts:[
+      {t:"scikit-learn", ok:true, e:"Say what kind of model it is."},
+      {t:"TensorFlow", ok:false, e:"This model was made with scikit-learn, so choose scikit-learn."}]},
+    {q:"5. Which Python version for the version?", opts:[
+      {t:"The one you exported the model with", ok:true, e:"A different version may fail to load the file. Choose the matching runtime version too."},
+      {t:"Always the newest one", ok:false, e:"Newest isn't always compatible with how the file was saved."}]},
+    {q:"6. Send a request for one payment.", opts:[
+      {t:'<span class="cd">{"instances": [[4900, 3, 1, 6]]}</span>', ok:true, e:"A simple array of numbers in JSON, one row per instance."},
+      {t:"A photo of the payment slip", ok:false, e:"This model reads four numbers, not pictures."}]}
+  ], end:'<pre class="term">{"predictions": [1]}</pre>'+MS.char("gevel","So my payments system just sends a row of numbers and gets an answer back. Lovely.")+
+    '<p class="small">A simulation of the steps: no Google service is called.</p>'}, done);
+}
+function u8(el, done){
+  el.innerHTML = MS.card("Exam trap", "Where does joblib live?",
+    MS.trap({title:"where does joblib live?",
+      says:"Export the model with <b>joblib from <span class=\"cd\">sklearn.externals</span></b>, using <span class=\"cd\">joblib.dump</span>.",
+      right:"<span class=\"cd\">sklearn.externals.joblib</span> was deprecated in scikit-learn 0.21 and <b>removed in 0.23 (2020)</b>. Today you write <span class=\"cd\">import joblib</span>. The function is still <span class=\"cd\">joblib.dump</span>, and the file must still be called <span class=\"cd\">model.joblib</span>.",
+      exam:"Answer as the material says: joblib from <span class=\"cd\">sklearn.externals</span>, a file named <span class=\"cd\">model.joblib</span>, uploaded to Cloud Storage."}));
+  MS.onVisible(el, done);
+}
+function u9(el, done){
+  el.innerHTML = MS.card("Sort", "scikit-learn or ML Engine?", '<div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"s", name:"scikit-learn", hint:"trying models", c:"var(--core)"},{id:"m", name:"Cloud ML Engine", hint:"hosting the winner", c:"var(--found)"}],
+    items:[
+      {t:"train_test_split", col:"s"},{t:"Create a model and a version", col:"m"},{t:"SVC", col:"s"},{t:"Choose the runtime and Python version", col:"m"},
+      {t:"Preprocessing pipelines and metrics", col:"s"},{t:"Receives a JSON array, returns predictions", col:"m"},{t:"score on the test set", col:"s"},{t:"Also serves TensorFlow and XGBoost models", col:"m"}
+    ],
+    allRight:"All eight in the right place: scikit-learn builds and tests, ML Engine serves."
+  }, done);
+}
+const PRACTICE = MS_BANK["l8a-sklearn"]; /* the questions live in assets/bank.js */
+function u10(el, done){
+  el.innerHTML = MS.card("Exam practice", "Eight exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right. Aim for 5 or more (60%, as in the exam).</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {id:"l8a-sklearn", questions:PRACTICE, passAt:5,
+    msgFull:"Full marks. Gewichtje is doing a little dance.", msgPass:"A pass at exam pace. Read the explanations for the ones you missed.", msgFail:"Not yet. Read the explanations, then press Try again."}, done);
+}
+function u11(el, done){
+  el.innerHTML = MS.card("Recap", "What you've got",
+    '<ul class="recap"><li><b>scikit-learn:</b> first scikits.learn, a Google Summer of Code project ("SciPy Toolkit"). Many algorithms, one style. Tools around ML: datasets, preprocessing pipelines, metrics.</li>'+
+    '<li><b>The workflow:</b> <span class="cd">train_test_split</span> → a model (for example <span class="cd">SVC</span>) → <span class="cd">fit</span> → <span class="cd">score</span> → <span class="cd">predict</span>. The material\'s zoo: seven classes.</li>'+
+    '<li><b>At scale:</b> <span class="cd">joblib.dump</span> (the material: from <span class="cd">sklearn.externals</span>) → <span class="cd">model.joblib</span> in Cloud Storage → a model and a version on ML Engine (scikit-learn, runtime version, Python version) → a JSON array in, predictions out. ML Engine serves TensorFlow, scikit-learn and XGBoost.</li></ul>'+
+    '<p><span class="today">Today</span>You write <span class="cd">import joblib</span>. ML Engine became AI Platform, then Vertex AI, and since April 2026 Gemini Enterprise Agent Platform, which still has <b>prebuilt serving containers</b> for scikit-learn (a file named exactly <span class="cd">model.joblib</span>), XGBoost, TensorFlow and PyTorch.</p>'+
+    '<div class="casefile">'+MS.char("gevel","Three models tried before tea, the best one online by dinner. <b>Case closed.</b>")+'</div>'+
+    sayBox("Next: neural networks, with Keras and PyTorch."));
+  MS.onVisible(el, done);
+}
+MS.lesson({
+  hold:{"scikit-learn":3}, id:"l8a-sklearn", units:[u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11],
+  tips:["Answer Gevelje in the recap.","Think of SciPy.","Count the verbs.","One import, one line.","Split before you fit.","Watch the file name.","Wrong answers tell you why.","Old import, new import.","Is it about training, or about hosting?","Each option on its own.","Review the new words in the Glossary."],
+  finishTitle:"Lesson 8a complete", finishText:'Next: <a href="08b-keras-pytorch.html">Lesson 8b, Keras and PyTorch</a>. Or back to the <a href="index.html">course home</a>.',
+  finishSay:"Models tried and shipped!", welcome:"Welcome to the toolbox! First up: scikit-learn.",
+  prev:{href:"07b-labelling.html", label:"Lesson 7b: Labelling data"}, next:{href:"08b-keras-pytorch.html", label:"Lesson 8b: Keras and PyTorch"}
+});
+})();
+</script>
+</body>
+</html>

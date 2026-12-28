@@ -1,0 +1,166 @@
+{
+ "info": {
+  "abi_version": "2024_0",
+  "arch": "wasm32",
+  "platform": "emscripten_3_1_58",
+  "python": "3.12.7",
+  "version": "0.27.7"
+ },
+ "packages": {
+  "joblib": {
+   "depends": [],
+   "file_name": "joblib-1.4.0-py3-none-any.whl",
+   "imports": [
+    "joblib"
+   ],
+   "install_dir": "site",
+   "name": "joblib",
+   "package_type": "package",
+   "sha256": "c4a3bb8273356564230296537aae1c175e8fcc6bd998af6b9ab1be74e2d141b6",
+   "unvendored_tests": true,
+   "version": "1.4.0"
+  },
+  "numpy": {
+   "depends": [],
+   "file_name": "numpy-2.0.2-cp312-cp312-pyodide_2024_0_wasm32.whl",
+   "imports": [
+    "numpy"
+   ],
+   "install_dir": "site",
+   "name": "numpy",
+   "package_type": "package",
+   "sha256": "ebb61241d962b98b21597d7ce43b67668a6d5bab3acec4fbe958657320d7cd08",
+   "unvendored_tests": true,
+   "version": "2.0.2"
+  },
+  "openblas": {
+   "depends": [],
+   "file_name": "openblas-0.3.26.zip",
+   "imports": [],
+   "install_dir": "dynlib",
+   "name": "openblas",
+   "package_type": "shared_library",
+   "sha256": "787ea9a8a5cd160204388d03324b3b7ce5c9aea14b5680cec987f837e76c5198",
+   "unvendored_tests": false,
+   "version": "0.3.26"
+  },
+  "pandas": {
+   "depends": [
+    "numpy",
+    "python-dateutil",
+    "pytz"
+   ],
+   "file_name": "pandas-2.2.3-cp312-cp312-pyodide_2024_0_wasm32.whl",
+   "imports": [
+    "pandas"
+   ],
+   "install_dir": "site",
+   "name": "pandas",
+   "package_type": "package",
+   "sha256": "5502f0f94f93a482b851d0b8ca43be692c1b8d20215a168313656847ff74d63a",
+   "unvendored_tests": true,
+   "version": "2.2.3"
+  },
+  "python-dateutil": {
+   "depends": [
+    "six"
+   ],
+   "file_name": "python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+   "imports": [
+    "dateutil"
+   ],
+   "install_dir": "site",
+   "name": "python-dateutil",
+   "package_type": "package",
+   "sha256": "02811ea3714f6697d639c07dc5ec63f5774dc7a688e4e1cbbe9beb2f33c3e6c9",
+   "unvendored_tests": false,
+   "version": "2.9.0.post0"
+  },
+  "pytz": {
+   "depends": [],
+   "file_name": "pytz-2024.1-py2.py3-none-any.whl",
+   "imports": [
+    "pytz"
+   ],
+   "install_dir": "site",
+   "name": "pytz",
+   "package_type": "package",
+   "sha256": "fcfc168155da8d19057b17bee735fef71dc3a39f1dccd83514e16ecc6abaddc4",
+   "unvendored_tests": false,
+   "version": "2024.1"
+  },
+  "scikit-learn": {
+   "depends": [
+    "scipy",
+    "joblib",
+    "threadpoolctl"
+   ],
+   "file_name": "scikit_learn-1.6.1-cp312-cp312-pyodide_2024_0_wasm32.whl",
+   "imports": [
+    "sklearn"
+   ],
+   "install_dir": "site",
+   "name": "scikit-learn",
+   "package_type": "package",
+   "sha256": "022fe0061765894279b4ae1035e40da2cb436efa51d408f8e6214aacad0c631b",
+   "unvendored_tests": true,
+   "version": "1.6.1"
+  },
+  "scipy": {
+   "depends": [
+    "numpy",
+    "openblas"
+   ],
+   "file_name": "scipy-1.14.1-cp312-cp312-pyodide_2024_0_wasm32.whl",
+   "imports": [
+    "scipy"
+   ],
+   "install_dir": "site",
+   "name": "scipy",
+   "package_type": "package",
+   "sha256": "997c50a61564a8ce6a56ea98a42e7f4427e5eb98475a73233e83df6a184f415c",
+   "unvendored_tests": true,
+   "version": "1.14.1"
+  },
+  "six": {
+   "depends": [],
+   "file_name": "six-1.16.0-py2.py3-none-any.whl",
+   "imports": [
+    "six"
+   ],
+   "install_dir": "site",
+   "name": "six",
+   "package_type": "package",
+   "sha256": "f61235bc3a15086f0369585e5071ae9ba0bd244a111d12b37f683862e6850c0a",
+   "unvendored_tests": false,
+   "version": "1.16.0"
+  },
+  "sqlite3": {
+   "depends": [],
+   "file_name": "sqlite3-1.0.0-cp312-cp312-pyodide_2024_0_wasm32.whl",
+   "imports": [
+    "sqlite3",
+    "_sqlite3"
+   ],
+   "install_dir": "site",
+   "name": "sqlite3",
+   "package_type": "cpython_module",
+   "sha256": "43061928762b03482676a1e11dcef99a003148e59fe914b6a3e41180c382cfc3",
+   "unvendored_tests": false,
+   "version": "1.0.0"
+  },
+  "threadpoolctl": {
+   "depends": [],
+   "file_name": "threadpoolctl-3.5.0-py3-none-any.whl",
+   "imports": [
+    "threadpoolctl"
+   ],
+   "install_dir": "site",
+   "name": "threadpoolctl",
+   "package_type": "package",
+   "sha256": "c463e5400524d9edd309fc100f362d774207d1e51321b92b258403ee6c3ba49c",
+   "unvendored_tests": false,
+   "version": "3.5.0"
+  }
+ }
+}

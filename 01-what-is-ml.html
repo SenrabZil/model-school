@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 · What is machine learning? · Model School</title>
+<meta name="description" content="From Data to Deep Learning. Lesson 1 of Model School: what machine learning is, training and prediction, the seven steps at a glance, and Google's machine-learning toolbox.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main>
+  <div class="lesson-head">
+    <div class="eyebrow">Module 1 · First steps · Lesson 1 · about 25 minutes</div>
+    <h1>What is machine learning?</h1>
+    <p class="sub">Why a computer would learn at all, and the tools Google gives you to do it.</p>
+  </div>
+</main>
+
+<script src="assets/glossary.js"></script>
+<script src="assets/mascot.js"></script>
+<script src="assets/course.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/interact.js"></script>
+<script>
+(function(){
+"use strict";
+const gl = MS.gl, sayBox = MS.sayBox;
+MS.shell({note:"Facts and product names checked 16 December 2026; lesson reworked 24 December 2026. Examples are fictional."});
+
+/* ---------- Unit 1: case file, big picture, spot the learners ---------- */
+const PIC = {
+  rule:'<rect x="9" y="6" width="30" height="36" rx="4" fill="#fff" stroke="#b23a62" stroke-width="3"/><path d="M16 16h16M16 24h16M16 32h10" stroke="#b23a62" stroke-width="3" stroke-linecap="round"/>',
+  learn:'<path d="M6 14h36M6 24h36M6 34h36" stroke="#cfd3ea" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="14" r="6" fill="#e9b44c"/><circle cx="25" cy="24" r="6" fill="#e9b44c"/><circle cx="13" cy="34" r="6" fill="#e9b44c"/>',
+  half:'<path d="M24 6a18 18 0 0 0 0 36z" fill="#1f7a6f"/><path d="M24 6a18 18 0 0 1 0 36z" fill="#6f7ee6"/>',
+  ways:'<path d="M24 42V26M24 26L9 12M24 26V8M24 26l15-14" stroke="#8a5cc2" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="9" cy="12" r="5" fill="#1f7a6f"/><circle cx="24" cy="8" r="5" fill="#6f7ee6"/><circle cx="39" cy="12" r="5" fill="#b23a62"/>',
+  steps:'<path d="M5 42h7v-6h7v-7h7v-7h7v-7h7V8h4v34z" fill="#f3a65a"/>',
+  tools:'<rect x="6" y="18" width="36" height="22" rx="4" fill="#4285f4"/><path d="M17 18v-6h14v6" stroke="#4285f4" stroke-width="4" fill="none"/><rect x="6" y="26" width="36" height="4" fill="#fbbc04"/><rect x="20" y="23" width="8" height="10" rx="2" fill="#ea4335"/>'
+};
+function u1(el, done){
+  el.innerHTML = MS.card("Case file", "The rulebook is drowning",
+    '<div class="casefile">'+MS.char("gevel","Our fraud team has written 40 rules to catch suspicious payments. Now they flag 900 honest payments a day, and they still miss the newest tricks. <b>Should we keep writing rules?</b>")+'</div>'+
+    '<p>Keep Gevelje\'s question in mind. You\'ll answer it by the end of this lesson.</p>'+
+    '<div class="bp"></div>'+
+    '<h3>You\'ve already used '+gl("machine learning")+' today</h3><div class="sp"></div>');
+  MS.bigPicture(el.querySelector(".bp"), {stations:[
+    {svg:PIC.rule, col:"#b23a62", t:"Rules", p:"Part 2", c:"You write a rule. A fraudster reads it too."},
+    {svg:PIC.learn, col:"#b56d12", t:"Learning", p:"Parts 3–4", c:"You take the model's place and set its <b>weights</b>."},
+    {svg:PIC.half, col:"#1f7a6f", t:"Two halves", p:"Parts 5–8", c:"One half builds the model. The other half puts it to work."},
+    {svg:PIC.ways, col:"#8a5cc2", t:"Three ways", p:"Part 9", c:"Not every model learns in the same way."},
+    {svg:PIC.steps, col:"#d9772b", t:"Seven steps", p:"Part 10", c:"Google's list, for you to put in order."},
+    {svg:PIC.tools, col:"#4285f4", t:"Toolbox", p:"Parts 11–12", c:"The tools the exam names, and which one fits which job."}
+  ], grad:"linear-gradient(90deg,#b23a62,#b56d12,#1f7a6f,#8a5cc2,#d9772b,#4285f4)", end:"Then ten exam questions."});
+  MS.spot(el.querySelector(".sp"), {
+    q:"Some of these follow fixed instructions. The others <b>learned from examples</b>. Tap the ones that learned.",
+    items:[
+      {icon:"🖼️", t:"Your phone sorts photos by who's in them", ok:true, e:"Nobody can write a rule for a face. It learned from lots of photos."},
+      {icon:"🧮", t:"A calculator adds up your shopping", ok:false, e:"Adding up is one fixed rule. There's nothing to learn."},
+      {icon:"🎬", t:"A streaming service suggests what to watch next", ok:true, e:"It learned from what people watched before."},
+      {icon:"⏰", t:"An alarm rings at 07:00", ok:false, e:"One fixed instruction: when it's 07:00, ring."},
+      {icon:"🔎", t:"A search engine works out what you meant, even with a typo", ok:true, e:"It learned from huge numbers of earlier searches."}
+    ],
+    after:sayBox("None of those three was written as a long list of rules. Let's see why a computer would learn at all, instead of just being told what to do. And watch me in the corner: I grow with every right answer.")
+  }, done);
+}
+
+/* ---------- Unit 2: write the rule, meet the fraudster ---------- */
+/* Made-up payments, all to new payees. The fraudster wants to move EUR 12,500 in total. */
+const HON = [["a dentist",350],["a plumber",900],["a sofa",2400],["a cargo bike",3900],["a kitchen deposit",4800],["a new roof",7200],["a used car",9500]];
+const LOOT = 12500;
+const eur = v => "€"+Math.round(v).toLocaleString("en-GB");
+function u2(el, done){
+  el.innerHTML = MS.card("Play", "The rulebook problem",
+    MS.char("gevel","Write our next rule for us! These payments all go to <b>new payees</b>. Seven are honest. One is a fraudster moving "+eur(LOOT)+". Where do you set the limit?")+
+    '<div class="play"><p class="rw-rule">🚩 Flag every payment over <b class="rw-l"></b></p>'+
+    '<div class="gs-row"><button class="gs-nb" data-d="-1" aria-label="Lower the limit">−</button><div class="gs-track"><input type="range" class="gs-in rw-in" min="1000" max="15000" step="500" value="15000" aria-label="The limit in euros"></div><button class="gs-nb" data-d="1" aria-label="Raise the limit">+</button></div>'+
+    '<div class="rw-ch"></div><p class="rw-sum" aria-live="polite"></p><p class="small rw-who" aria-live="polite">Tap a customer to see what they\'re paying for.</p><div class="btnrow"><button class="btn small rw-go">Switch my rule on</button></div></div>'+
+    '<div class="rw-msg" aria-live="polite"></div><div class="rw-ask"></div><div class="rw-msg2" aria-live="polite"></div><table class="runs rw-t" hidden><thead><tr><th>Your limit</th><th>What the fraudster sends</th><th>Fraud caught</th><th>Honest payments stopped</th></tr></thead><tbody></tbody></table><div class="rw-end"></div>');
+  const $ = q => el.querySelector(q), inp = $(".rw-in"), ch = $(".rw-ch"), go = $(".rw-go"), msg = $(".rw-msg"), msg2 = $(".rw-msg2"), tb = $(".rw-t tbody");
+  let on = false, frauds = [LOOT], clever = false, over = false; const tried = [];
+  const L = () => +inp.value;
+  const X = v => 56 + v/15000*270; /* room on the left, so the fraudster can stand beside even the smallest slips */
+  let who = -1;
+  /* people stand on two rows, so neighbours with close amounts don't overlap; a stem shows each one's exact amount */
+  function draw(){
+    const l = L(), split = frauds.length > 1; $(".rw-l").textContent = eur(l);
+    let s = '<svg viewBox="0 0 340 186" role="group" aria-label="Payments by size. Honest customers at the top, the fraudster below. Everything right of the limit is flagged.">'+
+      '<rect class="rw-zone'+(on ? ' on' : '')+'" x="'+X(l)+'" y="12" width="'+Math.max(0, 332-X(l))+'" height="152"/>'+
+      '<text class="ax" x="326" y="82" text-anchor="end">Honest customers</text><text class="ax" x="326" y="122" text-anchor="end">Fraudster</text>';
+    HON.forEach((h,i) => { const y = i % 2 ? 78 : 36; s += '<line class="rw-stem" x1="'+X(h[1])+'" y1="'+(y+18)+'" x2="'+X(h[1])+'" y2="106"/><circle class="rw-tick" cx="'+X(h[1])+'" cy="106" r="2"/>'; });
+    s += '<line x1="'+X(0)+'" y1="106" x2="326" y2="106" stroke="var(--line)"/>';
+    HON.forEach((h,i) => { const y = i % 2 ? 78 : 36, hit = on && h[1] > l;
+      s += '<g class="rw-p'+(hit ? ' hit' : '')+(who === i ? ' sel' : '')+'" data-i="'+i+'" tabindex="0" role="button" aria-label="Honest customer, '+h[0]+', '+eur(h[1])+(hit ? ', stopped by your rule' : '')+'" transform="translate('+X(h[1])+' '+y+')"><rect class="rw-hit" x="-14" y="-17" width="28" height="37" rx="7"/>'+MS_PERSON(i, hit ? "worry" : "ok")+(hit ? '<g transform="translate(9 11)">'+MS_STOPSIGN+'</g>' : '')+'</g>'; });
+    if(!split){ const hit = on && LOOT > l; s += '<g class="rw-fr'+(hit ? ' hit' : '')+'" transform="translate('+X(LOOT)+' 137)">'+MS_FRAUD()+(hit ? '<g transform="translate(10 11)">'+MS_STOPSIGN+'</g>' : '')+'</g>'; }
+    else {
+      const n = frauds.length, x = X(frauds[0]), step = Math.min(8, 40/Math.max(1, n-1));
+      frauds.forEach((v,i) => { s += '<rect class="rw-slip'+(on && v > l ? ' hit' : '')+'" x="'+(x-19)+'" y="'+(148 - i*step).toFixed(1)+'" width="19" height="11" rx="2"/><text x="'+(x-9.5)+'" y="'+(156.5 - i*step).toFixed(1)+'" font-size="8.5" font-weight="700" text-anchor="middle" fill="#b23a62">€</text>'; });
+      s += '<g class="rw-fr" transform="translate('+(x-34)+' 144)">'+MS_FRAUD()+'</g>';
+    }
+    s += '<line x1="'+X(l)+'" y1="8" x2="'+X(l)+'" y2="164" class="rw-line"/><line x1="'+X(0)+'" y1="164" x2="326" y2="164" stroke="var(--line)"/>';
+    [0,5000,10000,15000].forEach(v => { s += '<text class="ax" x="'+X(v)+'" y="178" text-anchor="'+(v === 0 ? "start" : v === 15000 ? "end" : "middle")+'">'+eur(v)+'</text>'; });
+    ch.innerHTML = s+'</svg>';
+    $(".rw-sum").innerHTML = split ? '<b>One fraudster</b>, sending <b>'+frauds.length+' payments of '+eur(frauds[0])+'</b>.' : '';
+  }
+  const pick = e => { const p = e.target.closest(".rw-p"); if(!p || (e.type === "keydown" && e.key !== "Enter" && e.key !== " ")) return; e.preventDefault();
+    who = +p.dataset.i; const h = HON[who], hit = on && h[1] > L(); draw(); if(e.type === "keydown") ch.querySelector('.rw-p[data-i="'+who+'"]').focus({preventScroll:true});
+    $(".rw-who").innerHTML = 'Honest customer, paying for <b>'+h[0]+'</b>: <b>'+eur(h[1])+'</b>.'+(hit ? ' Your rule stops this payment.' : ''); };
+  ch.addEventListener("click", pick); ch.addEventListener("keydown", pick);
+  const stopped = l => HON.filter(h => h[1] > l);
+  const lock = v => { inp.disabled = v; el.querySelectorAll(".gs-nb").forEach(b => b.disabled = v); go.hidden = v; };
+  function row(l, what, caught){ $(".rw-t").hidden = false; tb.insertAdjacentHTML("beforeend", '<tr><td>'+eur(l)+'</td><td>'+what+'</td><td>'+caught+'</td><td>'+stopped(l).length+' of 7</td></tr>'); }
+  inp.oninput = () => { on = false; if(clever){ frauds = [LOOT]; } draw(); };
+  el.querySelectorAll(".gs-nb").forEach(b => b.onclick = () => { inp.value = +inp.value + 500*(+b.dataset.d); inp.oninput(); });
+  go.onclick = () => {
+    const l = L(); 
+    if(!clever){
+      on = true; draw();
+      if(l >= LOOT){ msg.innerHTML = '<p>The fraudster\'s '+eur(LOOT)+' goes straight through. Lower the limit and try again.</p>'; MS.react(false, "Too high. Lower it a little.", 0); return; }
+      row(l, "1 payment of "+eur(LOOT), "1 of 1"); lock(true);
+      const st = stopped(l);
+      msg.innerHTML = '<p><b>Caught!</b> '+(st.length ? 'But your rule also stops '+(st.length === 1 ? 'an honest customer, paying for ' : st.length+' honest customers, paying for ')+st.map(h => h[0]).join(", ").replace(/, ([^,]*)$/, " and $1")+'.' : 'And no honest customer is stopped.')+'</p>';
+      ask(); return;
+    }
+    if(tried.indexOf(l) >= 0){ msg2.innerHTML = '<p>You\'ve tried '+eur(l)+' already. Pick a different limit.</p>'; return; }
+    attack(l);
+  };
+  function ask(){
+    const q = $(".rw-ask");
+    q.innerHTML = '<p><b>Your rule works. What does the fraudster do next month?</b></p><div class="btnrow">'+["Gives up","Sends the same payment again","Changes the trick"].map((t,i) => '<button class="btn small ghost" data-i="'+i+'">'+t+'</button>').join("")+'</div>';
+    q.querySelectorAll("button").forEach(b => b.onclick = () => {
+      const right = b.dataset.i === "2"; q.querySelectorAll("button").forEach(x => x.disabled = true); b.classList.add("rw-sel");
+      clever = true; MS.react(right, right ? "Exactly. They read your rule." : "They're smarter than that.");
+      q.insertAdjacentHTML("beforeend", '<p>'+(right ? "Yes. " : "Not this one. ")+'Rules do catch the tricks they were written for. The trouble starts when the tricks change.</p>');
+      attack(L());
+    });
+  }
+  function attack(l){
+    const n = Math.ceil(LOOT/l), each = LOOT/n; tried.push(l);
+    frauds = Array(n).fill(each); on = true; draw(); row(l, n+" payment"+(n === 1 ? "" : "s")+" of "+eur(each), "0 of "+n);
+    const s = stopped(l).length;
+    if(tried.length === 1){ lock(false); go.textContent = "Switch the new limit on";
+      msg2.innerHTML = '<p>The fraudster splits the money into <b>'+n+' payments of '+eur(each)+'</b>. '+(n === 2 ? "Both" : "All "+n)+' slip under your limit. Try to stop them: change the limit and switch it on.</p>'; return; }
+    msg2.innerHTML = '<p>Now it\'s <b>'+n+' payment'+(n === 1 ? '' : 's')+' of '+eur(each)+'</b>, '+(n === 1 ? '' : 'each ')+'under your new limit. Fraud caught: none. Honest payments stopped: <b>'+s+' of 7</b>.</p>';
+    if(!over){ over = true;
+      $(".rw-end").innerHTML = sayBox("That's the rulebook problem. The rulebook keeps growing, and it still misses the newest tricks. People write the rules, so the rules are always one step behind, and every new rule can also flag honest payments by mistake.")+'<p class="small">Try more limits if you like. Made-up payments.</p>';
+      MS.react(true, "You just met the rulebook problem.", .04); done(); }
+  }
+  draw();
+}
+
+/* ---------- Unit 3: viz rules vs learning ---------- */
+const FEATS = [
+  {k:"payee", name:"New payee", note:"<b>New payee:</b> money going to someone this customer has never paid before."},
+  {k:"burst", name:"Several payments within an hour", note:"<b>Several payments within an hour:</b> a sign that a big sum is being split up."},
+  {k:"amount", name:"Amount", note:"<b>Amount:</b> big payments matter more, but on their own they're often honest."},
+  {k:"night", name:"Time of night", note:"<b>Time of night:</b> a weak sign on its own, so this weight stays small."}
+];
+const RULES = ["Over €10,000 to a new payee → flag.", "Three or more payments to a new payee within an hour → flag."];
+const PAYS = [
+  [["€42 groceries"],["€1,250 rent"],["€12,500 → new payee","flag"],["€18 coffee"],["€640 insurance"]],
+  [["€42 groceries"],["€3,300 → new payee","slip"],["€3,300 → new payee","slip"],["€3,300 → new payee","slip"],["€1,250 rent"]],
+  [["€2,800 salary (honest)","flag"],["€2,800 salary (honest)","flag"],["€3,100 salary (honest)","flag"],["€2,950 salary (honest)","flag"],["€900 → new payee","slip"]],
+  [["€2,800 salary"],["€3,100 salary"],["€3,300 → new payee","flag"],["€3,300 → new payee","flag"],["€42 groceries"]],
+  [["€900 → new payee","flag"],["€900 → new payee","flag"],["€2,800 salary"],["€18 coffee"],["€640 insurance"]]
+];
+const WEIGHTS = [null, null, null, {payee:1.3, burst:1.3, amount:.95, night:.6}, {payee:1.15, burst:1.4, amount:.8, night:.6}];
+const CAPS1 = [
+  "<b>Rule 1.</b> A payment over €10,000 to a new payee is flagged. One fraudster is caught. So far, so good.",
+  "<b>The trick changes.</b> You've seen this one: the fraudster splits the money, here into three payments of €3,300. All three slip through. So the team adds rule 2.",
+  "<b>The rulebook grows.</b> Rule 17, rule 28, rule 40… On salary day, honest payments get flagged by the hundred. Rules are written by people, and people can't keep up with millions of payments.",
+  "<b>Learning instead.</b> The bank shows a model 50,000 past payments, each marked fine or suspicious by an investigator. The model works out for itself how much each feature matters. Tap a weight to see what it stands for.",
+  "<b>A new trick? New examples.</b> Investigators mark the new cases, the model learns from them, and its weights shift. Nobody rewrites a rule. Rules are written. Weights are learned. That's the whole difference."
+];
+function u3(el, done){
+  el.innerHTML = MS.card("Visual", "Rules vs learning",
+    '<div class="l1viz"><div class="rv"><div class="rbook"><h4>Grachtenbank\'s rulebook</h4><ol class="rules"></ol><div class="more"></div></div>'+
+    '<div class="pstream"><h4>Payments going through</h4><div class="pays"></div></div></div>'+
+    '<div class="weights" hidden></div><p class="wnote" hidden></p><p class="small wsmall" hidden>Weights are made up for this example.</p></div><div class="stp"></div>');
+  const rules = el.querySelector(".rules"), more = el.querySelector(".rbook .more"), book = el.querySelector(".rbook"), pays = el.querySelector(".pays");
+  const wts = el.querySelector(".weights"), wnote = el.querySelector(".wnote"), wsmall = el.querySelector(".wsmall");
+  FEATS.forEach(f => {
+    const b = document.createElement("button"); b.className = "wt"; b.dataset.k = f.k;
+    b.innerHTML = '<div class="wbox">'+MS.gw(56)+'</div>'+f.name;
+    b.onclick = () => { wts.querySelectorAll(".wt").forEach(x => x.classList.toggle("sel", x === b)); wnote.innerHTML = f.note; };
+    wts.appendChild(b);
+  });
+  MS.stepper(el.querySelector(".stp"), {
+    caps: CAPS1, lastLabel:"Done",
+    show(s){
+      rules.innerHTML = RULES.slice(0, s === 0 ? 1 : 2).map(r => '<li>'+r+'</li>').join("");
+      more.textContent = s >= 2 ? "+ 38 more rules…" : "";
+      book.classList.toggle("faded", s >= 3);
+      pays.innerHTML = PAYS[s].map(p => '<span class="pay '+(p[1]||"")+'">'+p[0]+'</span>').join("");
+      const w = WEIGHTS[s];
+      wts.hidden = wnote.hidden = wsmall.hidden = !w;
+      if(w) wts.querySelectorAll(".wt").forEach(b => { b.querySelector("svg").style.transform = "scale("+w[b.dataset.k]+")"; });
+      if(w && !wnote.innerHTML) wnote.innerHTML = '<span class="hint">Tap a weight.</span>';
+    }
+  }, done);
+}
+
+
+/* ---------- Unit 4 (new): be the model ---------- */
+/* Made-up teaching data. Features: new payee (0/1), several payments within an hour (0/1), amount (€, scaled /10,000, max 1), night (0/1). Flag if score >= 0.8. */
+const BPAYS = [
+  {t:"€12,500 to a new payee, 14:00, one payment", f:[1,0,1,0], s:true},
+  {t:"3 × €3,300 to a new payee within an hour, 23:40", f:[1,1,.33,1], s:true},
+  {t:"€2,800 salary from the usual employer, 09:00", f:[0,0,.28,0], s:false},
+  {t:"€1,250 rent to the usual landlord", f:[0,0,.125,0], s:false},
+  {t:"€900 to a new plumber, 15:00, one payment", f:[1,0,.09,0], s:false},
+  {t:"4 × €900 to new payees within an hour, 02:10", f:[1,1,.09,1], s:true},
+  {t:"€45 takeaway, usual restaurant, 01:30", f:[0,0,0,1], s:false},
+  {t:"€15,000 to the usual car dealer, 11:00", f:[0,0,1,0], s:false}
+];
+const LEARNED = [.55,.5,.35,.2], THR = .8;
+const BNAMES = ["New payee","Several payments within an hour","Amount","Time of night"];
+function uBe(el, done){
+  el.innerHTML = MS.card("Play", "Be the model",
+    MS.char("gevel","Here are 8 past payments. Our investigators have already marked each one. Can you set the weights so the model flags the 3 suspicious ones, and none of the 5 honest ones?")+
+    '<div class="play"><h4>Your weights</h4><div class="sliders"></div>'+
+    '<div class="tally"><span class="caught"></span><span class="alarms"></span></div>'+
+    '<div class="paylist"></div>'+
+    '<div class="btnrow"><button class="btn small learn">Let the model learn</button><span class="hint">A payment is flagged 🚩 when its score reaches '+THR+'. Made-up numbers.</span></div></div>'+
+    '<div class="after" hidden></div>');
+  const W = [.25,.25,.25,.25];
+  const sl = el.querySelector(".sliders"), list = el.querySelector(".paylist");
+  BNAMES.forEach((n,i) => {
+    const d = document.createElement("div"); d.className = "sl";
+    d.innerHTML = '<div class="wbox">'+MS.gw(48)+'</div>'+n+'<input type="range" min="0" max="1" step="0.05" value="'+W[i]+'" aria-label="Weight for '+n+'"><output></output>';
+    d.querySelector("input").oninput = e => { W[i] = +e.target.value; tried = true; draw(); };
+    sl.appendChild(d);
+  });
+  let tried = false, learned = false;
+  function score(f){ return f.reduce((a,x,i) => a + x*W[i], 0); }
+  function draw(){
+    sl.querySelectorAll(".sl").forEach((d,i) => { d.querySelector("input").value = W[i]; d.querySelector("output").textContent = W[i].toFixed(2); d.querySelector("svg").style.transform = "scale("+(.55 + W[i]*.9).toFixed(2)+")"; });
+    let caught = 0, alarms = 0;
+    list.innerHTML = BPAYS.map(p => {
+      const flag = score(p.f) >= THR; if(flag && p.s) caught++; if(flag && !p.s) alarms++;
+      const ok = flag === p.s;
+      return '<div class="pl '+(ok ? "hit" : "miss")+'"><span class="call">'+(flag ? "🚩" : "·")+'</span><span class="what">'+p.t+'</span><span class="truth '+(p.s ? "s" : "f")+'">'+(p.s ? "Suspicious" : "Fine")+'</span></div>';
+    }).join("");
+    el.querySelector(".caught").innerHTML = '<span class="'+(caught === 3 ? "good" : "bad")+'">Caught: '+caught+' of 3</span>';
+    el.querySelector(".alarms").innerHTML = '<span class="'+(alarms === 0 ? "good" : "bad")+'">False alarms: '+alarms+' of 5</span>';
+    return caught === 3 && alarms === 0;
+  }
+  draw();
+  el.querySelector(".learn").onclick = () => {
+    if(learned) return; learned = true;
+    const by = tried && draw();
+    const start = W.slice(), t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0)/1400), e = 1 - Math.pow(1-k, 3);
+      for(let i=0;i<4;i++) W[i] = Math.round((start[i] + (LEARNED[i]-start[i])*e)*100)/100;
+      draw();
+      if(k < 1) requestAnimationFrame(step); else finish(by);
+    };
+    requestAnimationFrame(step);
+    el.querySelector(".learn").disabled = true;
+    sl.querySelectorAll("input").forEach(i => i.disabled = true);
+  };
+  function finish(byHand){
+    draw();
+    const a = el.querySelector(".after"); a.hidden = false;
+    a.innerHTML = MS.sayBox((byHand ? "You found good weights by hand! The model found them too, from the examples, in a fraction of a second. " : "The model found weights that catch all 3 and flag none of the 5 honest payments. ")+
+      "Notice: it learned that a new payee and several payments within an hour matter most, and time of night only a little. Nobody wrote a rule.")+
+      '<div class="play"><h4>Now build your own payment</h4><div class="builder"><div>'+
+      '<label>Amount: <input type="range" min="10" max="20000" step="10" value="3300" class="amt"> <b class="amtv"></b></label>'+
+      '<label><input type="checkbox" class="np" checked> To a new payee</label>'+
+      '<label><input type="checkbox" class="bu"> Several payments within an hour</label>'+
+      '<label><input type="checkbox" class="ni"> At night</label></div>'+
+      '<div><p class="small" style="margin:0 0 4px">Suspicion score (flag at '+THR+')</p><div class="meter"><i></i><span class="thr" style="left:'+(THR/1.6*100)+'%"></span></div><p class="verdict2"></p></div></div></div>';
+    const q = s => a.querySelector(s);
+    const upd = () => {
+      const amt = +q(".amt").value, f = [q(".np").checked?1:0, q(".bu").checked?1:0, Math.min(1, amt/10000), q(".ni").checked?1:0];
+      const s = score(f);
+      q(".amtv").textContent = "€"+amt.toLocaleString("en-GB");
+      q(".meter i").style.width = Math.min(100, s/1.6*100)+"%";
+      q(".verdict2").innerHTML = s >= THR ? '<span style="color:var(--bad)">🚩 Flagged for a closer look ('+s.toFixed(2)+')</span>' : '<span style="color:var(--ok)">✓ Lets it through ('+s.toFixed(2)+')</span>';
+    };
+    a.querySelectorAll("input").forEach(i => i.oninput = upd); upd();
+    MS.react(true, "That's training in a nutshell: examples in, weights out.", .04);
+    done();
+  }
+}
+
+/* ---------- Unit 4: two halves, by hand ---------- */
+/* Made-up one-weight model: demand = 300 + w x degrees below 15. */
+const THX = [{t:10, y:352},{t:5, y:397},{t:-5, y:503}], thGuess = (t,w) => 300 + w*(15-t);
+function u4(el, done){
+  el.innerHTML = MS.card("Build", "Two halves",
+    '<div class="th-s"><h3><span class="th-n">1</span>Build the definition</h3><p>Gewichtje needs one short sentence for what machine learning is. Two pieces don\'t belong.</p><div class="th1"></div></div>'+
+    '<div class="th-s" hidden><h3><span class="th-n">2</span>The first half</h3>'+
+      '<p>Molenwatt\'s smallest model has one '+gl("weight")+': <b>how much extra power each colder degree needs</b>. Here are three past evenings. The real demand is known. Nudge the weight until the guesses get close.</p>'+
+      '<div class="play"><div class="th-w"><button class="btn small ghost th-dn">− Nudge down</button><div class="th-gw">'+MS.gw(56)+'<b class="th-wv"></b></div><button class="btn small ghost th-up">Nudge up +</button></div><div class="th-rows"></div><p class="th-miss" aria-live="polite"></p></div><div class="th2"></div></div>'+
+    '<div class="th-s" hidden><h3><span class="th-n">3</span>The second half</h3><p>Tomorrow evening will be 2°C. Nobody knows the demand yet: the model has never seen this evening.</p>'+
+      '<div class="play"><div class="th-new"></div><div class="btnrow"><button class="btn small th-ask">Ask the model</button></div></div><div class="th3"></div></div>'+
+    '<div class="th-s" hidden><h3><span class="th-n">4</span>And then?</h3><p>Tomorrow comes and goes. The real demand was <b>436 MWh</b>. What should Wiekje do with that number?</p><div class="btnrow th-b4"><button class="btn small ghost" data-k="0">Forget it: the forecast is done</button><button class="btn small ghost" data-k="1">Keep it as a new example</button></div><div class="th4"></div></div>');
+  const $ = q => el.querySelector(q), S = el.querySelectorAll(".th-s"), open = i => { S[i].hidden = false; };
+  let w = 2, locked = false;
+  const bar = (t, y, g, unknown) => '<div class="th-r"><span class="th-t">'+(t < 0 ? "−"+(-t) : t)+'°C</span><span class="th-tr"><i style="width:'+(g === null ? 0 : (g-250)/3.5)+'%"></i>'+(unknown ? '' : '<u style="left:'+((y-250)/3.5)+'%"></u>')+'</span><span class="th-v">'+(g === null ? "?" : "guess <b>"+g+"</b>")+(unknown ? "" : " · real <b>"+y+"</b>")+'</span></div>';
+  function draw(){
+    $(".th-wv").textContent = "+"+w+" MWh a degree"; $(".th-gw svg").style.transform = "scale("+(.6 + w*.045)+")";
+    $(".th-rows").innerHTML = THX.map(x => bar(x.t, x.y, thGuess(x.t, w))).join("");
+    const m = THX.reduce((a,x) => a + Math.abs(x.y - thGuess(x.t, w)), 0);
+    $(".th-miss").innerHTML = "Off by <b>"+m+" MWh</b> in all. "+(m < 20 ? "Very close!" : "");
+    return m;
+  }
+  const nudge = d => { if(locked) return; w = Math.max(0, Math.min(16, w + d)); const m = draw(); MS.mood("think", 800);
+    if(m < 20){ locked = true; $(".th-up").disabled = $(".th-dn").disabled = true;
+      $(".th2").innerHTML = '<p>That was <b>'+gl("training")+'</b>. You use data to build a '+gl("model")+' and fine-tune it. It looks at examples where the answer is already known, and nudges its '+gl("weight","weights")+' until its guesses get close.</p>';
+      MS.react(true, "You trained a model. By hand!"); $(".th-new").innerHTML = bar(2, 0, null, true); open(2); } };
+  $(".th-up").onclick = () => nudge(2); $(".th-dn").onclick = () => nudge(-2);
+  MS.buildLine($(".th1"), {answer:["Machine learning is","using data","to answer","questions"], extra:["writing rules","to store"],
+    after:'<blockquote class="def">Machine learning is using data to answer questions.</blockquote><p>That splits neatly into two halves.</p>'}, () => { draw(); open(1); });
+  $(".th-ask").onclick = e => {
+    e.target.disabled = true; $(".th-new").innerHTML = bar(2, 0, thGuess(2, w), true);
+    $(".th3").innerHTML = '<p><b>The model answers: '+thGuess(2, w)+' MWh.</b> What happened to its weight?</p><div class="btnrow"><button class="btn small ghost" data-k="0">It was nudged again</button><button class="btn small ghost" data-k="1">It stayed the same</button></div>';
+    $(".th3").querySelectorAll("button").forEach(b => b.onclick = () => {
+      const ok = b.dataset.k === "1"; $(".th3").querySelectorAll("button").forEach(x => x.disabled = true); b.classList.add("rw-sel"); MS.react(ok);
+      $(".th3").insertAdjacentHTML("beforeend", '<p>'+(ok ? "Right: it" : "It")+' stayed at +'+w+'. With no real answer to compare with, there\'s nothing to nudge. This half is <b>'+gl("prediction")+'</b>: the trained model answers a question about a case it has never seen. It\'s also called <b>'+gl("inference")+'</b>. Same thing, two names: the exam uses both.</p>');
+      open(3);
+    });
+  };
+  $(".th-b4").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const ok = b.dataset.k === "1"; $(".th-b4").querySelectorAll("button").forEach(x => x.disabled = true); b.classList.add("rw-sel"); MS.react(ok);
+    $(".th4").innerHTML = '<p>'+(ok ? "Yes. " : "It's worth keeping. ")+'Now the answer is known, so it\'s a new training example. New data keeps arriving, so you can train a better model and put the new version to work. The loop starts again.</p>'+
+      sayBox("Training is school. Prediction is the job. And the job never stops sending new homework.")+'<p class="small">Made-up numbers.</p>';
+    done();
+  });
+}
+
+/* ---------- Unit 5: predict, then viz training vs prediction ---------- */
+const CAPS2 = [
+  "<b>The data.</b> Three years of hourly records: temperature, day of the week, holidays. And for every hour, the answer: how much electricity customers actually used. That known answer is the <b>label</b>.",
+  "<b>Training.</b> The model guesses the demand for one hour, compares its guess with the label, and nudges its weights. Then again, thousands of times. Cold evenings, high demand: I'm getting the hang of it.",
+  "<b>A trained model.</b> Out comes the finished model: a set of learned weights, ready to use.",
+  "<b>Prediction.</b> Tomorrow's weather forecast and calendar go in. An hour-by-hour demand forecast comes out. No label this time: the answer is exactly what we're asking for.",
+  "<b>The loop.</b> Tomorrow becomes yesterday. The real demand is measured and becomes new training data. More data, better model. That's why data is the key to the whole thing."
+];
+function forecastSvg(){
+  const d = [300,285,278,275,280,300,350,410,430,415,400,390,385,380,385,400,440,500,520,505,470,420,370,330];
+  let s = '<svg viewBox="0 0 240 90" role="img" aria-label="A forecast chart: demand low at night, rising in the morning and highest in the early evening">';
+  d.forEach((v,i) => { const h = (v-250)/290*70; s += '<rect x="'+(i*10+1)+'" y="'+(80-h)+'" width="8" height="'+h+'" rx="1.5" fill="var(--core)"/>'; });
+  s += '<line x1="0" y1="80.5" x2="240" y2="80.5" stroke="var(--line)"/><text x="0" y="89" font-size="7" fill="var(--muted)">00:00</text><text x="110" y="89" font-size="7" fill="var(--muted)">12:00</text><text x="214" y="89" font-size="7" fill="var(--muted)">23:00</text></svg>';
+  return s;
+}
+function u5(el, done){
+  el.innerHTML = MS.card("Visual", "Training vs prediction", '<div class="q"></div><div class="viz" hidden></div>');
+  MS.mcq(el.querySelector(".q"), {
+    q:"Molenwatt needs a demand forecast every single morning. Which half does it need every morning?",
+    options:[
+      {t:"Training", ok:false, e:"Training builds the model. Molenwatt retrains now and then, as new data comes in, but not to make each forecast."},
+      {t:"Prediction", ok:true, e:"Every morning, the trained model takes tomorrow's weather and calendar and gives a forecast. That's prediction. Watch how both halves fit together."},
+      {t:"Both equally, every morning", ok:false, e:"You could retrain daily, but you don't have to. The daily job is the forecast."}
+    ]
+  }, () => {
+    const v = el.querySelector(".viz"); v.hidden = false;
+    v.innerHTML = '<div class="l1viz"><div class="tvp">'+
+      '<div class="half tr"><h4>1 · Training</h4>'+
+        '<table class="mini-t"><thead><tr><th>Hour</th><th>Temp.</th><th>Day</th><th>Demand (MWh)</th></tr></thead><tbody>'+
+        '<tr><td>08:00</td><td>3°C</td><td>Weekday</td><td class="lab">410</td></tr>'+
+        '<tr><td>14:00</td><td>21°C</td><td>Weekend</td><td class="lab">260</td></tr>'+
+        '<tr><td>19:00</td><td>−2°C</td><td>Weekday</td><td class="lab">530</td></tr>'+
+        '<tr><td colspan="4" class="small">… 26,000 more hours</td></tr></tbody></table>'+
+        '<div class="modelbox"><div class="wt" data-k="t"><div class="wbox">'+MS.gw(48)+'</div>Temperature</div><div class="wt" data-k="d"><div class="wbox">'+MS.gw(48)+'</div>Day of the week</div></div>'+
+      '</div>'+
+      '<div class="half pr"><h4>2 · Prediction</h4><p class="small" style="margin:0 0 6px"><b>In:</b> tomorrow, a Thursday, 1°C at dawn, 6°C by noon. <b>Label:</b> none, that\'s the question.</p>'+
+        '<div class="fc" style="opacity:0;transition:opacity .6s">'+forecastSvg()+'<p class="small" style="margin:4px 0 0"><b>Out:</b> tomorrow\'s demand, hour by hour.</p></div></div>'+
+      '</div><p class="loopnote">↺ Tomorrow\'s real demand becomes new training data.</p></div><div class="stp"></div>';
+    const tr = v.querySelector(".half.tr"), pr = v.querySelector(".half.pr"), tbl = v.querySelector(".mini-t"), fc = v.querySelector(".fc"), loop = v.querySelector(".loopnote");
+    const mb = v.querySelector(".modelbox");
+    const W = [{t:1,d:1},{t:1.35,d:1.1},{t:1.35,d:1.1},{t:1.35,d:1.1},{t:1.35,d:1.1}];
+    MS.stepper(v.querySelector(".stp"), {
+      caps: CAPS2, lastLabel:"Done",
+      show(s){
+        tr.classList.toggle("on", s <= 2 || s === 4); tr.classList.toggle("dim", s === 3);
+        pr.classList.toggle("on", s >= 3); pr.classList.toggle("dim", s < 3);
+        tbl.classList.toggle("hl", s === 0);
+        mb.style.borderColor = s === 2 ? "var(--gold)" : ""; mb.style.borderStyle = s === 2 ? "solid" : "";
+        mb.querySelectorAll(".wt").forEach(w => { w.querySelector("svg").style.transform = "scale("+W[s][w.dataset.k]+")"; });
+        fc.style.opacity = s >= 3 ? 1 : 0;
+        loop.classList.toggle("on", s === 4);
+      }
+    }, done);
+    v.scrollIntoView({behavior:"smooth", block:"start"});
+  });
+}
+
+
+/* ---------- Unit 6 (new): try Molenwatt's model ---------- */
+/* Made-up demand model: hourly profile scaled by cold and heat, lower at weekends. */
+const PROFILE = [300,285,278,275,280,300,350,410,430,415,400,390,385,380,385,400,440,500,520,505,470,420,370,330];
+function demand(h, T, weekend){
+  const cold = Math.max(0, 15 - T) * .022, heat = Math.max(0, T - 24) * .02;
+  let v = PROFILE[h] * (1 + cold + heat);
+  if(weekend) v *= (h >= 6 && h <= 10) ? .8 : .9;
+  return v;
+}
+function uTry(el, done){
+  el.innerHTML = MS.card("Play", "Try Molenwatt's model",
+    MS.char("wiek","Tomorrow is a Thursday and it'll be cold. How much power should I buy? Try the trained model: drag the temperature and switch between a weekday and the weekend.")+
+    '<div class="play"><div class="fcctrl"><label>Temperature <input type="range" min="-10" max="32" step="1" value="3" class="tmp" aria-label="Tomorrow\'s temperature"> <b class="tv"></b></label>'+
+    '<span class="seg" role="group" aria-label="Day"><button class="wd" aria-pressed="true">Weekday</button><button class="we" aria-pressed="false">Weekend</button></span></div>'+
+    '<div class="fcplay"></div><div class="fcstats"></div>'+
+    '<div class="modelbox" style="margin-top:8px"><div class="wt"><div class="wbox tmpw">'+MS.gw(48)+'</div>How much temperature matters right now</div></div>'+
+    '<p class="small" style="margin:4px 0 0">Made-up numbers. The shape is what matters.</p></div><div class="after"></div>');
+  let T = 3, we = false, moved = new Set();
+  const svgBox = el.querySelector(".fcplay");
+  function draw(){
+    const vals = PROFILE.map((_,h) => demand(h, T, we));
+    let s = '<svg viewBox="0 0 240 100" role="img" aria-label="Forecast of tomorrow\'s demand, hour by hour">';
+    vals.forEach((v,i) => { const hgt = Math.max(2, (v-200)/560*82); s += '<rect x="'+(i*10+1)+'" y="'+(88-hgt)+'" width="8" height="'+hgt+'" rx="1.5" fill="'+(v === Math.max(...vals) ? "var(--gold)" : "var(--core)")+'"/>'; });
+    s += '<line x1="0" y1="88.5" x2="240" y2="88.5" stroke="var(--line)"/><text x="0" y="97" font-size="7" fill="var(--muted)">00:00</text><text x="110" y="97" font-size="7" fill="var(--muted)">12:00</text><text x="214" y="97" font-size="7" fill="var(--muted)">23:00</text></svg>';
+    svgBox.innerHTML = s;
+    const total = vals.reduce((a,b) => a+b, 0), peak = vals.indexOf(Math.max(...vals));
+    el.querySelector(".fcstats").innerHTML = '<span><b>'+Math.round(total).toLocaleString("en-GB")+' MWh</b> for the day</span><span>Peak: <b>'+String(peak).padStart(2,"0")+':00</b></span>';
+    el.querySelector(".tv").textContent = T+"°C";
+    const tw = 1 + Math.max(0, 15 - T)*.035 + Math.max(0, T - 24)*.03;
+    el.querySelector(".tmpw svg").style.transform = "scale("+Math.min(1.5, tw).toFixed(2)+")";
+  }
+  function check(){
+    if(moved.size >= 2 && !el.dataset.done){
+      el.dataset.done = "1";
+      el.querySelector(".after").innerHTML = MS.sayBox("Colder means more heating and more lights, so demand goes up. Very hot days push it up too, with air conditioning. Nobody typed that in: the model learned it from three years of data. That's prediction: the weights stay put, only the question changes.");
+      MS.react(true, "You just ran a prediction. Twice!", .03);
+      done();
+    }
+  }
+  el.querySelector(".tmp").oninput = e => { T = +e.target.value; moved.add("t"); draw(); check(); };
+  const setDay = w => { we = w; el.querySelector(".wd").setAttribute("aria-pressed", !w); el.querySelector(".we").setAttribute("aria-pressed", w); moved.add("d"); draw(); check(); };
+  el.querySelector(".wd").onclick = () => setDay(false);
+  el.querySelector(".we").onclick = () => setDay(true);
+  draw();
+}
+
+/* ---------- Unit 6: sort training / prediction ---------- */
+function u6(el, done){
+  el.innerHTML = MS.card("Sort", "Training or prediction?", '<p>Is each task part of training, or part of prediction? Drag a card by its ⋮⋮ handle, or tap a card and then tap a column.</p><div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[{id:"tr", name:"Training", c:"var(--found)"},{id:"pr", name:"Prediction", c:"var(--core)"}],
+    items:[
+      {t:"Feed in three years of hourly demand, with the weather for each hour", col:"tr"},
+      {t:"Show the model 50,000 old payments, each marked fine or suspicious", col:"tr"},
+      {t:"Nudge the weights after each wrong guess", col:"tr"},
+      {t:"Retrain with this month's new data", col:"tr"},
+      {t:"Forecast tomorrow's demand for 14:00", col:"pr"},
+      {t:"Score a payment the moment it arrives", col:"pr"},
+      {t:"Answer a question about a case the model has never seen", col:"pr"},
+      {t:"Run the forecast every morning at 06:00", col:"pr"}
+    ],
+    allRight:"All eight in the right place.",
+    notesIntro:"The three cards people most often misplace:",
+    notes:[
+      "<b>Retrain with this month's new data → Training.</b> New data or not, any time the weights change, that's training.",
+      "<b>Run the forecast every morning → Prediction.</b> It happens often, but the weights don't change. The model only answers.",
+      "<b>Answer a question about a new case → Prediction.</b> This is the definition of inference."
+    ]
+  }, done);
+}
+
+/* ---------- Unit 7: sort three ways to learn ---------- */
+function u7(el, done){
+  el.innerHTML = MS.card("Sort", "Three ways to learn", '<div class="w3l">'+
+    '<figure style="--c:var(--found)"><svg viewBox="0 0 120 80" role="img" aria-label="Payment cards slide past, each stamped with its answer">'+[0,1,2].map(i => '<g class="w3-card" style="animation-delay:'+(-i*1.4)+'s"><rect x="-17" y="22" width="34" height="38" rx="4"/><path d="M-10 32h20M-10 39h13"/><text x="0" y="55" text-anchor="middle">'+["✓","🚩","✓"][i]+'</text></g>').join("")+'</svg><figcaption><b>Supervised</b>Every example comes with its answer.</figcaption></figure>'+
+    '<figure style="--c:var(--core)"><svg viewBox="0 0 120 80" role="img" aria-label="Grey dots drift apart into two groups">'+[[52,30,24,24],[66,48,36,34],[58,44,20,42],[70,28,32,18],[48,50,92,46],[62,36,82,58],[74,40,98,60],[56,56,86,36]].map((d,i) => '<circle class="w3-dot'+(i > 3 ? " b" : "")+'" r="5" cx="'+d[0]+'" cy="'+d[1]+'" style="--dx:'+(d[2]-d[0])+'px;--dy:'+(d[3]-d[1])+'px"/>').join("")+'</svg><figcaption><b>Unsupervised</b>No answers. It looks for patterns by itself.</figcaption></figure>'+
+    '<figure style="--c:var(--adv)"><svg viewBox="0 0 120 80" role="img" aria-label="A battery charges and a coin pops up as its reward"><rect x="34" y="28" width="46" height="28" rx="5" fill="none" stroke="var(--ink)" stroke-width="3"/><rect x="82" y="36" width="5" height="12" rx="2" fill="var(--ink)"/><rect class="w3-bat" x="38" y="32" width="38" height="20" rx="2"/><g class="w3-coin"><circle cx="57" cy="16" r="9"/><text x="57" y="20" text-anchor="middle">€</text></g></svg><figcaption><b>Reinforcement</b>It tries things, and gets a reward when one goes well.</figcaption></figure>'+
+    '</div><p>How does each of these models learn? Drag or tap each card into a column.</p><div class="s"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[
+      {id:"sup", name:"Supervised", hint:"answers given", c:"var(--found)"},
+      {id:"uns", name:"Unsupervised", hint:"no answers given", c:"var(--core)"},
+      {id:"rei", name:"Reinforcement", hint:"rewards", c:"var(--adv)"}
+    ],
+    items:[
+      {t:"Molenwatt forecasts demand from past hours, where the real demand is known", col:"sup"},
+      {t:"Grachtenbank learns from payments that investigators marked fine or suspicious", col:"sup"},
+      {t:"Molenwatt groups customers by their daily usage pattern, with no groups given in advance", col:"uns"},
+      {t:"Grachtenbank looks for payments unlike any others, with no labels at all", col:"uns"},
+      {t:"A home battery learns when to charge and discharge, and is rewarded each time it saves money", col:"rei"},
+      {t:"A program learns a board game by playing millions of games, rewarded for winning", col:"rei"}
+    ],
+    allRight:"All six in the right place.",
+    notes:[
+      "Both of our running examples are "+gl("supervised learning","supervised")+": Molenwatt (a number, regression) and Grachtenbank (a category, classification). Both learn from labelled examples.",
+      "Spotting odd payments <i>without</i> labels is "+gl("unsupervised learning","unsupervised")+". Many banks use both kinds side by side.",
+      gl("reinforcement learning","Reinforcement learning")+" has no labelled answers, only rewards for good outcomes. You'll meet it properly in the Advanced Reinforcement Learning certificate."
+    ],
+    after: sayBox("In this certificate, most models are supervised: examples in, answers known.")
+  }, done);
+}
+
+/* ---------- Unit 8: order the seven steps ---------- */
+function u8(el, done){
+  el.innerHTML = MS.card("Order", "The seven steps at a glance", '<p>Google describes machine learning as seven steps. Put them in order. Drag a step by its ⋮⋮ handle, or use the arrows.</p><div class="o"></div>');
+  MS.order(el.querySelector(".o"), {
+    items:[
+      ["Gather data","No data, no model."],
+      ["Prepare the data","Clean it, explore it, split it."],
+      ["Choose a model","Pick the kind that fits the problem."],
+      ["Train","Nudge the weights, again and again."],
+      ["Evaluate","Test on data the model hasn't seen."],
+      ["Tune hyperparameters","Adjust the settings you choose, not the ones the model learns."],
+      ["Predict","Put the model to work."]
+    ],
+    allRight:"That's the order.",
+    feedback:"That's Google's own list. Lesson 2 goes inside each step, with two worked examples.",
+    after: MS.trap({
+      title:"Which seven steps?",
+      says:"Three different lists. Google's video gives the seven above. Another passage gives six steps and starts with <i>define the problem</i>. A model answer gives a different seven again: collection, preprocessing and feature engineering, selection and training, evaluation, optimisation, deployment, monitoring.",
+      right:"All three describe real work. But \"the seven steps of machine learning\" are Google's seven, from the video the course is built on.",
+      exam:"If a question asks for <i>the seven steps</i>, tick Google's seven. Deployment, monitoring and defining the problem are real activities, but they're not among Google's seven. Read each option on its own merits."
+    })
+  }, done);
+}
+
+/* ---------- Unit 9: toolbox tiles ---------- */
+const T = (what, today) => '<p><b>For:</b> '+what+'</p><p><span class="today">Today</span>'+today+'</p>';
+const TOOLS = [
+  {title:"Ready-made APIs", c:"var(--found)", body:'<p class="hint">Cloud Vision, Speech-to-Text, Translation, Natural Language</p>'+T("asking a model Google has already trained, such as \"what's in this picture?\" or \"what does this recording say?\". Very little set-up, but you can't change much: the model knows what Google taught it. The <b>Vision API</b> is one of these: no training.", "Still offered as separate Google Cloud APIs.")},
+  {title:"AutoML", c:"var(--found)", body:T("training a model on <b>your own</b> labelled data without writing the model yourself. You supply the examples, and Google picks the model and tunes it. For pictures it's called <b>AutoML Vision</b>: a different thing from the Vision API.", "Part of Vertex AI from 2021, and since April 2026 part of Gemini Enterprise Agent Platform. Image and table AutoML remain. AutoML for text and video has been retired.")},
+  {title:"Cloud ML Engine", c:"var(--core)", body:T("your own code, at scale. Run long training jobs across many machines, with GPUs if you need them, then serve predictions that scale up and down with demand. Serves TensorFlow models, and scikit-learn and XGBoost models too.", "Renamed AI Platform in 2019, then Vertex AI in 2021. Part of Gemini Enterprise Agent Platform since April 2026. The old AI Platform training and prediction services shut down in April 2025.")},
+  {title:"TensorFlow", c:"var(--core)", body:T("building your own models in code. It's Google's open-source machine-learning library.", "Same name. Keras sits on top of it (Lesson 8).")},
+  {title:"Colab", c:"var(--deep)", body:T("writing and running Python notebooks in your browser, with nothing to install. Work is saved to Google Drive, and you can share it and get comments, like a Google Doc.", "Same name. More in Python refresher P4.")},
+  {title:"Kaggle Kernels", c:"var(--deep)", body:T("notebooks on Kaggle, a data-science community Google bought in 2017. Datasets are ready to load, and you can share, copy and version your work.", "Called <b>Kaggle Notebooks</b> (the menu says \"Code\").")},
+  {title:"Cloud Datalab / AI Platform Notebooks", c:"var(--deep)", body:T("notebooks that run on a Google Cloud machine, close to your data.", "Datalab is retired. Its successor is Vertex AI Workbench, now part of Gemini Enterprise Agent Platform.")},
+  {title:"BigQuery", c:"var(--adv)", body:T("storing huge tables and asking questions of them in SQL, fast.", "Same name (Lesson 7).")},
+  {title:"Dataflow", c:"var(--adv)", body:T("cleaning and reshaping data as it flows in, in batches or as a live stream.", "Same name.")},
+  {title:"Machine Learning Crash Course", c:"var(--adv)", body:T("learning the ideas. Google's free online course, launched in 2018.", "Still free on developers.google.com, refreshed since.")}
+];
+const who3 = p => '<span class="wk3">'+["Examples","Model","Machines"].map((n,i) => '<i class="'+(p[i] ? "me" : "")+'">'+n+'<b>'+(p[i] ? "You" : "Google")+'</b></i>').join("")+'</span>';
+function u9(el, done){
+  el.innerHTML = MS.card("Sort", "Google's toolbox", '<p>First, a line. On the left, Google does all the work. Step by step to the right, more of it becomes yours. Where does each tool belong?</p>'+
+    '<div class="ln3" aria-hidden="true"><span>Google does the work</span><i></i><span>You do the work</span></div><div class="s"></div>'+
+    '<div class="tb2" hidden><h3>Now open the whole toolbox</h3><p>These are the ten tools the exam names. Tap each one to see what it\'s for and what it\'s called today. Open all ten to carry on.</p><div class="t"></div></div><div class="aft"></div>');
+  MS.sort(el.querySelector(".s"), {
+    columns:[
+      {id:"api", name:"Ask", hint:who3([0,0,0]), c:"var(--found)"},
+      {id:"auto", name:"Bring examples", hint:who3([1,0,0]), c:"var(--deep)"},
+      {id:"own", name:"Build your own", hint:who3([1,1,0]), c:"var(--core)"}
+    ],
+    items:[
+      {t:"<b>Cloud Vision:</b> asks Google's trained model what's in a picture", col:"api"},
+      {t:"<b>Speech-to-Text:</b> asks Google's trained model what a recording says", col:"api"},
+      {t:"<b>AutoML:</b> you supply labelled examples, and the model is picked and tuned for you", col:"auto"},
+      {t:"<b>Cloud ML Engine:</b> runs your own model code on many machines", col:"own"},
+      {t:"<b>TensorFlow:</b> a library for writing models in code", col:"own"}
+    ],
+    allRight:"All five in the right place.",
+    notes:["From least work to most: <b>ready-made APIs → AutoML → your own model on Cloud ML Engine</b>.",
+      "TensorFlow is what you write the model with. Cloud ML Engine is where you run it. (TensorFlow also runs on your own computer: then the machine is yours too.)"]
+  }, () => { if(el.dataset.tb) return; el.dataset.tb = 1; el.querySelector(".tb2").hidden = false;
+    MS.tiles(el.querySelector(".t"), {tiles:TOOLS}, () => {
+      el.querySelector(".aft").innerHTML = sayBox("Old names in the exam, new names in the real world. Learn both, and you won't be thrown.");
+      done();
+    }); });
+}
+
+/* ---------- Unit 10: which tool for the job ---------- */
+function u10(el, done){
+  el.innerHTML = MS.card("Decision path", "Which tool for the job?", '<p>Four jobs come in. Send each one down the path, one yes or no at a time, to the tool that fits.</p><div class="p"></div><div class="aft"></div>');
+  MS.path(el.querySelector(".p"), {
+    nodes:[
+      {id:"n1", q:"Is it about exploring data and trying out code together?", yes:"nb", no:"n2"},
+      {id:"n2", q:"Does one of Google's trained models already know how to do it?", yes:"api", no:"n3"},
+      {id:"n3", q:"Will your own team write the model's code?", yes:"mle", no:"auto"}
+    ],
+    outcomes:{nb:{label:"Colab", c:"var(--deep)"}, api:{label:"Ready-made API", c:"var(--found)"}, auto:{label:"AutoML", c:"var(--adv)"}, mle:{label:"Cloud ML Engine", c:"var(--core)"}},
+    items:[
+      {icon:"📷", name:"Meter photos", desc:"Customers send in thousands of photos of their meters. Molenwatt wants to read the numbers in them, starting this week, <b>without training anything</b>.",
+        ans:{n1:false, n2:true}, why:{n1:"It's a daily job, not an experiment.", n2:"Reading text in images is exactly what Google's model already does."},
+        hints:{n1:"They want the readings, not a place to write code.", n2:"Numbers in a photo are text in a picture. Think of the Cloud Vision tile."},
+        end:"Cloud Vision fits. AutoML trains on your own labelled examples, and nobody wants to train anything here. A custom model would be far too much work. And Colab is where you write code: on its own it doesn't read anything.",
+        say:sayBox("In Lesson 8b you'll build a small meter reader yourself anyway, to see how one works inside.")},
+      {icon:"💶", name:"Fraud model", desc:"Grachtenbank's data scientists want to train their own fraud model on <b>200 million past payments</b>, across several machines with GPUs. Then it has to score live payments, which rise and fall during the day.",
+        ans:{n1:false, n2:false, n3:true}, why:{n1:"This has to run for real, on live payments. A notebook is for exploring.", n2:"No ready-made API knows Grachtenbank's own fraud patterns.", n3:"The bank's data scientists write it themselves."},
+        hints:{n1:"It ends with live payments being scored, all day.", n2:"Would Google know what fraud at this one bank looks like?", n3:"Whose model is it?"},
+        end:"Cloud ML Engine does both jobs: long <b>training jobs</b> across many machines, with GPUs, and a <b>prediction service</b> that scales up and down with demand. Kaggle Kernels are great for exploring data and sharing notebooks, but not for scoring live bank payments."},
+      {icon:"🔧", name:"Damaged meters", desc:"Molenwatt has 3,000 photos of its own meters, each marked <i>fine</i> or <i>damaged</i>. It wants a model that spots the damaged ones. <b>Nobody there writes model code.</b>",
+        ans:{n1:false, n2:false, n3:false}, why:{n1:"They want a finished model.", n2:"Google's model knows a meter when it sees one, but not what Molenwatt calls damaged.", n3:"Nobody there writes model code."},
+        hints:{n1:"They want a model to use, not a place to experiment.", n2:"Whose idea of \"damaged\" counts here?", n3:"Read the last sentence of the job again."},
+        end:"They have labelled examples and no model builder: that's what AutoML is for. Google picks the model and tunes it."},
+      {icon:"📓", name:"Winter data", desc:"Two Molenwatt colleagues want to look through last winter's data in Python, in the browser, and <b>comment on each other's work</b>.",
+        ans:{n1:true}, why:{n1:"Looking, trying and discussing: that's a notebook."}, hints:{n1:"What are they after: a finished model, or a place to look around together?"},
+        end:"Colab runs Python notebooks in the browser, with nothing to install. Sharing and comments work like in a Google Doc."}
+    ]
+  }, () => {
+    el.querySelector(".aft").innerHTML = MS.trap({
+      title:"Whose features are these?",
+      says:"That \"Google Cloud Machine Learning\" connects to Google Drive and lets you share work and add comments.",
+      right:"Those are <b>Colab's</b> features. The Google video was showing Colab at that point, and the material wrote it up as \"Cloud ML\". (It even spells Colab \"Co Lab\".)",
+      exam:"Connect Drive, sharing and comments with <b>Colab</b>. If an option credits them to \"Google Cloud Machine Learning\", read the question carefully: it may be repeating the material's wording."
+    });
+    done();
+  });
+}
+
+/* ---------- Unit 11: exam practice ---------- */
+const PRACTICE = MS_BANK["l1-what-is-ml"]; /* the questions live in assets/bank.js */
+function u11(el, done){
+  el.innerHTML = MS.card("Exam practice", "Ten exam-style questions",
+    '<p>Tick all that apply. A question only counts if every tick is right, just like the real exam. Answer all ten, then check.</p>'+
+    '<p class="hint">The real exam\'s pass mark is 9 of 15 (60%), so aim for 6 or more here.</p><div class="p"></div>');
+  MS.practice(el.querySelector(".p"), {
+    id:"l1-what-is-ml", questions:PRACTICE, passAt:6,
+    msgFull:"Full marks. Gewichtje is doing a little dance.",
+    msgPass:"A pass at exam pace. Read the explanations for the ones you missed.",
+    msgFail:"Not yet. Read the explanations, scroll back up if you need to, then press Try again."
+  }, done);
+}
+
+/* ---------- Unit 12: recap ---------- */
+function u12(el, done){
+  el.innerHTML = MS.card("Recap", "Say it, then flip it", '<p>Say each answer out loud, then turn the card over.</p><div class="f"></div>');
+  MS.flipcards(el.querySelector(".f"), {cards:[
+    {q:"What is machine learning, in one short sentence?", a:"<b>Using data to answer questions.</b>"},
+    {q:"What are its two halves?", a:"<b>Training</b> builds the model. <b>Prediction</b> (also called <b>inference</b>) uses it on new cases."},
+    {q:"Rules or weights: who makes them?", a:"People write rules. <b>Weights are learned from examples</b>, and they can change when the world does."},
+    {q:"What are the three ways to learn?", a:"<b>Supervised</b> (labels), <b>unsupervised</b> (no labels) and <b>reinforcement</b> (rewards). Molenwatt and Grachtenbank are both supervised."},
+    {q:"What are Google's seven steps?", a:"<b>Gather, prepare, choose, train, evaluate, tune, predict.</b> Watch for the other lists in the material."},
+    {q:"Google's toolbox, from least work to most?", a:"<b>Ready-made APIs → AutoML → your own model on Cloud ML Engine</b>, with notebooks (Colab, Kaggle, Datalab) for exploring. Learn the old names and the new."}
+  ], after:
+    '<div class="casefile">'+MS.char("gevel","So that's the answer: we stop writing a new rule for every trick. We let a model learn its weights from the payments our investigators have already marked, and retrain it when the tricks change. <b>Case closed.</b>")+'</div>'+
+    MS.char("wiek","My turn next! In Lesson 2 we'll follow seven steps to tomorrow's forecast.")+
+    sayBox('Next: <a href="02-seven-steps.html">Lesson 2, The seven steps</a>. We\'ll open each one up, with wine, beer and a zoo full of animals.')}, done);
+}
+
+MS.lesson({
+  hold:{"AutoML":12, "training data":6}, id:"l1-what-is-ml",
+  units:[u1,u2,u3,uBe,u4,u5,uTry,u6,u7,u8,u9,u10,u11,u12],
+  tips:[
+    "Keep Gevelje's question in mind. You'll answer it in the recap.",
+    "Start just under €12,500. Then think like the fraudster: how would you get under that limit?",
+    "Watch the salary-day step: rules can flag honest payments too.",
+    "Try \"New payee\" and \"Several payments within an hour\" high, and \"Time of night\" low. Or just press \"Let the model learn\".",
+    "Colder evenings need more power, so nudge the weight up until \"off by\" is tiny.",
+    "Which half changes the weights? Which half only uses them?",
+    "Drag to −5°C, then to 30°C. Then switch to the weekend. Which way does demand go?",
+    "Ask yourself: do the weights change? If yes, it's training.",
+    "Look for the clue on each card: are the answers known, missing, or is there a reward?",
+    "It starts with data and ends with predicting. Tuning comes after evaluating.",
+    "Ask who brings the examples and who makes the model. Then learn the names: Cloud ML Engine → AI Platform → Vertex AI → Gemini Enterprise Agent Platform.",
+    "No training wanted? Think ready-made API. Your own data, at scale? Think Cloud ML Engine.",
+    "Treat every option as its own true-or-false question. Then tick the true ones.",
+    "Say it before you flip it. Stuck on a word? Tap the Glossary button."
+  ],
+  finishTitle:"Lesson 1 complete",
+  finishText:'Next: <a href="02-seven-steps.html">Lesson 2, The seven steps</a>. Your practice score is saved on this device.',
+  finishSay:"Lesson 1 done. Well learned!",
+  welcome:"Hello again! Today: what machine learning actually is.",
+  prev:{href:"00-the-map.html", label:"Lesson 0: The map"},
+  next:{href:"02-seven-steps.html", label:"Lesson 2: The seven steps"}
+});
+})();
+</script>
+</body>
+</html>
