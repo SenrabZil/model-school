@@ -1,7 +1,7 @@
 /* Model School · course data shared by the course home and the lessons. */
 window.MS_COURSE = {
-  version: "1.36",
-  updated: "27 December 2026",
+  version: "1.37",
+  updated: "29 December 2026",
   /* Highlights on the course home (v1.35): id = the lesson that gets a lightbulb, icon from icons.js. A link to #part-5 opens Parts 1 to 5. */
   highlights: [
     {id:"l10a-automl", href:"10a-automl.html#part-5", icon:"label", title:"Find the wrong labels", line:"A model trains on the page. Correct its photos and watch the score rise.", where:"Lesson 10a, Part 5"},

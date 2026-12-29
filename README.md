@@ -12,6 +12,7 @@ Independent study aid. Not affiliated with or endorsed by the European IT Certif
 ## Files
 - `index.html`: course home (lesson list, "What you'll learn", exam tracker)
 - `about.html`: about the course and its author
+- `videos.html`: the introduction film (`assets/video/`)
 - `00-the-map.html`, `01-what-is-ml.html`, `02-seven-steps.html`, `03-estimators.html`, `04-watching.html`, `05a-training-at-scale.html`, `05b-serving.html`, `06a-cleaning.html`, `06b-sharing.html`, `07a-bigquery.html`, `07b-labelling.html`, `08a-sklearn.html`, `08b-keras-pytorch.html`, `09a-hub-js.html`, `09b-ios-jax.html`, `10a-automl.html`, `10b-text-translation.html`: lessons, Modules 1 to 3
 - `11-image-models.html`, `12-text.html`, `13-tpus.html`, `14-responsible-ml.html`, `14b-eu-ai-act.html`, `15a-pipelines.html`, `15b-training-tools.html`: lessons, Modules 4 and 5
 - `workflow.html`: the workflow dashboard. `exam-sprint.html`: Lessons 11 to 15 in short. `practice-exam.html`: the timed practice exam
@@ -63,3 +64,4 @@ Progress is saved in the learner's own browser only.
 - **1.34** (27 December 2026): Lesson 10a rebuilt: find the wrong labels with a model that really trains (`assets/tfjs/shapes/`), a customer table to explore, and a race between five kinds of model.
 - **1.35** (27 December 2026): Highlights on the course home, with a lightbulb on each highlighted lesson; a link to one part now opens the parts up to it; "How this was made" on the About page; this file's list of files brought up to date.
 - **1.36** (27 December 2026): two more highlights: Lesson 3 Part 5 (one line against a network) and Lesson 5b Part 5 (salary day).
+- **1.37** (29 December 2026): the introduction film, on its own page.
